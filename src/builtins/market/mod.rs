@@ -23,7 +23,6 @@ use std::{
 
 const ID: &str = "builtin.market";
 const WIDGET_ID: &str = "builtin.market/overview";
-const LEGACY_ALERT_ID: &str = "builtin.market/price-alerts";
 const SERVICE_ID: &str = "builtin.market/service.quotes";
 const CONDITION: &str = "condition";
 const THRESHOLD: &str = "threshold";
@@ -36,40 +35,23 @@ const REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 const MAX_ASSETS: usize = 24;
 const DEFAULT_ALERT_INTERVAL_MINUTES: u32 = 30;
 const SETTINGS_ALERT_INTERVAL: &str = "alert_interval_minutes";
-const SETTINGS_ALERT_RULES: &str = "alert_rules";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Watchlist {
     #[serde(default = "default_assets")]
     assets: Vec<Asset>,
-    #[serde(default)]
-    alert_rules: HashMap<String, PriceAlertRule>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug)]
 enum AlertCondition {
-    #[default]
     Greater,
     Less,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-struct PriceAlertRule {
-    condition: AlertCondition,
-    price: Option<f64>,
-}
-
-#[derive(Deserialize)]
-struct AlertSettingsRule {
-    condition: AlertCondition,
-    price: Option<String>,
 }
 
 impl Default for Watchlist {
     fn default() -> Self {
         Self {
             assets: default_assets(),
-            alert_rules: HashMap::new(),
         }
     }
 }
@@ -98,7 +80,6 @@ pub struct MarketExtension {
     error: Option<String>,
     pending: Option<Receiver<Vec<MarketQuote>>>,
     watchlist_path: Option<PathBuf>,
-    legacy_settings: Settings,
     alert_interval_minutes: u32,
     active: BTreeMap<ExtensionId, Settings>,
     next_refresh: Instant,
@@ -120,7 +101,6 @@ impl MarketExtension {
             error: None,
             pending: None,
             watchlist_path: None,
-            legacy_settings: Settings::new(),
             alert_interval_minutes: DEFAULT_ALERT_INTERVAL_MINUTES,
             active: BTreeMap::new(),
             next_refresh: Instant::now(),
@@ -281,7 +261,6 @@ impl MarketExtension {
         self.watchlist
             .assets
             .retain(|asset| asset.kind != kind || asset.symbol != symbol);
-        self.watchlist.alert_rules.remove(&key);
         if let Err(error) = self.save_watchlist() {
             self.watchlist = previous;
             self.error = Some(format!("自选列表保存失败：{error}"));
@@ -405,10 +384,6 @@ impl RuntimeExtension for MarketExtension {
         ExtensionOutput::default()
     }
 
-    fn import_legacy_settings(&mut self, settings: &Settings) {
-        self.legacy_settings.clone_from(settings);
-    }
-
     fn on_contribution_state(
         &mut self,
         _: &ExtensionContext,
@@ -442,47 +417,6 @@ impl RuntimeExtension for MarketExtension {
                 self.watchlist = watchlist;
                 self.watchlist.assets =
                     normalize_assets(std::mem::take(&mut self.watchlist.assets));
-                self.watchlist.alert_rules.retain(|key, rule| {
-                    rule.price
-                        .is_none_or(|price| price.is_finite() && price > 0.0)
-                        && self
-                            .watchlist
-                            .assets
-                            .iter()
-                            .any(|asset| asset.cache_key() == *key)
-                });
-            }
-        }
-        if let Some(SettingValue::Integer(minutes)) =
-            self.legacy_settings.get(SETTINGS_ALERT_INTERVAL)
-        {
-            self.alert_interval_minutes = (*minutes).clamp(1, 10_080) as u32;
-        }
-        if let Some(SettingValue::String(source)) = self.legacy_settings.get(SETTINGS_ALERT_RULES) {
-            if let Ok(rules) = serde_json::from_str::<HashMap<String, AlertSettingsRule>>(source) {
-                self.watchlist.alert_rules = self
-                    .watchlist
-                    .assets
-                    .iter()
-                    .filter_map(|asset| {
-                        let key = asset.cache_key();
-                        let rule = rules.get(&key)?;
-                        let price = rule
-                            .price
-                            .as_deref()?
-                            .trim()
-                            .parse::<f64>()
-                            .ok()
-                            .filter(|price| price.is_finite() && *price > 0.0)?;
-                        Some((
-                            key,
-                            PriceAlertRule {
-                                condition: rule.condition,
-                                price: Some(price),
-                            },
-                        ))
-                    })
-                    .collect();
             }
         }
         self.watchlist_path = Some(path);
@@ -540,15 +474,6 @@ impl RuntimeExtension for MarketExtension {
                 .assets
                 .iter()
                 .flat_map(|asset| {
-                    let legacy = self.watchlist.alert_rules.get(&asset.cache_key());
-                    let price = legacy.and_then(|rule| rule.price).unwrap_or(0.0);
-                    let condition = if legacy
-                        .is_some_and(|rule| matches!(rule.condition, AlertCondition::Less))
-                    {
-                        "低于"
-                    } else {
-                        "高于"
-                    };
                     let capsule = ContributionDescriptor::new(
                         capsule_item_id(asset),
                         ContributionKind::Capsule,
@@ -563,7 +488,7 @@ impl RuntimeExtension for MarketExtension {
                         ContributionKind::Notification,
                         format!("{} 价格提醒", asset.symbol),
                         "bell",
-                        price > 0.0,
+                        false,
                         100,
                     )
                     .with_dependency(service.clone())
@@ -579,7 +504,7 @@ impl RuntimeExtension for MarketExtension {
                                 options: vec!["高于".into(), "低于".into()],
                                 ..SettingSchema::new(
                                     CONDITION,
-                                    SettingValue::Enum(condition.into()),
+                                    SettingValue::Enum("高于".into()),
                                     "触发条件",
                                 )
                             },
@@ -590,7 +515,7 @@ impl RuntimeExtension for MarketExtension {
                                 },
                                 ..SettingSchema::new(
                                     THRESHOLD,
-                                    SettingValue::Float(price),
+                                    SettingValue::Float(0.0),
                                     "目标价格",
                                 )
                                 .number_text("例如 150.50")
@@ -669,12 +594,7 @@ impl NotificationPresentationProvider for MarketExtension {
     }
 
     fn handles_notification(&self, source_id: &ExtensionId) -> bool {
-        source_id.as_str() == LEGACY_ALERT_ID
-            || self
-                .watchlist
-                .assets
-                .iter()
-                .any(|asset| alert_id(asset) == *source_id)
+        self.watchlist.assets.iter().any(|asset| alert_id(asset) == *source_id)
     }
 }
 

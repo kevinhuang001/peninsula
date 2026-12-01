@@ -437,31 +437,6 @@ impl RuntimeExtension for WeatherExtension {
         Ok(())
     }
 
-    fn migrate_settings(
-        &self,
-        id: &ExtensionId,
-        old_version: u32,
-        mut values: crate::extension::Settings,
-    ) -> Result<crate::extension::Settings, String> {
-        if id.as_str() != "builtin.weather" || old_version != 2 {
-            return Err(format!(
-                "unsupported weather settings version {old_version}"
-            ));
-        }
-        values.remove("alerts");
-        Ok(values)
-    }
-
-    fn contribution_preference_migration(
-        &self,
-        previous: &crate::extension::Settings,
-    ) -> std::collections::BTreeMap<ExtensionId, bool> {
-        if let Some(crate::extension::SettingValue::Boolean(enabled)) = previous.get("alerts") {
-            return [(ExtensionId::builtin(ALERTS_ID), *enabled)].into();
-        }
-        Default::default()
-    }
-
     fn on_contribution_stop(
         &mut self,
         _: &ExtensionContext,

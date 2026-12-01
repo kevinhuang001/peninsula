@@ -28,8 +28,6 @@ const PICKUP_ID: &str = "builtin.kuaidi/pickup";
 const NOTIFICATION_ID: &str = "builtin.kuaidi/notifications";
 pub const DEFAULT_REFRESH_MINUTES: u16 = 20;
 pub const REFRESH_MINUTES_KEY: &str = "refresh_minutes";
-pub const CHANGE_NOTIFICATIONS_KEY: &str = "change_notifications";
-pub const PICKUP_NOTIFICATIONS_KEY: &str = "pickup_notifications";
 pub const MAX_REFRESH_MINUTES: u16 = 180;
 
 pub fn descriptors() -> Vec<ContributionDescriptor> {
@@ -303,36 +301,6 @@ impl RuntimeExtension for KuaidiExtension {
         descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
         descriptor.settings_version = 2;
         descriptor
-    }
-
-    fn migrate_settings(
-        &self,
-        _: &ExtensionId,
-        version: u32,
-        mut values: Settings,
-    ) -> Result<Settings, String> {
-        if version != 1 {
-            return Err(format!("unsupported tracking settings version {version}"));
-        }
-        values.remove(CHANGE_NOTIFICATIONS_KEY);
-        values.remove(PICKUP_NOTIFICATIONS_KEY);
-        Ok(values)
-    }
-
-    fn contribution_preference_migration(
-        &self,
-        old: &Settings,
-    ) -> std::collections::BTreeMap<ExtensionId, bool> {
-        [
-            (NOTIFICATION_ID, CHANGE_NOTIFICATIONS_KEY),
-            (PICKUP_ID, PICKUP_NOTIFICATIONS_KEY),
-        ]
-        .into_iter()
-        .filter_map(|(id, key)| match old.get(key) {
-            Some(SettingValue::Boolean(enabled)) => Some((ExtensionId::builtin(id), *enabled)),
-            _ => None,
-        })
-        .collect()
     }
 
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {

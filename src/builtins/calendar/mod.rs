@@ -183,16 +183,6 @@ impl RuntimeExtension for CalendarExtension {
         descriptor
     }
 
-    fn migrate_settings(
-        &self, id: &ExtensionId, old_version: u32, mut values: Settings,
-    ) -> Result<Settings, String> {
-        // Preserve country/region while adding the clock-format options.
-        if id.as_str() == ID && old_version == 1 {
-            return Ok(values);
-        }
-        Err(format!("Unsupported settings version {old_version}"))
-    }
-
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
         let path = ctx.extension_data_dir(&ExtensionId::builtin(ID)).join("calendar-reminders.json");
         match fs::read(&path) {

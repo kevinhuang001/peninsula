@@ -116,28 +116,12 @@ impl NotificationStore {
             .count()
     }
 
-    pub fn datasource_alert_history(&self) -> std::collections::BTreeMap<String, u64> {
-        let mut history = std::collections::BTreeMap::new();
-        for record in &self.records {
-            let Some(id) =
-                crate::core::datasource::notification_source_local(&record.notification.source_id)
-            else {
-                continue;
-            };
-            let Ok(timestamp) = record
-                .notification
-                .created_at
-                .duration_since(std::time::UNIX_EPOCH)
-            else {
-                continue;
-            };
-            let timestamp = timestamp.as_millis().min(u128::from(u64::MAX)) as u64;
-            history.insert(
-                format!("datasource.{id}:{}", record.notification.id),
-                timestamp,
-            );
-        }
-        history
+    pub fn datasource_alert_history(&self) -> std::collections::BTreeSet<NotificationKey> {
+        self.records
+            .iter()
+            .filter(|record| record.notification.source_id.as_str().starts_with("datasource/"))
+            .map(|record| record.notification.key())
+            .collect()
     }
 
     pub fn acknowledge(&mut self, key: &NotificationKey) -> bool {

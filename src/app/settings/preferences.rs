@@ -293,21 +293,6 @@ impl AppPreferences {
         self.contribution_enabled.insert(id, enabled);
     }
 
-    pub fn read_contribution_defaults(
-        &mut self,
-        host: &crate::core::extension_manager::ExtensionManager,
-    ) {
-        for entry in self
-            .pages
-            .iter_mut()
-            .flat_map(|page| &mut page.descriptor.contributions)
-        {
-            if let Some(enabled) = host.default_contribution_enabled(&entry.id) {
-                entry.default_enabled = enabled;
-            }
-        }
-    }
-
     pub fn read_contribution_settings(
         &mut self,
         host: &crate::core::extension_manager::ExtensionManager,

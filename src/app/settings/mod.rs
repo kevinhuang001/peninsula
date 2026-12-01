@@ -4,6 +4,7 @@ mod notifications;
 mod preferences;
 pub(super) mod quiet_hours;
 mod quiet_view;
+mod startup;
 pub(super) mod theme;
 mod view;
 

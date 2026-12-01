@@ -34,7 +34,6 @@ const SERVICE_ID: &str = "builtin.mail/service.sync";
 const NOTIFICATION_ID: &str = "builtin.mail/updates";
 const ACCOUNT_FILE: &str = "accounts.json";
 const REFRESH_MINUTES_KEY: &str = "refresh_minutes";
-const NOTIFY_NEW_KEY: &str = "notify_new";
 const DEFAULT_REFRESH_MINUTES: i64 = 3;
 const MAX_MESSAGES: usize = 200;
 
@@ -763,29 +762,6 @@ impl RuntimeExtension for MailExtension {
         self.load_accounts(storage, secrets)?;
         self.next_refresh = Instant::now();
         Ok(())
-    }
-
-    fn migrate_settings(
-        &self,
-        _: &ExtensionId,
-        old_version: u32,
-        mut values: Settings,
-    ) -> Result<Settings, String> {
-        if old_version != 1 {
-            return Err(format!("unsupported mail settings version {old_version}"));
-        }
-        values.remove(NOTIFY_NEW_KEY);
-        Ok(values)
-    }
-
-    fn contribution_preference_migration(
-        &self,
-        values: &Settings,
-    ) -> std::collections::BTreeMap<ExtensionId, bool> {
-        if let Some(SettingValue::Boolean(enabled)) = values.get(NOTIFY_NEW_KEY) {
-            return [(ExtensionId::builtin(NOTIFICATION_ID), *enabled)].into();
-        }
-        Default::default()
     }
 
     fn on_contribution_start(

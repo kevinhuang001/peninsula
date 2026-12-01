@@ -90,7 +90,7 @@ impl NotificationManager {
         Ok(true)
     }
 
-    pub fn datasource_alert_history(&self) -> std::collections::BTreeMap<String, u64> {
+    pub fn datasource_alert_history(&self) -> std::collections::BTreeSet<NotificationKey> {
         self.store.datasource_alert_history()
     }
 

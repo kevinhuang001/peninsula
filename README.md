@@ -87,6 +87,8 @@ makensis /DAPP_VERSION=0.1.4 scripts/installer.nsi
 
 CI 会在 macOS、Windows 和 Linux 上运行测试并构建 release。
 
+在 **设置 → 通用 → 开机自启** 可以控制灵动岛是否在当前用户登录桌面后启动。macOS 需要 13 或更新版本，并从安装后的 `.app` 打开。Windows 支持当前用户自启，Linux 需要桌面环境支持 XDG Autostart。
+
 ## 扩展架构
 
 - `src/extension/` 定义扩展 ID、版本化描述、生命周期 Hook、声明式设置、Widget/Capsule/Prompt 视图数据、通知视图、Doctor 自检和操作契约；Hook 状态持久化在用户数据目录。

@@ -231,13 +231,6 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     fn on_install(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_upgrade(
-        &mut self,
-        _ctx: &super::ExtensionContext,
-        _old_version: &str,
-    ) -> Result<(), String> {
-        Ok(())
-    }
     fn on_enable(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
@@ -291,26 +284,6 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     ) -> ExtensionOutput {
         ExtensionOutput::default()
     }
-    /// Read retired extension-level settings during a contribution migration.
-    fn import_legacy_settings(&mut self, _settings: &Settings) {}
-
-    fn contribution_preference_migration(
-        &self,
-        _previous: &Settings,
-    ) -> std::collections::BTreeMap<ExtensionId, bool> {
-        Default::default()
-    }
-
-    /// Upgrade saved settings for the extension or one of its contributions.
-    fn migrate_settings(
-        &self,
-        _id: &ExtensionId,
-        old_version: u32,
-        _old: Settings,
-    ) -> Result<Settings, String> {
-        Err(format!("no migration for settings version {old_version}"))
-    }
-
     fn contribution_setup_complete(&self, _id: &ExtensionId, _settings: &Settings) -> bool {
         false
     }

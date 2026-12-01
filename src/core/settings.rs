@@ -86,34 +86,33 @@ impl SettingsStore {
             .collect()
     }
 
-    #[cfg(test)]
     pub(crate) fn load<'a>(
         &mut self,
         descriptor: impl Into<SettingsSpec<'a>>,
     ) -> Result<Settings, String> {
-        self.load_with_migration(descriptor, |old_version, _| {
-            Err(format!("no migration for settings version {old_version}"))
-        })
+        let descriptor = descriptor.into();
+        if !self.writable {
+            return Err("settings file is unreadable".into());
+        }
+        let stored = self.records.get(descriptor.id.as_str());
+        let seed = self.current_values(&descriptor)?;
+        let values = Self::normalized(&descriptor, seed)?;
+        // Leave an older saved record untouched until an explicit edit.
+        if stored.is_none_or(|record| record.version == descriptor.version) {
+            self.commit(&descriptor, values.clone())?;
+        }
+        Ok(values)
     }
 
-    pub(crate) fn load_with_migration<'a>(
-        &mut self,
-        descriptor: impl Into<SettingsSpec<'a>>,
-        migrate: impl FnOnce(u32, Settings) -> Result<Settings, String>,
-    ) -> Result<Settings, String> {
-        let descriptor = descriptor.into();
-        let stored = self.records.get(descriptor.id.as_str());
-        let seed = match stored {
-            None if !self.writable => return Err("settings file is unreadable".into()),
-            None => Self::default_values(&descriptor),
-            Some(record) if record.version != descriptor.version => {
-                migrate(record.version, record.values.clone())?
-            }
-            Some(record) => record.values.clone(),
-        };
-        let values = Self::normalized(&descriptor, seed)?;
-        self.commit(&descriptor, values.clone())?;
-        Ok(values)
+    fn current_values(&self, descriptor: &SettingsSpec<'_>) -> Result<Settings, String> {
+        match self.records.get(descriptor.id.as_str()) {
+            Some(record) if record.version > descriptor.version => Err(format!(
+                "settings for {} require a newer schema",
+                descriptor.id
+            )),
+            Some(record) if record.version == descriptor.version => Ok(record.values.clone()),
+            _ => Ok(Self::default_values(descriptor)),
+        }
     }
 
     pub(crate) fn update<'a>(
@@ -122,40 +121,31 @@ impl SettingsStore {
         updates: Settings,
     ) -> Result<Vec<(String, ReloadPolicy)>, String> {
         let descriptor = descriptor.into();
-        // A newly registered dynamic contribution may have no record yet.
-        // Atomically seed its defaults together with the first user edit,
-        // rather than rejecting the input as uninitialized.
-        let initial = Record {
-            version: descriptor.version,
-            values: Self::default_values(&descriptor),
-        };
-        let record = self.records.get(descriptor.id.as_str()).unwrap_or(&initial);
-        if record.version != descriptor.version {
-            return Err("settings version does not match".into());
-        }
-        let mut candidate = record.values.clone();
+        let current = self.current_values(&descriptor)?;
+        let mut candidate = current.clone();
         candidate.extend(updates);
         let candidate = Self::normalized(&descriptor, candidate)?;
-        let changed = descriptor
+        let changed: Vec<_> = descriptor
             .schema
             .iter()
-            .filter(|field| record.values.get(&field.key) != candidate.get(&field.key))
+            .filter(|field| current.get(&field.key) != candidate.get(&field.key))
             .map(|field| (field.key.clone(), field.reload_policy))
             .collect();
-        self.commit(&descriptor, candidate)?;
+        // General settings saves can submit unchanged forms for every extension.
+        if !changed.is_empty() {
+            self.commit(&descriptor, candidate)?;
+        }
         Ok(changed)
     }
 
-    pub(crate) fn retain_contributions(
-        &mut self,
-        registry: &crate::extension::ExtensionRegistry,
-    ) -> Result<(), String> {
+    pub(crate) fn remove(&mut self, ids: &[ExtensionId]) -> Result<(), String> {
+        if ids.is_empty() {
+            return Ok(());
+        }
         let mut next = self.records.clone();
-        next.retain(|id, _| {
-            ExtensionId::new(id)
-                .ok()
-                .is_some_and(|id| registry.get(&id).is_some())
-        });
+        for id in ids {
+            next.remove(id.as_str());
+        }
         if next != self.records {
             self.write(&next).map_err(|error| error.to_string())?;
             self.records = next;
@@ -163,14 +153,12 @@ impl SettingsStore {
         Ok(())
     }
 
-    pub(crate) fn snapshot(&self, id: &ExtensionId) -> Option<(u32, Settings)> {
+    pub(crate) fn values<'a>(&self, descriptor: impl Into<SettingsSpec<'a>>) -> Option<&Settings> {
+        let descriptor = descriptor.into();
         self.records
-            .get(id.as_str())
-            .map(|record| (record.version, record.values.clone()))
-    }
-
-    pub fn values(&self, id: &ExtensionId) -> Option<&Settings> {
-        self.records.get(id.as_str()).map(|record| &record.values)
+            .get(descriptor.id.as_str())
+            .filter(|record| record.version == descriptor.version)
+            .map(|record| &record.values)
     }
 
     fn normalized(descriptor: &SettingsSpec, values: Settings) -> Result<Settings, String> {
@@ -273,7 +261,7 @@ mod tests {
             )
             .is_err());
         assert_eq!(fs::read(&path).unwrap(), before);
-        assert_eq!(host.values(&descriptor.id).unwrap(), &values);
+        assert_eq!(host.values(&descriptor).unwrap(), &values);
         assert_eq!(
             host.update(
                 &descriptor,
@@ -298,31 +286,40 @@ mod tests {
     }
 
     #[test]
-    fn settings_version_change_requires_migration_and_preserves_original_on_failure() {
+    fn older_records_use_current_defaults_until_edited_and_newer_records_are_protected() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         let mut host = SettingsStore::open(path.clone());
         let old = descriptor(1, "interval");
-        let new = descriptor(2, "refresh_interval");
-        host.load(&old).unwrap();
+        let current = descriptor(2, "refresh_interval");
         host.update(&old, [("interval".into(), V::Integer(2500))].into())
             .unwrap();
-        let initial = fs::read(&path).unwrap();
-        assert!(host.load(&new).is_err());
-        assert_eq!(fs::read(&path).unwrap(), initial);
-        let values = host
-            .load_with_migration(&new, |version, mut values| {
-                assert_eq!(version, 1);
-                let interval = values.remove("interval").unwrap();
-                values.insert("refresh_interval".into(), interval);
-                Ok(values)
-            })
-            .unwrap();
-        assert_eq!(values["refresh_interval"], V::Integer(2500));
-        let upgraded = fs::read(&path).unwrap();
-        assert_ne!(upgraded, initial);
+        let original = fs::read(&path).unwrap();
+
+        assert_eq!(
+            host.load(&current).unwrap()["refresh_interval"],
+            V::Integer(1000)
+        );
+        assert!(host.values(&current).is_none());
+        assert!(host
+            .update(&current, SettingsStore::defaults(&current))
+            .unwrap()
+            .is_empty());
+        assert_eq!(fs::read(&path).unwrap(), original);
+
+        host.update(
+            &current,
+            [("refresh_interval".into(), V::Integer(3000))].into(),
+        )
+        .unwrap();
+        let saved = fs::read(&path).unwrap();
+        assert_eq!(
+            host.values(&current).unwrap()["refresh_interval"],
+            V::Integer(3000)
+        );
+        assert!(host.load(&old).is_err());
         assert!(host.update(&old, Settings::new()).is_err());
-        assert_eq!(fs::read(path).unwrap(), upgraded);
+        assert_eq!(fs::read(path).unwrap(), saved);
     }
 
     #[test]
@@ -348,34 +345,37 @@ mod tests {
             "bell",
             false,
             0,
-        ).with_settings(1, vec![
-            SettingSchema::new("threshold", V::Float(0.0), "Target"),
-            SettingSchema {
-                options: vec!["above".into(), "below".into()],
-                ..SettingSchema::new("condition", V::Enum("above".into()), "Condition")
-            },
-        ]);
+        )
+        .with_settings(
+            1,
+            vec![
+                SettingSchema::new("threshold", V::Float(0.0), "Target"),
+                SettingSchema {
+                    options: vec!["above".into(), "below".into()],
+                    ..SettingSchema::new("condition", V::Enum("above".into()), "Condition")
+                },
+            ],
+        );
         let mut store = SettingsStore::open(path.clone());
         // A schema-invalid edit must not leave a half-initialized record.
-        assert!(store.update(&entry, [
-            ("unknown".into(), V::Boolean(true)),
-        ].into()).is_err());
-        assert!(store.values(&entry.id).is_none());
+        assert!(store
+            .update(&entry, [("unknown".into(), V::Boolean(true)),].into())
+            .is_err());
+        assert!(store.values(&entry).is_none());
         assert!(!path.exists());
 
-        store.update(&entry, [
-            ("threshold".into(), V::Float(150.5)),
-        ].into()).unwrap();
+        store
+            .update(&entry, [("threshold".into(), V::Float(150.5))].into())
+            .unwrap();
         assert_eq!(
-            store.values(&entry.id).unwrap().get("threshold"),
+            store.values(&entry).unwrap().get("threshold"),
             Some(&V::Float(150.5)),
         );
         assert_eq!(
-            store.values(&entry.id).unwrap().get("condition"),
+            store.values(&entry).unwrap().get("condition"),
             Some(&V::Enum("above".into())),
         );
         let stored = SettingsStore::open(path).load(&entry).unwrap();
         assert_eq!(stored["threshold"], V::Float(150.5));
     }
-
 }

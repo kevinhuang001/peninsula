@@ -134,7 +134,6 @@ impl IslandApp {
         if preferences.sync_contributions(extensions.registry()) {
             let _ = preferences.save();
         }
-        preferences.read_contribution_defaults(&extensions);
         preferences.read_contribution_settings(&extensions);
         let secret_index_path = extensions.data_dir().join("secret-keys.json");
         let secret_keys = std::fs::read(&secret_index_path)
@@ -538,8 +537,6 @@ impl eframe::App for IslandApp {
             context.request_repaint();
         }
 
-        self.preferences
-            .read_contribution_defaults(&self.extensions);
         self.preferences
             .read_contribution_settings(&self.extensions);
         self.notifications.retain_alert_sources(|id| {
