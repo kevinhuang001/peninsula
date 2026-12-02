@@ -134,7 +134,7 @@ impl DataSourceManager {
                     alert_status,
                     last_error: source.state.last_error.clone(),
                     http_status: source.state.http_status,
-                    in_flight: source.in_flight,
+                    in_flight: source.in_flight.is_some(),
                     icon_warning: source.icon_warning.clone(),
                     storage_error: self.storage_error().map(ToOwned::to_owned),
                 }

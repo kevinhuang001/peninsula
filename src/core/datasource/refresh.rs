@@ -16,8 +16,15 @@ use std::{
 
 const MAX_CONCURRENT_REQUESTS: usize = 4;
 
+#[derive(Clone)]
+pub(super) struct InFlightRequest {
+    pub(super) request_id: u64,
+    pub(super) cancellation: CancellationToken,
+}
+
 struct FinishedRequest {
-    id: String,
+    source_id: String,
+    request_id: u64,
     generation: u64,
     result: Result<FetchResult, FetchError>,
 }
@@ -26,6 +33,7 @@ pub(super) struct RequestQueue {
     sender: mpsc::Sender<FinishedRequest>,
     receiver: mpsc::Receiver<FinishedRequest>,
     active: usize,
+    next_request_id: u64,
     tasks: TaskScope,
 }
 
@@ -36,6 +44,7 @@ impl RequestQueue {
             sender,
             receiver,
             active: 0,
+            next_request_id: 0,
             tasks: TaskScope::default(),
         }
     }
@@ -56,14 +65,17 @@ impl RequestQueue {
         generation: u64,
         task: RequestTask,
         context: egui::Context,
-    ) -> Result<(), String> {
+    ) -> Result<InFlightRequest, String> {
         let sender = self.sender.clone();
-        let request_id = id.to_owned();
+        let source_id = id.to_owned();
+        let request_id = self.next_request_id;
+        let cancellation = task.cancellation.clone();
         self.tasks
             .spawn(format!("datasource-{id}"), move |_| {
                 let result = run_request(task);
                 let _ = sender.send(FinishedRequest {
-                    id: request_id,
+                    source_id,
+                    request_id,
                     generation,
                     result,
                 });
@@ -71,7 +83,19 @@ impl RequestQueue {
             })
             .map_err(|error| error.to_string())?;
         self.active += 1;
-        Ok(())
+        self.next_request_id = self.next_request_id.wrapping_add(1);
+        Ok(InFlightRequest {
+            request_id,
+            cancellation,
+        })
+    }
+}
+
+impl ManagedSource {
+    fn refresh_scheduled(&self) -> bool {
+        self.in_flight.is_none()
+            && (self.manual_refresh
+                || (self.config.enabled && (self.capsule || self.active_alerts)))
     }
 }
 
@@ -82,11 +106,7 @@ impl DataSourceManager {
         }
         self.sources
             .values()
-            .filter(|source| {
-                !source.in_flight
-                    && (source.manual_refresh
-                        || (source.config.enabled && (source.capsule || source.active_alerts)))
-            })
+            .filter(|source| source.refresh_scheduled())
             .map(|source| source.next_refresh)
             .min()
     }
@@ -100,16 +120,21 @@ impl DataSourceManager {
         let mut notifications = Vec::new();
         let mut changed = false;
         while let Some(finished) = self.requests.take_finished() {
-            let Some(source) = self.sources.get_mut(&finished.id) else {
+            let Some(source) = self.sources.get_mut(&finished.source_id) else {
                 continue;
             };
-            if source.generation != finished.generation {
-                source.in_flight = false;
-                source.cancellation = None;
+            // A deleted source can be reimported under the same ID and generation.
+            if !source
+                .in_flight
+                .as_ref()
+                .is_some_and(|request| request.request_id == finished.request_id)
+            {
                 continue;
             }
-            source.in_flight = false;
-            source.cancellation = None;
+            source.in_flight = None;
+            if source.generation != finished.generation {
+                continue;
+            }
             source.last_request = Some(now);
             source.force_refresh = false;
             source.manual_refresh = false;
@@ -126,13 +151,7 @@ impl DataSourceManager {
         let due: Vec<String> = self
             .sources
             .iter()
-            .filter(|(_, source)| {
-                !source.in_flight
-                    && (source.manual_refresh
-                        || (source.config.enabled
-                            && (source.capsule || source.active_alerts)
-                            && (source.force_refresh || source.next_refresh <= now)))
-            })
+            .filter(|(_, source)| source.refresh_scheduled() && source.next_refresh <= now)
             .map(|(id, _)| id.clone())
             .take(self.requests.available())
             .collect();
@@ -211,7 +230,6 @@ impl DataSourceManager {
             let mut inputs = source.config.inputs.clone();
             resolve_input_secret_refs(&mut inputs, &store)?;
             validate_required_inputs(&source.definition, &inputs)?;
-            let cancellation = CancellationToken::default();
             let active_metrics = if source.manual_refresh && source.definition.is_multi() {
                 source.definition.values.keys().cloned().collect()
             } else {
@@ -228,17 +246,15 @@ impl DataSourceManager {
                 inputs,
                 origin: source.config.origin.clone(),
                 allow_private_network: source.config.allow_private_network,
-                cancellation: cancellation.clone(),
+                cancellation: CancellationToken::default(),
             };
             let previous_last_request = source.last_request;
             let previous_last_request_ms = source.state.last_request_ms;
             let previous_retry_at = source.state.retry_at_ms;
-            source.in_flight = true;
             source.last_request = Some(now);
             source.state.last_request_ms = Some(now_ms);
             source.state.retry_at_ms = None;
             source.force_refresh = false;
-            source.cancellation = Some(cancellation);
             (
                 task,
                 source.generation,
@@ -250,25 +266,29 @@ impl DataSourceManager {
         let result = self
             .save_state()
             .and_then(|()| self.requests.spawn(id, generation, task, context));
-        if result.is_err() {
-            if let Some(source) = self.sources.get_mut(id) {
-                source.in_flight = false;
-                source.cancellation = None;
+        let source = self
+            .sources
+            .get_mut(id)
+            .expect("source remains registered during submission");
+        match result {
+            Ok(request) => {
+                source.in_flight = Some(request);
+                Ok(())
+            }
+            Err(error) => {
                 source.last_request = previous_last_request;
                 source.state.last_request_ms = previous_last_request_ms;
                 source.state.retry_at_ms = previous_retry_at;
+                Err(error)
             }
         }
-        result
     }
 }
 
 impl Drop for DataSourceManager {
     fn drop(&mut self) {
         for source in self.sources.values() {
-            if let Some(token) = &source.cancellation {
-                token.cancel();
-            }
+            source.cancel_request();
         }
         self.requests.tasks.shutdown();
     }
@@ -392,4 +412,105 @@ pub(super) fn retry_delay(retry_count: u8, retry_after: Option<Duration>) -> Dur
         .unwrap_or(backoff)
         .max(Duration::from_secs(1))
         .min(Duration::from_secs(3600))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::datasource::{request::ExtractedMetric, tests::definition};
+
+    #[test]
+    fn a_deleted_sources_request_cannot_complete_for_a_reimported_source() {
+        let root = tempfile::tempdir().unwrap();
+        let mut manager = DataSourceManager::open(root.path());
+        let definition = definition();
+        let id = definition.id.clone();
+        manager.import(definition.clone(), false).unwrap();
+
+        let source = manager.sources.get_mut(&id).unwrap();
+        let generation = source.generation;
+        let old_token = CancellationToken::default();
+        source.in_flight = Some(InFlightRequest {
+            request_id: 0,
+            cancellation: old_token.clone(),
+        });
+        manager.delete(&id).unwrap();
+        assert!(old_token.is_cancelled());
+
+        manager.import(definition, false).unwrap();
+        let source = manager.sources.get_mut(&id).unwrap();
+        assert_eq!(source.generation, generation);
+        source.in_flight = Some(InFlightRequest {
+            request_id: 1,
+            cancellation: CancellationToken::default(),
+        });
+        manager.requests.active = 2;
+        let finish = |request_id, value| FinishedRequest {
+            source_id: id.clone(),
+            request_id,
+            generation,
+            result: Ok(FetchResult {
+                metrics: [(
+                    "value".into(),
+                    ExtractedMetric {
+                        value,
+                        formatted: format!("{value}"),
+                    },
+                )]
+                .into(),
+                errors: Default::default(),
+                status: 200,
+            }),
+        };
+        let store = SecretStore::new(root.path().join("secrets.json"), root.path().to_owned());
+        let context = egui::Context::default();
+
+        manager.requests.sender.send(finish(0, 10.0)).unwrap();
+        manager.poll(Instant::now(), &store, &context);
+        let snapshot = manager.snapshots().remove(0);
+        assert!(
+            snapshot.in_flight,
+            "the replacement request is still running"
+        );
+        assert_eq!(snapshot.value, None);
+        assert_eq!(manager.requests.active, 1);
+
+        manager.requests.sender.send(finish(1, 20.0)).unwrap();
+        manager.poll(Instant::now(), &store, &context);
+        let snapshot = manager.snapshots().remove(0);
+        assert!(!snapshot.in_flight);
+        assert_eq!(snapshot.value, Some(20.0));
+        assert_eq!(manager.requests.active, 0);
+    }
+
+    #[test]
+    fn editing_a_numeric_input_waits_for_the_refresh_deadline() {
+        let root = tempfile::tempdir().unwrap();
+        let mut manager = DataSourceManager::open(root.path());
+        let definition = definition();
+        let id = definition.id.clone();
+        manager.import(definition, false).unwrap();
+        manager.set_enabled(&id, true).unwrap();
+        let source = manager.sources.get_mut(&id).unwrap();
+        source.capsule = true;
+        // An attempted request fails during preflight without reaching the network.
+        source.config.origin.clear();
+        manager
+            .set_input(&id, "alert_threshold", serde_json::json!(12))
+            .unwrap();
+        let deadline = manager.next_wake().unwrap();
+        let store = SecretStore::new(root.path().join("secrets.json"), root.path().to_owned());
+        let context = egui::Context::default();
+
+        manager.poll(deadline - Duration::from_millis(1), &store, &context);
+        assert!(manager.sources[&id].force_refresh);
+        assert!(manager.sources[&id].state.last_error.is_none());
+        assert_eq!(manager.next_wake(), Some(deadline));
+
+        manager.poll(deadline, &store, &context);
+        assert_eq!(
+            manager.sources[&id].state.last_error.as_deref(),
+            Some("请求目标没有获得授权")
+        );
+    }
 }

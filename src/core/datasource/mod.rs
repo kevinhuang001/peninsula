@@ -10,7 +10,7 @@ mod storage;
 use self::{
     inputs::validate_runtime_input,
     presentation::validate_icon_data,
-    refresh::{restored_next_refresh, RequestQueue},
+    refresh::{restored_next_refresh, InFlightRequest, RequestQueue},
     storage::read_json,
 };
 use crate::extension::Notification;
@@ -126,14 +126,23 @@ struct ManagedSource {
     metric_switches: BTreeMap<String, MetricSwitch>,
     next_refresh: Instant,
     last_request: Option<Instant>,
-    in_flight: bool,
+    in_flight: Option<InFlightRequest>,
     generation: u64,
     retry_count: u8,
     force_refresh: bool,
     /// A one-shot preview may read metrics while all contribution switches are off.
     manual_refresh: bool,
-    cancellation: Option<crate::sdk::tasks::CancellationToken>,
     icon_warning: Option<String>,
+}
+
+impl ManagedSource {
+    fn cancel_request(&self) {
+        if let Some(request) = &self.in_flight {
+            if !request.cancellation.is_cancelled() {
+                request.cancellation.cancel();
+            }
+        }
+    }
 }
 
 pub struct DataSourceManager {
@@ -240,12 +249,11 @@ impl DataSourceManager {
                         metric_switches: BTreeMap::new(),
                         next_refresh,
                         last_request: None,
-                        in_flight: false,
+                        in_flight: None,
                         generation: 0,
                         retry_count: 0,
                         force_refresh: false,
                         manual_refresh: false,
-                        cancellation: None,
                         icon_warning,
                     },
                 );
@@ -302,7 +310,9 @@ impl DataSourceManager {
         );
         let previous = self.sources.remove(&id);
         let replaced = previous.is_some();
-        let in_flight = previous.as_ref().is_some_and(|source| source.in_flight);
+        let in_flight = previous
+            .as_ref()
+            .and_then(|source| source.in_flight.clone());
         let generation = previous
             .as_ref()
             .map_or(0, |source| source.generation.wrapping_add(1));
@@ -335,11 +345,8 @@ impl DataSourceManager {
             .icon
             .as_ref()
             .and_then(|icon| validate_icon_data(icon).err());
-        if let Some(token) = previous
-            .as_ref()
-            .and_then(|source| source.cancellation.as_ref())
-        {
-            token.cancel();
+        if let Some(source) = &previous {
+            source.cancel_request();
         }
         let now = Instant::now();
         self.sources.insert(
@@ -361,7 +368,6 @@ impl DataSourceManager {
                 retry_count: 0,
                 force_refresh: false,
                 manual_refresh: false,
-                cancellation: None,
                 icon_warning,
             },
         );
@@ -392,9 +398,7 @@ impl DataSourceManager {
         source.generation = source.generation.wrapping_add(1);
         if !enabled {
             source.force_refresh = false;
-            if let Some(token) = &source.cancellation {
-                token.cancel();
-            }
+            source.cancel_request();
         }
         source.next_refresh = Instant::now();
         if let Err(error) = self.save_all() {
@@ -420,7 +424,7 @@ impl DataSourceManager {
         let previous = source.config.refresh_interval_ms;
         let previous_next_refresh = source.next_refresh;
         source.config.refresh_interval_ms = millis;
-        if !source.in_flight {
+        if source.in_flight.is_none() {
             source.next_refresh = Instant::now() + interval;
         }
         if let Err(error) = self.save_all() {
@@ -435,10 +439,8 @@ impl DataSourceManager {
 
     pub fn refresh_now(&mut self, id: &str) -> Result<(), String> {
         let source = self.source_mut(id)?;
-        if source.in_flight {
-            if let Some(token) = &source.cancellation {
-                token.cancel();
-            }
+        if source.in_flight.is_some() {
+            source.cancel_request();
             source.generation = source.generation.wrapping_add(1);
         }
         source.force_refresh = true;
@@ -479,9 +481,7 @@ impl DataSourceManager {
         let previous_error = source.state.last_error.take();
         let previous_http_status = source.state.http_status.take();
         source.generation = source.generation.wrapping_add(1);
-        if let Some(token) = &source.cancellation {
-            token.cancel();
-        }
+        source.cancel_request();
         // A user edit should refresh immediately and drop any backoff caused by the previous
         // value, such as the "required parameter is empty" preflight failure. Disabled sources
         // keep the new value and request once they are enabled again.
@@ -523,9 +523,7 @@ impl DataSourceManager {
 
     pub fn delete(&mut self, id: &str) -> Result<(), String> {
         let source = self.sources.remove(id).ok_or("数据源不存在")?;
-        if let Some(token) = &source.cancellation {
-            token.cancel();
-        }
+        source.cancel_request();
         if let Err(error) = self.save_all() {
             self.sources.insert(id.to_owned(), source);
             let _ = self.save_all();

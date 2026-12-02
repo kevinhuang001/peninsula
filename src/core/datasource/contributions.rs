@@ -197,9 +197,7 @@ impl DataSourceManager {
             if source.metric_switches != previous_switches && was_running && running {
                 // Avoid completing requests that no longer have enabled consumers.
                 source.generation = source.generation.wrapping_add(1);
-                if let Some(token) = &source.cancellation {
-                    token.cancel();
-                }
+                source.cancel_request();
                 source.next_refresh = Instant::now();
             }
             if source.config.enabled != running {
@@ -211,11 +209,7 @@ impl DataSourceManager {
                 source.force_refresh = false;
                 // Preference sync must not cancel an explicit one-off preview.
                 if !source.manual_refresh {
-                    if let Some(token) = &source.cancellation {
-                        if !token.is_cancelled() {
-                            token.cancel();
-                        }
-                    }
+                    source.cancel_request();
                 }
             } else if !was_running {
                 source.next_refresh = Instant::now();

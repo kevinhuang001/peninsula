@@ -21,7 +21,7 @@ fn string_input_secret_reference_is_resolved_only_for_the_request() {
     assert_eq!(inputs["label"], "price $5");
 }
 
-fn definition() -> Definition {
+pub(super) fn definition() -> Definition {
     Definition::parse(include_str!(
         "../../../examples/datasources/shanghai-temperature.pds.json"
     ))
@@ -48,12 +48,11 @@ fn managed_source() -> ManagedSource {
         metric_switches: BTreeMap::new(),
         next_refresh: Instant::now(),
         last_request: None,
-        in_flight: false,
+        in_flight: None,
         generation: 0,
         retry_count: 0,
         force_refresh: false,
         manual_refresh: false,
-        cancellation: None,
         icon_warning: None,
     }
 }
@@ -360,9 +359,11 @@ fn manual_refresh_clears_backoff_and_cancels_the_current_request() {
         source.state.last_error = Some("请求频率受限，至少间隔 30 秒".into());
         source.state.http_status = Some(401);
         source.retry_count = 3;
-        source.in_flight = true;
+        source.in_flight = Some(InFlightRequest {
+            request_id: 1,
+            cancellation: crate::sdk::tasks::CancellationToken::default(),
+        });
         source.generation = 7;
-        source.cancellation = Some(crate::sdk::tasks::CancellationToken::default());
         source.next_refresh = Instant::now() + Duration::from_secs(300);
     }
     manager.refresh_now(id).unwrap();
@@ -375,9 +376,9 @@ fn manual_refresh_clears_backoff_and_cancels_the_current_request() {
     assert_eq!(source.generation, 8);
     assert!(source.next_refresh <= Instant::now());
     assert!(source
-        .cancellation
+        .in_flight
         .as_ref()
-        .is_some_and(|token| token.is_cancelled()));
+        .is_some_and(|request| request.cancellation.is_cancelled()));
     manager.set_enabled(id, false).unwrap();
     manager.refresh_now(id).unwrap();
     let source = manager.sources.get(id).unwrap();
