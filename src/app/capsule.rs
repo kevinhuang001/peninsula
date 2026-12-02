@@ -58,18 +58,18 @@ pub(super) struct CapsuleWidgets<'a> {
     pub do_not_disturb: bool,
 }
 
-pub(super) type CapsuleResult = (
-    Rect,
-    bool,
-    bool,
-    Option<AlertInteraction>,
-    bool,
-    bool,
-    bool,
-    Option<ActionInvocation>,
-    bool,
-    bool,
-);
+pub(super) struct CapsuleResponse {
+    pub rect: Rect,
+    pub toggle_settings: bool,
+    pub drag_started: bool,
+    pub alert_interaction: Option<AlertInteraction>,
+    pub pin_toggled: bool,
+    pub quiet_toggled: bool,
+    pub settings_changed: bool,
+    pub widget_action: Option<ActionInvocation>,
+    pub dashboard_requested: bool,
+    pub datasource_requested: bool,
+}
 
 pub(super) fn show(
     ui: &mut egui::Ui,
@@ -78,7 +78,7 @@ pub(super) fn show(
     progress: f32,
     expanded_height: f32,
     content: CapsuleWidgets<'_>,
-) -> CapsuleResult {
+) -> CapsuleResponse {
     let navigation_height = if !content.settings_open && content.notification.is_none() {
         NAVIGATION_HEIGHT
     } else {
@@ -181,9 +181,9 @@ pub(super) fn show(
             widgets::next_widget(content.active_widget, content.widget_ids, direction);
         context.request_repaint();
     }
-    (
+    CapsuleResponse {
         rect,
-        settings,
+        toggle_settings: settings,
         drag_started,
         alert_interaction,
         pin_toggled,
@@ -192,7 +192,7 @@ pub(super) fn show(
         widget_action,
         dashboard_requested,
         datasource_requested,
-    )
+    }
 }
 
 pub(super) fn show_unlock_handoff(

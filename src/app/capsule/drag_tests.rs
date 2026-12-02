@@ -175,8 +175,8 @@ fn dashboard_button_to_the_left_of_pin_acts_independently() {
                                 do_not_disturb: false,
                             },
                         );
-                        capsule = result.0;
-                        actions = (result.4, result.8, result.2);
+                        capsule = result.rect;
+                        actions = (result.pin_toggled, result.dashboard_requested, result.drag_started);
                     });
                 });
         });
@@ -245,7 +245,7 @@ fn moon_button_emits_quiet_mode_toggle_without_changing_the_widget() {
                                 do_not_disturb: false,
                             },
                         );
-                        toggled = result.5;
+                        toggled = result.quiet_toggled;
                     });
                 });
         });

@@ -1,7 +1,9 @@
+use super::alerts::{alert_diagnostic, metric_alert_diagnostic};
 use super::{
     capsule_id, metric_capsule_id, source_display_name, CapsuleTextLayout, DataSourceManager,
     Definition, IconSpec, ManagedSource,
 };
+use super::{timestamp_ms, InputDefinition, DEFAULT_MIN_ALERT_INTERVAL_MS};
 use crate::{
     extension::{CapsuleView, ExtensionId, ViewNode},
     ui::declarative::{CapsuleLayout, ColorSpec, FontSize, FontWeight, TextStyle},
@@ -9,11 +11,137 @@ use crate::{
 use base64::{engine::general_purpose::STANDARD, Engine};
 use eframe::egui;
 use image::GenericImageView;
+use serde_json::Value;
+use std::{collections::BTreeMap, time::Instant};
 
 const MAX_ICON_BYTES: usize = 1_000_000;
 const MAX_ICON_PIXELS: u64 = 1_000_000;
 
+#[derive(Clone, Debug)]
+pub struct SourceSnapshot {
+    pub id: String,
+    pub name: String,
+    pub capsule_text: String,
+    pub description: String,
+    pub origin: String,
+    pub enabled: bool,
+    pub refresh_interval_ms: u64,
+    pub min_alert_interval_ms: u64,
+    pub next_refresh_in_ms: u64,
+    pub inputs: BTreeMap<String, Value>,
+    pub input_schema: BTreeMap<String, InputDefinition>,
+    pub value_path: String,
+    pub metrics: Vec<MetricSnapshot>,
+    pub value: Option<f64>,
+    pub formatted: Option<String>,
+    pub updated_ms: Option<u64>,
+    pub last_request_ms: Option<u64>,
+    pub last_alert_ms: Option<u64>,
+    pub alert_status: String,
+    pub last_error: Option<String>,
+    pub http_status: Option<u16>,
+    pub in_flight: bool,
+    pub icon_warning: Option<String>,
+    pub storage_error: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct MetricSnapshot {
+    pub id: String,
+    pub name: String,
+    pub capsule_text: String,
+    pub value_path: String,
+    pub value: Option<f64>,
+    pub last_error: Option<String>,
+    pub formatted: Option<String>,
+    pub pending_delta: f64,
+    pub has_alert: bool,
+    pub alert_status: String,
+    pub alert_interval_ms: u64,
+}
+
 impl DataSourceManager {
+    pub fn snapshots(&self) -> Vec<SourceSnapshot> {
+        self.sources
+            .iter()
+            .map(|(id, source)| {
+                let now_ms = timestamp_ms();
+                let alert_status = alert_diagnostic(source, now_ms);
+                SourceSnapshot {
+                    id: id.clone(),
+                    name: source_display_name(source),
+                    capsule_text: render_capsule_text(
+                        source.definition.capsule_text.as_deref(),
+                        source.state.formatted.as_deref().unwrap_or("—"),
+                    ),
+                    description: source.definition.description.clone(),
+                    origin: source.config.origin.clone(),
+                    enabled: source.config.enabled,
+                    refresh_interval_ms: source.config.refresh_interval_ms,
+                    min_alert_interval_ms: source.alert_interval_ms,
+                    next_refresh_in_ms: source
+                        .next_refresh
+                        .saturating_duration_since(Instant::now())
+                        .as_millis() as u64,
+                    inputs: source.config.inputs.clone(),
+                    input_schema: source.definition.inputs.clone(),
+                    value_path: source.definition.value.as_ref().map_or_else(
+                        || {
+                            source
+                                .definition
+                                .values
+                                .values()
+                                .next()
+                                .map_or(String::new(), |metric| metric.value.path.clone())
+                        },
+                        |value| value.path.clone(),
+                    ),
+                    metrics: source
+                        .definition
+                        .values
+                        .iter()
+                        .map(|(metric_id, metric)| {
+                            let state = source.state.metrics.get(metric_id);
+                            let runtime = source.metric_switches.get(metric_id);
+                            MetricSnapshot {
+                                id: metric_id.clone(),
+                                name: metric.name.clone(),
+                                capsule_text: render_capsule_text(
+                                    metric.capsule_text.as_deref(),
+                                    state
+                                        .and_then(|state| state.formatted.as_deref())
+                                        .unwrap_or("—"),
+                                ),
+                                value_path: metric.value.path.clone(),
+                                value: state.and_then(|state| state.value),
+                                last_error: state.and_then(|state| state.last_error.clone()),
+                                formatted: state.and_then(|state| state.formatted.clone()),
+                                pending_delta: state.map_or(0.0, |state| state.pending_delta),
+                                has_alert: metric.alert.is_some(),
+                                alert_status: metric_alert_diagnostic(source, metric_id, now_ms),
+                                alert_interval_ms: runtime
+                                    .map_or(DEFAULT_MIN_ALERT_INTERVAL_MS, |runtime| {
+                                        runtime.alert_interval_ms
+                                    }),
+                            }
+                        })
+                        .collect(),
+                    value: source.state.value,
+                    formatted: source.state.formatted.clone(),
+                    updated_ms: source.state.updated_ms,
+                    last_request_ms: source.state.last_request_ms,
+                    last_alert_ms: source.state.last_alert_ms,
+                    alert_status,
+                    last_error: source.state.last_error.clone(),
+                    http_status: source.state.http_status,
+                    in_flight: source.in_flight,
+                    icon_warning: source.icon_warning.clone(),
+                    storage_error: self.storage_error().map(ToOwned::to_owned),
+                }
+            })
+            .collect()
+    }
+
     pub fn capsule_views(&self) -> Vec<CapsuleView> {
         let mut views = Vec::new();
         for (id, source) in &self.sources {

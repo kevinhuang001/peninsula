@@ -1,13 +1,13 @@
-use super::{icons::Icons, minimum_widget_size};
+use super::{icons::Icons, widget_layout::{empty_widget_view, minimum_widget_size}, IslandApp};
 use crate::{
-    extension::{ActionInvocation, ExtensionId, WidgetView},
+    extension::{ActionInvocation, ExtensionId, WidgetView, NOTIFICATION_CENTER_ID},
     ui::{
         declarative::{Overflow, ScrollAxes},
         renderer,
     },
 };
 use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Sense, Stroke, Vec2};
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 const GAP: f32 = 12.0;
 const PAD: f32 = 12.0;
@@ -197,6 +197,41 @@ fn paint_card(
         card.view.bounds.overflow
     };
     renderer::show_widget_with_overflow(ui, body, &card.id, &card.view, icons, 1.0, overflow)
+}
+
+
+impl IslandApp {
+    pub(super) fn show_dashboard(
+        &mut self,
+        context: &egui::Context,
+        widget_ids: &[ExtensionId],
+        now: Instant,
+    ) {
+        let cards = widget_ids
+            .iter()
+            .map(|id| {
+                let view = if id.as_str() == NOTIFICATION_CENTER_ID {
+                    self.notification_center_view()
+                } else {
+                    self.extensions
+                        .widget_view(id, now)
+                        .unwrap_or_else(|| Arc::new(empty_widget_view()))
+                };
+                Card {
+                    id: id.clone(),
+                    title: self.extensions.widget_title(id),
+                    view,
+                }
+            })
+            .collect::<Vec<_>>();
+        let outcome = show(context, &self.icons, &cards, self.screen_size());
+        if outcome.close {
+            self.dashboard_open = false;
+        }
+        for action in outcome.actions {
+            self.dispatch_widget_action(action, now, context);
+        }
+    }
 }
 
 #[cfg(test)]
