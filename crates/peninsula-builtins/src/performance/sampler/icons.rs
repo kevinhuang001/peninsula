@@ -33,19 +33,7 @@ fn decode(path: &Path) -> Option<RasterImage> {
         return None;
     }
     if path.extension().is_some_and(|v| v == "svg") {
-        let image = egui_extras::image::load_svg_bytes_with_size(
-            &bytes,
-            Some(egui::SizeHint::Size(32, 32)),
-        )
-        .ok()?;
-        return Some(RasterImage {
-            size: [image.size[0] as u16, image.size[1] as u16],
-            rgba: image
-                .pixels
-                .iter()
-                .flat_map(|pixel| pixel.to_srgba_unmultiplied())
-                .collect(),
-        });
+        return crate::svg::rasterize(&bytes, 32);
     }
     let image = image::load_from_memory(&bytes)
         .ok()?

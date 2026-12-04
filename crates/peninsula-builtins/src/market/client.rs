@@ -261,22 +261,7 @@ async fn download_svg(client: &Client, url: &str) -> Option<RasterImage> {
     if !String::from_utf8_lossy(&bytes[..bytes.len().min(512)]).contains("<svg") {
         return None;
     }
-    let pixels = egui_extras::image::load_svg_bytes_with_size(
-        &bytes,
-        Some(egui::SizeHint::Size(LOGO_SIZE, LOGO_SIZE)),
-    )
-    .ok()?;
-    let width = u16::try_from(pixels.size[0]).ok()?;
-    let height = u16::try_from(pixels.size[1]).ok()?;
-    let rgba = pixels
-        .pixels
-        .iter()
-        .flat_map(|pixel| pixel.to_array())
-        .collect();
-    Some(RasterImage {
-        size: [width, height],
-        rgba,
-    })
+    crate::svg::rasterize(&bytes, LOGO_SIZE)
 }
 
 async fn fetch_crypto_metadata(client: &Client, symbol: &str) -> (String, Option<RasterImage>) {

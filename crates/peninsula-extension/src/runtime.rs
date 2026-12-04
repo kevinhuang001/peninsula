@@ -1,33 +1,12 @@
+use crate::NotificationPresentationProvider;
 use peninsula_contracts::{
     Action, CapsuleView, DiagnosticCheck, Event, ExtensionId, ExtensionOutput, Notification,
-    NotificationAction, NotificationAlertView, NotificationCenterItemView, ReloadPolicy,
-    SearchOption, Settings, WidgetView, WidgetVisibility,
+    ReloadPolicy, SearchOption, Settings, WidgetView, WidgetVisibility,
 };
 
 pub type SettingSearchTask = Box<
     dyn FnOnce(peninsula_sdk::tasks::CancellationToken) -> Result<Vec<SearchOption>, String> + Send,
 >;
-
-/// Notification extensions supply data for both surfaces. The App owns the
-/// egui layout and never invokes extension business code while painting.
-pub trait NotificationPresentationProvider {
-    fn alert_view(&self, notification: &Notification) -> NotificationAlertView {
-        peninsula_contracts::NotificationPresentation::from_notification(notification).alert
-    }
-    fn center_item_view(&self, notification: &Notification) -> NotificationCenterItemView {
-        peninsula_contracts::NotificationPresentation::from_notification(notification).center_item
-    }
-    fn on_notification_action(
-        &mut self,
-        _notification: &Notification,
-        _action: &NotificationAction,
-    ) -> Result<(), String> {
-        Ok(())
-    }
-    fn handles_notification(&self, _source_id: &ExtensionId) -> bool {
-        false
-    }
-}
 
 /// In-process extension runtime used by the built-in extensions. Its surface
 /// is data-only so the App can render views without knowing feature IDs.

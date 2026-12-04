@@ -12,6 +12,7 @@ mod music;
 pub mod performance;
 pub mod pomodoro;
 mod rss;
+mod svg;
 pub mod weather;
 use peninsula_contracts::view::ViewNode;
 use peninsula_contracts::Action;
