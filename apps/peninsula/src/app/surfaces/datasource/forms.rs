@@ -2,10 +2,10 @@ use super::{
     components::{
         form_surface, form_width, left_aligned_label, runtime_row, section_title, switch,
     },
-    DataSourceView,
+    DataSourceView, SourceCommand, SourceEdit,
 };
 use eframe::egui::{self, Align, Layout, Vec2};
-use peninsula_core::datasource::{self, DataSourceManager, InputType, SourceSnapshot};
+use peninsula_core::datasource::{self, InputType, SourceSnapshot};
 use serde_json::Value;
 use std::time::Duration;
 
@@ -14,7 +14,7 @@ impl DataSourceView {
         &mut self,
         ui: &mut egui::Ui,
         source: &SourceSnapshot,
-        manager: &mut DataSourceManager,
+        edit: &mut SourceEdit<'_>,
     ) {
         let secret_hint = if source
             .input_schema
@@ -152,7 +152,10 @@ impl DataSourceView {
                     .on_hover_text(&schema.description);
                 }
                 if let Some(value) = input_update {
-                    self.set_source_status(&source.id, manager.set_input(&source.id, key, value));
+                    self.set_source_status(
+                        &source.id,
+                        edit(SourceCommand::SetInput(&source.id, key, value)),
+                    );
                 }
                 if invalid_number {
                     self.set_source_error(
@@ -171,7 +174,7 @@ impl DataSourceView {
         &mut self,
         ui: &mut egui::Ui,
         source: &SourceSnapshot,
-        manager: &mut DataSourceManager,
+        edit: &mut SourceEdit<'_>,
     ) {
         section_title(ui, "运行设置", "");
         // Runtime settings used to have no background at all. Match the
@@ -181,7 +184,7 @@ impl DataSourceView {
             self.duration_setting(
                 ui,
                 source,
-                manager,
+                edit,
                 "refresh",
                 "自动刷新间隔",
                 source.refresh_interval_ms,
@@ -196,7 +199,7 @@ impl DataSourceView {
         &mut self,
         ui: &mut egui::Ui,
         source: &SourceSnapshot,
-        manager: &mut DataSourceManager,
+        edit: &mut SourceEdit<'_>,
         key: &str,
         label: &str,
         current_ms: u64,
@@ -228,7 +231,7 @@ impl DataSourceView {
                 if let Some(seconds) = minutes.checked_mul(60) {
                     let interval = Duration::from_secs(seconds);
                     if interval >= min && interval <= max {
-                        let result = manager.set_refresh_interval(&source.id, interval);
+                        let result = edit(SourceCommand::SetInterval(&source.id, interval));
                         self.set_source_status(&source.id, result);
                     }
                 }

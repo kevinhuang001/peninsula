@@ -1,6 +1,7 @@
 //! Data source manager displayed in its own native viewport.
+use crate::app::runtime::{datasource::SourceCommand, ApplicationRuntime};
 use eframe::egui::{self, Align, Color32, Layout, RichText, Stroke, Vec2};
-use peninsula_core::datasource::{self, DataSourceManager, Definition, InputType, SourceSnapshot};
+use peninsula_core::datasource::{self, Definition, InputType, SourceSnapshot};
 use peninsula_ui::theme::typography::Typography;
 use std::{collections::HashMap, fs, sync::mpsc};
 
@@ -50,7 +51,7 @@ pub(in crate::app) fn viewport_id() -> egui::ViewportId {
 pub(in crate::app) fn show_window(
     context: &egui::Context,
     view: &mut DataSourceView,
-    manager: &mut DataSourceManager,
+    runtime: &mut ApplicationRuntime,
     preferences: &mut super::settings::AppPreferences,
     monitor: Vec2,
 ) -> (bool, bool) {
@@ -59,6 +60,14 @@ pub(in crate::app) fn show_window(
         .with_title("Peninsula 数据源")
         .with_inner_size(size)
         .with_min_inner_size([360.0, 320.0]);
+    let sources = runtime.source_snapshots();
+    let storage_error = runtime.source_storage_error().map(str::to_owned);
+    let mut edit = |command: SourceCommand<'_>| runtime.edit_source(command);
+    let mut panel = SourcePanel {
+        sources: &sources,
+        storage_error: storage_error.as_deref(),
+        edit: &mut edit,
+    };
     let mut close = false;
     let mut changed = false;
     context.show_viewport_immediate(viewport_id(), builder, |context, class| {
@@ -76,13 +85,13 @@ pub(in crate::app) fn show_window(
                 .default_size(size)
                 .resizable(true)
                 .show(context, |ui| {
-                    changed |= view.show(ui, manager, preferences);
+                    changed |= view.show(ui, &mut panel, preferences);
                 });
             close = !open;
         } else {
             egui::CentralPanel::default().show(context, |ui| {
                 ui.add_space(8.0);
-                changed |= view.show(ui, manager, preferences);
+                changed |= view.show(ui, &mut panel, preferences);
             });
         }
     });
@@ -105,4 +114,12 @@ pub(in crate::app) struct DataSourceView {
     text_drafts: HashMap<String, String>,
     runtime_drafts: HashMap<String, String>,
     picker: Option<mpsc::Receiver<Result<Option<Definition>, String>>>,
+}
+
+type SourceEdit<'a> = dyn FnMut(SourceCommand<'_>) -> Result<(), String> + 'a;
+
+struct SourcePanel<'a> {
+    sources: &'a [SourceSnapshot],
+    storage_error: Option<&'a str>,
+    edit: &'a mut SourceEdit<'a>,
 }

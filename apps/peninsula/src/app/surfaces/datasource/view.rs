@@ -1,24 +1,24 @@
 use super::*;
 
 impl DataSourceView {
-    pub(in crate::app) fn show(
+    pub(super) fn show(
         &mut self,
         ui: &mut egui::Ui,
-        manager: &mut DataSourceManager,
+        panel: &mut SourcePanel<'_>,
         preferences: &mut super::super::settings::AppPreferences,
     ) -> bool {
         self.poll_definition(ui.ctx());
         ui.spacing_mut().item_spacing.y = 8.0;
-        self.content(ui, manager, preferences);
+        self.content(ui, panel, preferences);
         std::mem::take(&mut self.preferences_dirty)
     }
     fn content(
         &mut self,
         ui: &mut egui::Ui,
-        manager: &mut DataSourceManager,
+        panel: &mut SourcePanel<'_>,
         preferences: &mut super::super::settings::AppPreferences,
     ) {
-        let sources = manager.snapshots();
+        let sources = panel.sources;
         if self
             .selected
             .as_ref()
@@ -26,7 +26,7 @@ impl DataSourceView {
         {
             self.selected = sources.first().map(|source| source.id.clone());
         }
-        if let Some(error) = manager.storage_error() {
+        if let Some(error) = panel.storage_error {
             ui.colored_label(ui.visuals().error_fg_color, format!("存储诊断：{error}"));
             ui.add_space(6.0);
         }
@@ -41,21 +41,21 @@ impl DataSourceView {
             // below a short, scrollable source picker. Both remain accessible.
             let list_height = (height * 0.28).clamp(116.0, 186.0).min(height * 0.55);
             ui.vertical(|ui| {
-                self.source_sidebar(ui, &sources, width, list_height);
+                self.source_sidebar(ui, sources, width, list_height);
                 ui.add_space(6.0);
                 self.source_detail_area(
                     ui,
-                    &sources,
-                    manager,
+                    sources,
+                    panel.edit,
                     preferences,
                     (height - list_height - 10.0).max(1.0),
                 );
             });
         } else {
             ui.horizontal_top(|ui| {
-                self.source_sidebar(ui, &sources, sidebar_width(width), height);
+                self.source_sidebar(ui, sources, sidebar_width(width), height);
                 ui.add_space(COLUMN_GAP);
-                self.source_detail_area(ui, &sources, manager, preferences, height);
+                self.source_detail_area(ui, sources, panel.edit, preferences, height);
             });
         }
     }
@@ -112,7 +112,7 @@ impl DataSourceView {
         &mut self,
         ui: &mut egui::Ui,
         sources: &[SourceSnapshot],
-        manager: &mut DataSourceManager,
+        edit: &mut SourceEdit<'_>,
         preferences: &mut super::super::settings::AppPreferences,
         height: f32,
     ) {
@@ -129,16 +129,16 @@ impl DataSourceView {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         if self.candidate.is_some() {
-                            self.import_review(ui, manager);
+                            self.import_review(ui, edit);
                         } else if self.delete_candidate.is_some() {
-                            self.delete_review(ui, manager);
+                            self.delete_review(ui, sources, edit);
                         } else if let Some(selected) = self
                             .selected
                             .as_ref()
                             .and_then(|id| sources.iter().find(|source| &source.id == id))
                             .cloned()
                         {
-                            self.source_detail(ui, &selected, manager, preferences);
+                            self.source_detail(ui, &selected, edit, preferences);
                         } else {
                             ui.vertical_centered(|ui| {
                                 ui.add_space(24.0);
@@ -260,7 +260,7 @@ impl DataSourceView {
         &mut self,
         ui: &mut egui::Ui,
         source: &SourceSnapshot,
-        manager: &mut DataSourceManager,
+        edit: &mut SourceEdit<'_>,
         preferences: &mut super::super::settings::AppPreferences,
     ) {
         // Keep the icon and actual source title together on the left.
@@ -310,7 +310,10 @@ impl DataSourceView {
                         .on_hover_text("手动刷新全部指标，不会启用后台监控")
                         .clicked()
                     {
-                        self.set_source_status(&source.id, manager.refresh_now(&source.id));
+                        self.set_source_status(
+                            &source.id,
+                            edit(SourceCommand::Refresh(&source.id)),
+                        );
                         ui.ctx().request_repaint();
                     }
                 });
@@ -330,7 +333,7 @@ impl DataSourceView {
                 .on_hover_text("手动刷新全部指标，不会启用后台监控")
                 .clicked()
         {
-            self.set_source_status(&source.id, manager.refresh_now(&source.id));
+            self.set_source_status(&source.id, edit(SourceCommand::Refresh(&source.id)));
             ui.ctx().request_repaint();
         }
         if !source.description.is_empty() {
@@ -376,9 +379,9 @@ impl DataSourceView {
         ui.add_space(10.0);
         self.presentation_settings(ui, source, preferences);
         ui.add_space(10.0);
-        self.inputs_form(ui, source, manager);
+        self.inputs_form(ui, source, edit);
         ui.add_space(10.0);
-        self.runtime_settings(ui, source, manager);
+        self.runtime_settings(ui, source, edit);
         ui.add_space(8.0);
         if let Some(error) = &source.last_error {
             ui.colored_label(egui::Color32::from_rgb(239, 132, 112), error);

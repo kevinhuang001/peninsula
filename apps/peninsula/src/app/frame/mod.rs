@@ -226,13 +226,7 @@ impl IslandApp {
             |prompt| vec![Arc::new(prompt.capsule_view())],
         );
         if !prompt_active {
-            available_views.extend(
-                self.runtime
-                    .datasources
-                    .capsule_views()
-                    .into_iter()
-                    .map(Arc::new),
-            );
+            available_views.extend(self.runtime.source_capsules().into_iter().map(Arc::new));
         }
         let sources = self.runtime.extensions.mascot_sources();
         let mascot_visible = self.preferences.mascot_enabled
@@ -353,7 +347,7 @@ impl IslandApp {
             let (close, changed) = datasource::show_window(
                 context,
                 &mut self.surfaces.datasource_view,
-                &mut self.runtime.datasources,
+                &mut self.runtime,
                 &mut self.preferences,
                 datasource_screen,
             );

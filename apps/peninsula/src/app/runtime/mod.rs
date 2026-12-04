@@ -1,3 +1,4 @@
+pub(super) mod datasource;
 mod notifications;
 mod tick;
 
@@ -14,7 +15,7 @@ use std::{
 
 pub(super) struct ApplicationRuntime {
     notifications: NotificationManager,
-    pub(super) datasources: DataSourceManager,
+    datasources: DataSourceManager,
     pub(super) secret_store: SecretStore,
     scheduler: Dispatcher,
     pub(super) extensions: ExtensionManager,

@@ -5,8 +5,13 @@ use std::time::{Duration, Instant};
 
 impl IslandApp {
     pub(in crate::app) fn update_datasources(&mut self, context: &egui::Context, now: Instant) {
-        self.datasource_icons
-            .sync(context, &mut self.runtime.datasources);
+        let revision = self.runtime.source_definition_revision();
+        if self.datasource_icons.needs_sync(revision) {
+            let results =
+                self.datasource_icons
+                    .sync(context, revision, self.runtime.source_icons());
+            self.runtime.report_source_icons(results);
+        }
         let repaint = context.clone();
         if self
             .runtime

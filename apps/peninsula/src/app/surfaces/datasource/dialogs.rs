@@ -60,7 +60,7 @@ impl DataSourceView {
     }
 
     /// Import permissions are reviewed in the independent data-source window.
-    pub(super) fn import_review(&mut self, ui: &mut egui::Ui, manager: &mut DataSourceManager) {
+    pub(super) fn import_review(&mut self, ui: &mut egui::Ui, edit: &mut SourceEdit<'_>) {
         let Some(candidate) = self.candidate.clone() else {
             return;
         };
@@ -134,7 +134,10 @@ impl DataSourceView {
                 )
                 .clicked()
             {
-                match manager.import(candidate.clone(), self.allow_private_network) {
+                match edit(SourceCommand::Import(
+                    &candidate,
+                    self.allow_private_network,
+                )) {
                     Ok(_) => {
                         self.selected = Some(candidate.id.clone());
                         self.candidate = None;
@@ -153,15 +156,19 @@ impl DataSourceView {
     }
 
     /// Destructive actions use the same capsule page, keeping its hit region intact.
-    pub(super) fn delete_review(&mut self, ui: &mut egui::Ui, manager: &mut DataSourceManager) {
+    pub(super) fn delete_review(
+        &mut self,
+        ui: &mut egui::Ui,
+        sources: &[SourceSnapshot],
+        edit: &mut SourceEdit<'_>,
+    ) {
         let Some(id) = self.delete_candidate.clone() else {
             return;
         };
-        let name = manager
-            .snapshots()
-            .into_iter()
+        let name = sources
+            .iter()
             .find(|source| source.id == id)
-            .map(|source| source.name)
+            .map(|source| source.name.clone())
             .unwrap_or_else(|| id.clone());
         section_title(ui, "删除数据源", "删除后会移除其本地定义、配置和运行状态。");
         panel(ui).show(ui, |ui| {
@@ -176,7 +183,7 @@ impl DataSourceView {
                     .add(egui::Button::new("确认删除").fill(Color32::from_rgb(176, 56, 62)))
                     .clicked()
                 {
-                    match manager.delete(&id) {
+                    match edit(SourceCommand::Delete(&id)) {
                         Ok(()) => {
                             self.selected = None;
                             self.delete_candidate = None;

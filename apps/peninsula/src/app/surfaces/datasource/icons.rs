@@ -1,7 +1,7 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use eframe::egui;
 use image::GenericImageView;
-use peninsula_core::datasource::{DataSourceManager, Definition, IconSpec};
+use peninsula_core::datasource::{Definition, IconSpec};
 use peninsula_ui::renderer;
 use std::collections::HashMap;
 
@@ -20,18 +20,19 @@ struct IconEntry {
 }
 
 impl DataSourceIcons {
-    pub(in crate::app) fn sync(
+    pub(in crate::app) fn needs_sync(&self, revision: u64) -> bool {
+        self.revision != Some(revision)
+    }
+
+    pub(in crate::app) fn sync<'a>(
         &mut self,
         context: &egui::Context,
-        manager: &mut DataSourceManager,
-    ) {
-        let revision = manager.definition_revision();
-        if self.revision == Some(revision) {
-            return;
-        }
+        revision: u64,
+        icons: impl Iterator<Item = (&'a str, &'a IconSpec)>,
+    ) -> Vec<(String, Result<(), String>)> {
         let mut previous = std::mem::take(&mut self.entries);
         let mut results = Vec::new();
-        for (id, icon) in manager.icon_specs() {
+        for (id, icon) in icons {
             let asset = icon.asset_key(id);
             let entry = match previous.remove(id) {
                 Some(entry) if entry.asset == asset => entry,
@@ -51,10 +52,8 @@ impl DataSourceIcons {
         for removed in previous.into_values() {
             renderer::unregister_image(context, &removed.asset);
         }
-        for (id, result) in results {
-            manager.report_icon_result(&id, result);
-        }
         self.revision = Some(revision);
+        results
     }
 }
 
