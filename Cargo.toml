@@ -1,71 +1,15 @@
-[package]
-name = "island-lab"
-version.workspace = true
-edition.workspace = true
-
-[features]
-# Explicit recording fixture; never enabled in normal builds.
-demo-power = ["peninsula-builtins/demo-power"]
-
-[build-dependencies]
-embed-resource = "3"
-
-[dependencies]
-peninsula-builtins = { path = "crates/peninsula-builtins" }
-peninsula-ui = { path = "crates/peninsula-ui" }
-peninsula-core = { path = "crates/peninsula-core" }
-peninsula-extension = { path = "crates/peninsula-extension" }
-peninsula-contracts = { path = "crates/peninsula-contracts" }
-peninsula-platform = { path = "crates/peninsula-platform" }
-peninsula-sdk = { path = "crates/peninsula-sdk" }
-raw-window-handle = "0.6"
-eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
-egui_extras = { version = "0.31", features = ["svg"] }
-image = { version = "0.25", default-features = false, features = ["png", "webp"] }
-base64 = "0.22"
-serde_json = "1.0.154"
-tempfile = "3"
-time = { version = "0.3", features = ["local-offset"] }
-tokio = { version = "1", features = ["net", "rt", "time"] }
-rfd = { version = "0.15", default-features = false, features = ["async-std", "xdg-portal"] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.58", features = [
-    "Foundation",
-    "Foundation_Collections",
-    "Media_Control",
-    "Storage_Streams",
-    "Win32_Foundation",
-    "Win32_System_Power",
-    "Win32_System_Registry",
-    "Win32_System_WinRT",
-    "Win32_System_Com",
-    "Win32_Graphics_Gdi",
-    "Win32_UI_Shell",
-    "Win32_UI_WindowsAndMessaging",
-    "Win32_Storage_FileSystem",
-] }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.5"
-block2 = "0.5"
-objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSView", "NSWindow", "NSWorkspace", "block2"] }
-objc2-foundation = { version = "0.2.2", default-features = false, features = ["NSBundle", "NSError", "NSGeometry", "NSString", "std"] }
-
-[dev-dependencies]
-peninsula-ui = { path = "crates/peninsula-ui", features = ["test-support"] }
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
-strip = true
-
 [workspace]
-members = ["crates/peninsula-builtins", "crates/peninsula-ui", "crates/peninsula-core", "crates/peninsula-extension", "crates/peninsula-contracts", "crates/peninsula-platform", "crates/peninsula-sdk"]
+members = [
+    "apps/peninsula",
+    "crates/peninsula-builtins",
+    "crates/peninsula-contracts",
+    "crates/peninsula-core",
+    "crates/peninsula-extension",
+    "crates/peninsula-platform",
+    "crates/peninsula-sdk",
+    "crates/peninsula-ui",
+]
+default-members = ["apps/peninsula"]
 resolver = "2"
 
 [workspace.package]
@@ -75,3 +19,13 @@ edition = "2021"
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.154"
+tokio = "1"
+image = { version = "0.25", default-features = false }
+tempfile = "3"
+url = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

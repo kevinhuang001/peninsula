@@ -9,7 +9,7 @@ import sys
 
 
 ALLOWED = {
-    "island-lab": {
+    "peninsula": {
         "peninsula-builtins",
         "peninsula-contracts",
         "peninsula-core",

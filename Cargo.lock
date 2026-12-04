@@ -2077,35 +2077,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
 
 [[package]]
-name = "island-lab"
-version = "0.1.4"
-dependencies = [
- "base64 0.22.1",
- "block2 0.5.1",
- "eframe",
- "egui_extras",
- "embed-resource",
- "image",
- "objc2 0.5.3",
- "objc2-app-kit 0.2.2",
- "objc2-foundation 0.2.2",
- "peninsula-builtins",
- "peninsula-contracts",
- "peninsula-core",
- "peninsula-extension",
- "peninsula-platform",
- "peninsula-sdk",
- "peninsula-ui",
- "raw-window-handle",
- "rfd",
- "serde_json",
- "tempfile",
- "time",
- "tokio",
- "windows 0.58.0",
-]
-
-[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3103,6 +3074,35 @@ name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
+
+[[package]]
+name = "peninsula"
+version = "0.1.4"
+dependencies = [
+ "base64 0.22.1",
+ "block2 0.5.1",
+ "eframe",
+ "egui_extras",
+ "embed-resource",
+ "image",
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "peninsula-builtins",
+ "peninsula-contracts",
+ "peninsula-core",
+ "peninsula-extension",
+ "peninsula-platform",
+ "peninsula-sdk",
+ "peninsula-ui",
+ "raw-window-handle",
+ "rfd",
+ "serde_json",
+ "tempfile",
+ "time",
+ "tokio",
+ "windows 0.58.0",
+]
 
 [[package]]
 name = "peninsula-builtins"

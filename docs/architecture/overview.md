@@ -18,4 +18,4 @@ The root `island-lab` package builds the desktop application. The application co
 - [Extension and native services](extension-platform.md)
 - [Phase II audit and verification](phase-2-refactoring.md)
 
-Run the application with `cargo run -p island-lab --locked` and test all packages with `cargo test --workspace --locked`.
+Run the application with `cargo run -p peninsula --locked` and test all packages with `cargo test --workspace --locked`.

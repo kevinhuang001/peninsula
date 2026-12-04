@@ -5,9 +5,10 @@ pub(super) fn install(context: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
         "noto-sans-sc".into(),
-        Arc::new(FontData::from_static(include_bytes!(
-            "../../assets/fonts/NotoSansSC-Regular.ttf"
-        ))),
+        Arc::new(FontData::from_static(include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../assets/fonts/NotoSansSC-Regular.ttf"
+        )))),
     );
     fonts
         .families

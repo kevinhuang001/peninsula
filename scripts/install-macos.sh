@@ -12,7 +12,7 @@ STAGE="$ROOT/target/macos-app-stage.app"
 
 cd "$ROOT"
 "$ROOT/scripts/setup-macos-signing.sh"
-cargo build --locked --release -p island-lab
+cargo build --locked --release -p peninsula
 "$ROOT/scripts/sign-macos.sh" target/release/island-lab
 rm -rf "$STAGE"
 mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources/Licenses" "$HOME/Applications"
