@@ -53,6 +53,69 @@ fn text_input_routes_edits_to_its_extension_and_retains_keyboard_focus() {
 }
 
 #[test]
+fn password_input_masks_the_painted_value_and_routes_unmasked_edits() {
+    let ctx = egui::Context::default();
+    let icons = Icons::load(&ctx);
+    let source = ExtensionId::builtin("test.password-input");
+    let rect = Rect::from_min_size(pos2(20.0, 20.0), vec2(260.0, 30.0));
+    let view = WidgetView::new(
+        ViewNode::new(Node::PasswordInput {
+            key: "password".into(),
+            value: "example".into(),
+            hint: "Password".into(),
+        })
+        .sized(Size::Fill(1.0), Size::Fixed(30.0)),
+        [260.0, 30.0],
+    );
+    let frame = |events| {
+        let mut result = None;
+        let output = ctx.run(
+            RawInput {
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    result = show_widget(ui, rect, &source, &view, &icons, 1.0);
+                });
+            },
+        );
+        let text: Vec<_> = output
+            .shapes
+            .into_iter()
+            .filter_map(|shape| match shape.shape {
+                egui::Shape::Text(text) => Some(text.galley.job.text.clone()),
+                _ => None,
+            })
+            .collect();
+        assert!(text.iter().all(|line| !line.contains("example")));
+        assert!(text
+            .iter()
+            .any(|line| line == "•••••••" || line == "••••••••"));
+        result
+    };
+    frame(vec![]);
+    frame(vec![Event::PointerMoved(rect.center())]);
+    for pressed in [true, false] {
+        frame(vec![Event::PointerButton {
+            pos: rect.center(),
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        }]);
+    }
+    let result = frame(vec![Event::Text("!".into())]).unwrap();
+    assert_eq!(result.source_extension_id, source);
+    assert_eq!(
+        result.action,
+        Action::SetText {
+            key: "password".into(),
+            value: "example!".into()
+        }
+    );
+}
+
+#[test]
 fn table_context_menu_keeps_its_target_when_rows_are_reordered() {
     let context = egui::Context::default();
     let icons = Icons::load(&context);

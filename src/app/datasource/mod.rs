@@ -2,12 +2,13 @@
 use crate::core::datasource::{self, DataSourceManager, Definition, InputType, SourceSnapshot};
 use crate::ui::typography::Typography;
 use eframe::egui::{self, Align, Color32, Layout, RichText, Stroke, Vec2};
-use serde_json::Value;
-use std::{collections::HashMap, fs, sync::mpsc, time::Duration};
+use std::{collections::HashMap, fs, sync::mpsc};
 
 mod components;
+mod diagnostics;
 mod dialogs;
 mod forms;
+mod presentation;
 mod support;
 mod view;
 use components::*;

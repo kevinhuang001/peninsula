@@ -55,7 +55,7 @@ impl StartupPreference {
             Some(Status::RequiresApproval) => (true, true),
             _ => (false, false),
         };
-        let changed = forms::input_row(ui, LABEL, |ui| {
+        let changed = forms::row(ui, LABEL, |ui| {
             ui.add_enabled_ui(editable, |ui| forms::toggle(ui, &mut enabled, LABEL))
                 .inner
         });

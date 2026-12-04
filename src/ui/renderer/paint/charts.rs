@@ -1,4 +1,4 @@
-use super::*;
+use super::{images::paint_image, *};
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn range_chart(

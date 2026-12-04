@@ -388,7 +388,7 @@ impl DataSourceView {
         egui::CollapsingHeader::new("诊断详情")
             .id_salt(("datasource-doctor-open", &source.id))
             .show(ui, |ui| {
-                self.status_panel(ui, source);
+                diagnostics::show(ui, source);
             });
     }
 }
