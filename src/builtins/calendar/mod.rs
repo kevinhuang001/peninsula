@@ -3,7 +3,6 @@ mod holiday;
 mod model;
 mod view;
 
-use chrono::{Datelike, NaiveDate, Timelike, Utc};
 use crate::{
     extension::{
         Action, Capability, CapsuleView, ContributionDescriptor, ContributionKind, Event,
@@ -11,13 +10,15 @@ use crate::{
         Notification, NotificationPresentationProvider, NotificationPriority, ReloadPolicy,
         RuntimeExtension, SettingSchema, SettingValue, Settings, WidgetView,
     },
-    ui::declarative::{ColorSpec, CapsuleLayout, ViewNode},
+    ui::declarative::{CapsuleLayout, ColorSpec, ViewNode},
 };
+use chrono::{Datelike, NaiveDate, Timelike, Utc};
 use model::CalendarSettings;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs, io::Write,
+    fs,
+    io::Write,
     path::PathBuf,
     time::{Duration, Instant, SystemTime},
 };
@@ -30,9 +31,7 @@ const TICK: &str = "calendar-reminder-check";
 const VIEW_TICK: &str = "calendar-view-day-change";
 
 fn enum_field(key: &str, label: &str, default: &str, choices: &[&str]) -> SettingSchema {
-    let mut field = SettingSchema::new(
-        key, SettingValue::Enum(default.to_owned()), label,
-    );
+    let mut field = SettingSchema::new(key, SettingValue::Enum(default.to_owned()), label);
     field.options = choices.iter().map(|choice| (*choice).into()).collect();
     field
 }
@@ -61,7 +60,9 @@ pub struct CalendarExtension {
 
 impl CalendarExtension {
     fn persist(&self) -> Result<(), String> {
-        let Some(path) = &self.store else { return Ok(()); };
+        let Some(path) = &self.store else {
+            return Ok(());
+        };
         let parent = path.parent().ok_or("invalid calendar data path")?;
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         let mut temp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
@@ -100,15 +101,28 @@ impl CalendarExtension {
         let festivals = holiday::festivals(target, &self.settings);
         let mut emitted = vec![];
         for name in festivals {
-            let key = format!("{}:{}:{}", target, if advance { "eve" } else { "day" }, name);
+            let key = format!(
+                "{}:{}:{}",
+                target,
+                if advance { "eve" } else { "day" },
+                name
+            );
             if !self.sent.sent.insert(key.clone()) {
                 continue;
             }
             emitted.push(Notification {
                 source_id: ExtensionId::builtin(NOTIFICATION_ID),
                 id: key,
-                title: if advance { format!("明天是{name}") } else { format!("今天是{name}") },
-                body: format!("{} · {}。祝你节日快乐！", target, self.settings.country_label()),
+                title: if advance {
+                    format!("明天是{name}")
+                } else {
+                    format!("今天是{name}")
+                },
+                body: format!(
+                    "{} · {}。祝你节日快乐！",
+                    target,
+                    self.settings.country_label()
+                ),
                 icon: Some("calendar".into()),
                 priority: NotificationPriority::Normal,
                 actions: vec![],
@@ -116,7 +130,9 @@ impl CalendarExtension {
             });
         }
         // Keep one year of de-duplication keys, including over app restarts.
-        let cutoff = (target - chrono::Duration::days(370)).format("%Y-%m-%d").to_string();
+        let cutoff = (target - chrono::Duration::days(370))
+            .format("%Y-%m-%d")
+            .to_string();
         self.sent.sent.retain(|key| key.as_str() >= cutoff.as_str());
         if !emitted.is_empty() {
             if let Err(error) = self.persist() {
@@ -142,59 +158,86 @@ impl NotificationPresentationProvider for CalendarExtension {
 impl RuntimeExtension for CalendarExtension {
     fn descriptor(&self) -> ExtensionDescriptor {
         let widget = ContributionDescriptor::builtin(
-            WIDGET_ID, ContributionKind::Widget, "日历", "calendar", true, 4,
+            WIDGET_ID,
+            ContributionKind::Widget,
+            "日历",
+            "calendar",
+            true,
+            4,
         )
         .with_size_hint(800.0, 320.0)
         .with_widget_bounds(crate::ui::declarative::WidgetBounds {
             min: [420.0, 280.0],
             max: [Some(1050.0), None],
-            fit_height: true, resizable: true,
+            fit_height: true,
+            resizable: true,
             ..Default::default()
         });
         let capsule = ContributionDescriptor::builtin(
-            CAPSULE_ID, ContributionKind::Capsule, "日期", "calendar", false, 9,
-        ).with_size_hint(105.0, 28.0);
+            CAPSULE_ID,
+            ContributionKind::Capsule,
+            "日期",
+            "calendar",
+            false,
+            9,
+        )
+        .with_size_hint(105.0, 28.0);
         let reminders = ContributionDescriptor::builtin(
-            NOTIFICATION_ID, ContributionKind::Notification, "节日提醒", "calendar", false, 9,
+            NOTIFICATION_ID,
+            ContributionKind::Notification,
+            "节日提醒",
+            "calendar",
+            false,
+            9,
         )
         .with_capabilities(vec![Capability::Event, Capability::Schedule])
-        .with_settings(1, vec![
-            enum_field("when", "提醒时间", "当天", &["前一天", "当天"]),
-            SettingSchema::new("hour", SettingValue::Integer(9), "小时（24 小时制）").range(0.0, 23.0),
-            SettingSchema::new("minute", SettingValue::Integer(0), "分钟").range(0.0, 59.0),
-        ]);
+        .with_settings(
+            1,
+            vec![
+                enum_field("when", "提醒时间", "当天", &["前一天", "当天"]),
+                SettingSchema::new("hour", SettingValue::Integer(9), "小时（24 小时制）")
+                    .range(0.0, 23.0),
+                SettingSchema::new("minute", SettingValue::Integer(0), "分钟").range(0.0, 59.0),
+            ],
+        );
         let mut descriptor = ExtensionDescriptor::builtin(
-            ID, "日历与时间", "本地时间、公历、农历、节日与提醒",
+            ID,
+            "日历与时间",
+            "本地时间、公历、农历、节日与提醒",
             vec![widget, capsule, clock::clock_descriptor(), reminders],
         );
         descriptor.execution_policy = ExecutionPolicy::EventDriven;
         descriptor.settings_version = 2;
         descriptor.settings = vec![
-            enum_field("country", "国家（ISO 3166）", "CN",
-                &["CN", "US", "GB", "DE", "FR", "CA", "AU", "ID"]),
-            enum_field("region", "地区／时区", "CN-BJ", &[
-                "默认", "CN-BJ", "CN-SH", "CN-HK", "CN-TW",
-                "US-NY", "US-CA", "CA-ON", "AU-NSW",
-            ]),
-            SettingSchema::new("show_lunar", SettingValue::Boolean(true), "中国地区显示农历"),
+            enum_field(
+                "country",
+                "国家（ISO 3166）",
+                "CN",
+                &["CN", "US", "GB", "DE", "FR", "CA", "AU", "ID"],
+            ),
+            enum_field(
+                "region",
+                "地区／时区",
+                "CN-BJ",
+                &[
+                    "默认", "CN-BJ", "CN-SH", "CN-HK", "CN-TW", "US-NY", "US-CA", "CA-ON", "AU-NSW",
+                ],
+            ),
+            SettingSchema::new(
+                "show_lunar",
+                SettingValue::Boolean(true),
+                "中国地区显示农历",
+            ),
             SettingSchema::new("twelve_hour", SettingValue::Boolean(false), "12 小时制"),
             SettingSchema::new("show_date", SettingValue::Boolean(false), "时间旁显示日期"),
         ];
         descriptor
     }
 
-    fn migrate_settings(
-        &self, id: &ExtensionId, old_version: u32, mut values: Settings,
-    ) -> Result<Settings, String> {
-        // Preserve country/region while adding the clock-format options.
-        if id.as_str() == ID && old_version == 1 {
-            return Ok(values);
-        }
-        Err(format!("Unsupported settings version {old_version}"))
-    }
-
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
-        let path = ctx.extension_data_dir(&ExtensionId::builtin(ID)).join("calendar-reminders.json");
+        let path = ctx
+            .extension_data_dir(&ExtensionId::builtin(ID))
+            .join("calendar-reminders.json");
         match fs::read(&path) {
             Ok(bytes) => {
                 self.sent = serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
@@ -224,15 +267,21 @@ impl RuntimeExtension for CalendarExtension {
     fn capsule_views(&self) -> Vec<CapsuleView> {
         let today = self.settings.today();
         let label = holiday::day_subtitle(today, &self.settings);
-        let text = label.map_or_else(|| today.format("%m/%d").to_string(),
-            |event| format!("{}/{}  {event}", today.month(), today.day()));
+        let text = label.map_or_else(
+            || today.format("%m/%d").to_string(),
+            |event| format!("{}/{}  {event}", today.month(), today.day()),
+        );
         let date = CapsuleView {
             id: ExtensionId::builtin(CAPSULE_ID),
             source_extension_id: ExtensionId::builtin(CAPSULE_ID),
             content: ViewNode::capsule(
                 ViewNode::icon("calendar", 17.0).color(ColorSpec::Accent),
                 super::capsule_value(text, false),
-                CapsuleLayout { leading_size: [18.0, 20.0], gap: 5.0, ..Default::default() },
+                CapsuleLayout {
+                    leading_size: [18.0, 20.0],
+                    gap: 5.0,
+                    ..Default::default()
+                },
             ),
             visibility: Default::default(),
             min_width: 80.0,
@@ -263,7 +312,9 @@ impl RuntimeExtension for CalendarExtension {
                 self.selected = Some(today);
             }
             Action::Custom(ref s) if s.starts_with("calendar:select:") => {
-                if let Ok(date) = NaiveDate::parse_from_str(&s["calendar:select:".len()..], "%Y-%m-%d") {
+                if let Ok(date) =
+                    NaiveDate::parse_from_str(&s["calendar:select:".len()..], "%Y-%m-%d")
+                {
                     self.selected = Some(date);
                     // Adjacent-month dates in the complete calendar grid
                     // should navigate to their own month when selected.
@@ -272,24 +323,40 @@ impl RuntimeExtension for CalendarExtension {
             }
             _ => return ExtensionOutput::default(),
         }
-        ExtensionOutput { invalidated: vec![ExtensionId::builtin(WIDGET_ID)], ..Default::default() }
+        ExtensionOutput {
+            invalidated: vec![ExtensionId::builtin(WIDGET_ID)],
+            ..Default::default()
+        }
     }
 
-    fn on_settings_changed(&mut self, _: &ExtensionContext, _: &ExtensionId,
-        values: &Settings, _: ReloadPolicy) -> ExtensionOutput {
+    fn on_settings_changed(
+        &mut self,
+        _: &ExtensionContext,
+        _: &ExtensionId,
+        values: &Settings,
+        _: ReloadPolicy,
+    ) -> ExtensionOutput {
         self.settings.apply(values);
         self.twelve_hour = matches!(values.get("twelve_hour"), Some(SettingValue::Boolean(true)));
         self.show_date = matches!(values.get("show_date"), Some(SettingValue::Boolean(true)));
         if let Some(context) = &self.reminder_context {
             context.schedule_at(TICK, Instant::now());
         }
-        ExtensionOutput { invalidated: vec![
-            ExtensionId::builtin(WIDGET_ID), ExtensionId::builtin(CAPSULE_ID),
-            ExtensionId::builtin(clock::CLOCK_ID)
-        ], ..Default::default() }
+        ExtensionOutput {
+            invalidated: vec![
+                ExtensionId::builtin(WIDGET_ID),
+                ExtensionId::builtin(CAPSULE_ID),
+                ExtensionId::builtin(clock::CLOCK_ID),
+            ],
+            ..Default::default()
+        }
     }
 
-    fn on_contribution_start(&mut self, ctx: &ExtensionContext, id: &ExtensionId) -> Result<(), String> {
+    fn on_contribution_start(
+        &mut self,
+        ctx: &ExtensionContext,
+        id: &ExtensionId,
+    ) -> Result<(), String> {
         if id.as_str() == WIDGET_ID {
             self.last_view_day = Some(self.settings.today());
             ctx.schedule_at(VIEW_TICK, Instant::now() + Duration::from_secs(60));
@@ -301,7 +368,11 @@ impl RuntimeExtension for CalendarExtension {
         Ok(())
     }
 
-    fn on_contribution_stop(&mut self, ctx: &ExtensionContext, id: &ExtensionId) -> Result<(), String> {
+    fn on_contribution_stop(
+        &mut self,
+        ctx: &ExtensionContext,
+        id: &ExtensionId,
+    ) -> Result<(), String> {
         if id.as_str() == WIDGET_ID {
             ctx.cancel_task(VIEW_TICK);
             self.last_view_day = None;
@@ -313,8 +384,11 @@ impl RuntimeExtension for CalendarExtension {
         Ok(())
     }
 
-    fn on_contribution_state(&mut self, _: &ExtensionContext,
-        active: &BTreeMap<ExtensionId, Settings>) {
+    fn on_contribution_state(
+        &mut self,
+        _: &ExtensionContext,
+        active: &BTreeMap<ExtensionId, Settings>,
+    ) {
         let id = ExtensionId::builtin(NOTIFICATION_ID);
         self.reminder_settings = active.get(&id).cloned().unwrap_or_default();
         if let Some(ctx) = &self.reminder_context {
@@ -322,14 +396,23 @@ impl RuntimeExtension for CalendarExtension {
         }
     }
 
-    fn on_contribution_event(&mut self, ctx: &ExtensionContext,
-        id: &ExtensionId, event: &Event, _: Instant) -> ExtensionOutput {
+    fn on_contribution_event(
+        &mut self,
+        ctx: &ExtensionContext,
+        id: &ExtensionId,
+        event: &Event,
+        _: Instant,
+    ) -> ExtensionOutput {
         if id.as_str() == WIDGET_ID && event == &Event::Custom(VIEW_TICK.to_owned()) {
             ctx.schedule_at(VIEW_TICK, Instant::now() + Duration::from_secs(60));
             let today = self.settings.today();
             let changed = self.last_view_day.replace(today) != Some(today);
             return ExtensionOutput {
-                invalidated: if changed { vec![ExtensionId::builtin(WIDGET_ID)] } else { vec![] },
+                invalidated: if changed {
+                    vec![ExtensionId::builtin(WIDGET_ID)]
+                } else {
+                    vec![]
+                },
                 ..Default::default()
             };
         }
@@ -338,50 +421,12 @@ impl RuntimeExtension for CalendarExtension {
         }
         let notifications = self.check_due(Utc::now());
         Self::schedule_next(ctx);
-        ExtensionOutput { notifications, ..Default::default() }
+        ExtensionOutput {
+            notifications,
+            ..Default::default()
+        }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn descriptor_has_independent_widget_capsule_and_notification_controls() {
-        let d = CalendarExtension::default().descriptor();
-        assert_eq!(d.contributions.len(), 4);
-        assert!(d.contributions.iter().any(|entry|
-            entry.id.as_str() == "builtin.calendar/time"
-            && entry.kind == ContributionKind::Capsule));
-        assert_eq!(d.contributions[3].kind, ContributionKind::Notification);
-        assert_eq!(d.contributions[3].settings.len(), 3);
-        assert_eq!(d.settings.len(), 5);
-        assert!(d.settings.iter().any(|field| field.key == "country"));
-        assert!(d.settings.iter().any(|field| field.key == "region"));
-    }
-    #[test]
-    fn festival_reminder_fires_on_local_clock_the_day_before_and_deduplicates() {
-        use chrono::TimeZone;
-        let mut calendar = CalendarExtension::default();
-        calendar.reminder_settings.insert("when".into(), SettingValue::Enum("前一天".into()));
-        calendar.reminder_settings.insert("hour".into(), SettingValue::Integer(18));
-        calendar.reminder_settings.insert("minute".into(), SettingValue::Integer(30));
-        calendar.settings = CalendarSettings::default();
-        // 2026-02-16 10:30 UTC is 18:30 in China, one day before 春节.
-        let now = Utc.with_ymd_and_hms(2026, 2, 16, 10, 30, 0).single().unwrap();
-        let alerts = calendar.check_due(now);
-        assert!(alerts.iter().any(|alert| alert.title.contains("春节")));
-        assert!(calendar.check_due(now).is_empty());
-        assert!(calendar.check_due(now + chrono::Duration::minutes(1)).is_empty());
-    }
-
-    #[test]
-    fn mode_and_time_are_independent_of_calendar_navigation() {
-        let mut calendar = CalendarExtension::default();
-        calendar.reminder_settings.insert("when".into(), SettingValue::Enum("前一天".into()));
-        calendar.reminder_settings.insert("hour".into(), SettingValue::Integer(18));
-        calendar.reminder_settings.insert("minute".into(), SettingValue::Integer(30));
-        calendar.on_action(Action::Custom("calendar:next".into()), Instant::now());
-        assert!(calendar.remind_mode());
-        assert_eq!(calendar.reminder_hour_minute(), (18, 30));
-    }
-}
+mod tests;

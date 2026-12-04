@@ -1,6 +1,6 @@
+pub mod bilibili;
 mod calendar;
 mod device;
-pub mod bilibili;
 pub mod download;
 mod health;
 pub mod kuaidi;

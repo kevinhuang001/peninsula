@@ -58,18 +58,18 @@ pub(super) struct CapsuleWidgets<'a> {
     pub do_not_disturb: bool,
 }
 
-pub(super) type CapsuleResult = (
-    Rect,
-    bool,
-    bool,
-    Option<AlertInteraction>,
-    bool,
-    bool,
-    bool,
-    Option<ActionInvocation>,
-    bool,
-    bool,
-);
+pub(super) struct CapsuleResponse {
+    pub rect: Rect,
+    pub toggle_settings: bool,
+    pub drag_started: bool,
+    pub alert_interaction: Option<AlertInteraction>,
+    pub pin_toggled: bool,
+    pub quiet_toggled: bool,
+    pub settings_changed: bool,
+    pub widget_action: Option<ActionInvocation>,
+    pub dashboard_requested: bool,
+    pub datasource_requested: bool,
+}
 
 pub(super) fn show(
     ui: &mut egui::Ui,
@@ -78,7 +78,7 @@ pub(super) fn show(
     progress: f32,
     expanded_height: f32,
     content: CapsuleWidgets<'_>,
-) -> CapsuleResult {
+) -> CapsuleResponse {
     let navigation_height = if !content.settings_open && content.notification.is_none() {
         NAVIGATION_HEIGHT
     } else {
@@ -136,26 +136,27 @@ pub(super) fn show(
             .and_then(|view| view.show(ui, rect, content.icons));
         (false, false)
     } else {
-        let (settings, pin_toggled, quiet, changed, action, dashboard, source_toggle) = paint_expanded(
-            ui,
-            rect,
-            progress,
-            ExpandedContent {
-                active_widget: content.active_widget,
-                widget_ids: content.widget_ids,
-                widget_titles: content.widget_titles,
-                widget_title: content.widget_title,
-                widget_view: content.widget_view,
-                widget_body_limit: content.widget_body_limit,
-                pinned: content.pinned,
-                do_not_disturb: content.do_not_disturb,
-                icons: content.icons,
-                settings_open: content.settings_open,
-                datasource_open: content.datasource_open,
-                settings_view: content.settings_view,
-                preferences: content.preferences,
-            },
-        );
+        let (settings, pin_toggled, quiet, changed, action, dashboard, source_toggle) =
+            paint_expanded(
+                ui,
+                rect,
+                progress,
+                ExpandedContent {
+                    active_widget: content.active_widget,
+                    widget_ids: content.widget_ids,
+                    widget_titles: content.widget_titles,
+                    widget_title: content.widget_title,
+                    widget_view: content.widget_view,
+                    widget_body_limit: content.widget_body_limit,
+                    pinned: content.pinned,
+                    do_not_disturb: content.do_not_disturb,
+                    icons: content.icons,
+                    settings_open: content.settings_open,
+                    datasource_open: content.datasource_open,
+                    settings_view: content.settings_view,
+                    preferences: content.preferences,
+                },
+            );
         settings_changed = changed;
         quiet_toggled = quiet;
         widget_action = action;
@@ -181,9 +182,9 @@ pub(super) fn show(
             widgets::next_widget(content.active_widget, content.widget_ids, direction);
         context.request_repaint();
     }
-    (
+    CapsuleResponse {
         rect,
-        settings,
+        toggle_settings: settings,
         drag_started,
         alert_interaction,
         pin_toggled,
@@ -192,7 +193,7 @@ pub(super) fn show(
         widget_action,
         dashboard_requested,
         datasource_requested,
-    )
+    }
 }
 
 pub(super) fn show_unlock_handoff(
@@ -232,7 +233,10 @@ pub(super) fn show_unlock_handoff(
             shell.center(),
             egui::Align2::CENTER_CENTER,
             "已解锁",
-            crate::ui::typography::Typography::font_id(ui.ctx(), crate::ui::typography::Typography::BODY),
+            crate::ui::typography::Typography::font_id(
+                ui.ctx(),
+                crate::ui::typography::Typography::BODY,
+            ),
             color.linear_multiply(status_opacity),
         );
     }
@@ -348,20 +352,25 @@ fn paint_expanded(
     } = content;
     let mut widget_action = None;
     let reveal = progress.clamp(0.0, 1.0);
-    let title = if settings_open { "设置".to_owned() } else { widget_title.to_owned() };
-    let (pin_toggled, quiet_toggled, settings, dashboard_requested, datasource_requested) = expanded::paint_header(
-        ui,
-        rect,
-        expanded::HeaderContent {
-            title: &title,
-            pinned,
-            do_not_disturb,
-            settings_open,
-            datasource_open,
-            icons,
-            opacity: reveal,
-        },
-    );
+    let title = if settings_open {
+        "设置".to_owned()
+    } else {
+        widget_title.to_owned()
+    };
+    let (pin_toggled, quiet_toggled, settings, dashboard_requested, datasource_requested) =
+        expanded::paint_header(
+            ui,
+            rect,
+            expanded::HeaderContent {
+                title: &title,
+                pinned,
+                do_not_disturb,
+                settings_open,
+                datasource_open,
+                icons,
+                opacity: reveal,
+            },
+        );
     let settings_changed = if settings_open {
         settings_view.show(ui, rect, preferences)
     } else {

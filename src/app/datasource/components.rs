@@ -68,7 +68,11 @@ pub(super) fn method_pill(ui: &mut egui::Ui, method: &str) {
 }
 
 pub(super) fn section_title(ui: &mut egui::Ui, title: &str, subtitle: &str) {
-    ui.label(RichText::new(title).text_style(egui::TextStyle::Heading).strong());
+    ui.label(
+        RichText::new(title)
+            .text_style(egui::TextStyle::Heading)
+            .strong(),
+    );
     if !subtitle.is_empty() {
         ui.label(
             RichText::new(subtitle)
@@ -192,18 +196,22 @@ pub(super) fn runtime_row(
 ) -> egui::Rect {
     let width = form_width(ui);
     if width < 310.0 {
-        ui.allocate_ui_with_layout(
-            Vec2::new(width, 58.0), Layout::top_down(Align::Min), |ui| {
-                ui.add(egui::Label::new(egui::RichText::new(label)).truncate())
-                    .on_hover_text(label);
-                ui.allocate_ui_with_layout(
-                    Vec2::new(width, 28.0), Layout::right_to_left(Align::Center), control,
-                );
-            },
-        ).response.rect
+        ui.allocate_ui_with_layout(Vec2::new(width, 58.0), Layout::top_down(Align::Min), |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(label)).truncate())
+                .on_hover_text(label);
+            ui.allocate_ui_with_layout(
+                Vec2::new(width, 28.0),
+                Layout::right_to_left(Align::Center),
+                control,
+            );
+        })
+        .response
+        .rect
     } else {
         ui.allocate_ui_with_layout(
-            Vec2::new(width, 32.0), Layout::left_to_right(Align::Center), |ui| {
+            Vec2::new(width, 32.0),
+            Layout::left_to_right(Align::Center),
+            |ui| {
                 let gap = ui.spacing().item_spacing.x;
                 let control_width = 166.0;
                 let label_width = (width - control_width - gap).max(1.0);
@@ -214,7 +222,9 @@ pub(super) fn runtime_row(
                     control,
                 );
             },
-        ).response.rect
+        )
+        .response
+        .rect
     }
 }
 
@@ -241,4 +251,3 @@ pub(super) fn info_row(ui: &mut egui::Ui, label: &str, value: &str, value_size: 
     );
     rect
 }
-

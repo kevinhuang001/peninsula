@@ -1,3 +1,6 @@
+mod notifications;
+use notifications::shipment_notification;
+
 mod parcels;
 mod poller;
 mod widget;
@@ -28,8 +31,6 @@ const PICKUP_ID: &str = "builtin.kuaidi/pickup";
 const NOTIFICATION_ID: &str = "builtin.kuaidi/notifications";
 pub const DEFAULT_REFRESH_MINUTES: u16 = 20;
 pub const REFRESH_MINUTES_KEY: &str = "refresh_minutes";
-pub const CHANGE_NOTIFICATIONS_KEY: &str = "change_notifications";
-pub const PICKUP_NOTIFICATIONS_KEY: &str = "pickup_notifications";
 pub const MAX_REFRESH_MINUTES: u16 = 180;
 
 pub fn descriptors() -> Vec<ContributionDescriptor> {
@@ -216,73 +217,6 @@ fn invalidated() -> ExtensionOutput {
     }
 }
 
-fn shipment_notification(
-    platform: Platform,
-    parcel: &Parcel,
-    now: SystemTime,
-    sequence: u64,
-    pickup: bool,
-) -> Notification {
-    let status = if parcel.current_status.is_empty() {
-        "物流有更新"
-    } else {
-        &parcel.current_status
-    };
-    let label = if parcel.product_name.is_empty() {
-        "有一件快递".into()
-    } else {
-        shorten(&parcel.product_name, 26)
-    };
-    let body = if pickup {
-        let metadata = [&parcel.carrier, &parcel.tracking_no, &parcel.latest_time]
-            .into_iter()
-            .map(String::as_str)
-            .filter(|value| !value.is_empty())
-            .collect::<Vec<_>>()
-            .join(" · ");
-        [
-            label.as_str(),
-            metadata.as_str(),
-            parcel.latest_detail.as_str(),
-        ]
-        .into_iter()
-        .filter(|value| !value.is_empty())
-        .collect::<Vec<_>>()
-        .join("\n")
-    } else if parcel.latest_detail.is_empty() || parcel.latest_detail == status {
-        label
-    } else {
-        format!("{label} · {}", shorten(&parcel.latest_detail, 62))
-    };
-    let timestamp = now
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
-    Notification {
-        source_id: ExtensionId::builtin(if pickup { PICKUP_ID } else { NOTIFICATION_ID }),
-        id: format!("shipment-{timestamp}-{sequence}"),
-        title: if pickup {
-            format!("{} · 取件提醒", platform.name())
-        } else {
-            format!("{} · {}", platform.name(), shorten(status, 18))
-        },
-        body,
-        icon: Some("bell".into()),
-        priority: NotificationPriority::Normal,
-        actions: vec![],
-        created_at: now,
-    }
-}
-
-fn shorten(value: &str, max_chars: usize) -> String {
-    let mut chars = value.chars();
-    let mut text: String = chars.by_ref().take(max_chars).collect();
-    if chars.next().is_some() {
-        text.push('…');
-    }
-    text
-}
-
 impl RuntimeExtension for KuaidiExtension {
     fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
         let mut descriptor = crate::extension::ExtensionDescriptor::builtin(
@@ -303,36 +237,6 @@ impl RuntimeExtension for KuaidiExtension {
         descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
         descriptor.settings_version = 2;
         descriptor
-    }
-
-    fn migrate_settings(
-        &self,
-        _: &ExtensionId,
-        version: u32,
-        mut values: Settings,
-    ) -> Result<Settings, String> {
-        if version != 1 {
-            return Err(format!("unsupported tracking settings version {version}"));
-        }
-        values.remove(CHANGE_NOTIFICATIONS_KEY);
-        values.remove(PICKUP_NOTIFICATIONS_KEY);
-        Ok(values)
-    }
-
-    fn contribution_preference_migration(
-        &self,
-        old: &Settings,
-    ) -> std::collections::BTreeMap<ExtensionId, bool> {
-        [
-            (NOTIFICATION_ID, CHANGE_NOTIFICATIONS_KEY),
-            (PICKUP_ID, PICKUP_NOTIFICATIONS_KEY),
-        ]
-        .into_iter()
-        .filter_map(|(id, key)| match old.get(key) {
-            Some(SettingValue::Boolean(enabled)) => Some((ExtensionId::builtin(id), *enabled)),
-            _ => None,
-        })
-        .collect()
     }
 
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
@@ -522,157 +426,5 @@ impl RuntimeExtension for KuaidiExtension {
     }
 }
 
-impl NotificationPresentationProvider for KuaidiExtension {
-    fn handles_notification(&self, source_id: &ExtensionId) -> bool {
-        matches!(source_id.as_str(), NOTIFICATION_ID | PICKUP_ID)
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::core::notifications::NotificationManager;
-
-    #[test]
-    fn refresh_button_recovers_when_the_worker_finishes() {
-        let mut extension = KuaidiExtension::default();
-        let widget = || ExtensionId::builtin(WIDGET_ID);
-        let describe = |extension: &KuaidiExtension| {
-            serde_json::to_string(&extension.widget_view(&widget()).unwrap().root).unwrap()
-        };
-        assert!(describe(&extension).contains("立即刷新"));
-        let (sender, results) = mpsc::channel();
-        extension.refresh = Some(Refresh { results });
-        let pending = describe(&extension);
-        assert!(pending.contains("刷新中…"));
-        assert!(pending.contains("\"enabled\":false"));
-        assert!(extension
-            .on_action(Action::Advance, Instant::now())
-            .invalidated
-            .is_empty());
-        drop(sender);
-        assert_eq!(
-            extension
-                .on_contribution_update(
-                    &ExtensionContext::new(Default::default(), Default::default()),
-                    &ExtensionId::builtin(SERVICE_ID),
-                    Instant::now()
-                )
-                .invalidated,
-            vec![widget()]
-        );
-        assert!(describe(&extension).contains("立即刷新"));
-    }
-
-    fn row(status: &str, time: &str, detail: &str) -> Vec<Parcel> {
-        vec![serde_json::from_value(serde_json::json!({
-            "order_id": "001",
-            "product_name": "数据线",
-            "current_status": status,
-            "latest_time": time,
-            "latest_detail": detail
-        }))
-        .unwrap()]
-    }
-
-    #[test]
-    fn pickup_reminder_takes_priority_and_respects_both_switches() {
-        for (change, pickup, expected) in [
-            (true, true, Some("淘宝 · 取件提醒")),
-            (false, true, Some("淘宝 · 取件提醒")),
-            (true, false, Some("淘宝 · 待取件")),
-            (false, false, None),
-        ] {
-            let mut extension = KuaidiExtension {
-                change_notifications: change,
-                pickup_notifications: pickup,
-                ..KuaidiExtension::default()
-            };
-            let mut pending = Vec::new();
-            extension.receive(
-                Platform::Taobao,
-                Ok(row("运输中", "10:00", "已离开网点")),
-                &mut pending,
-            );
-            assert!(pending.is_empty());
-
-            let detail = "快件已送达菜鸟驿站，请凭取件码 1-2-3456 领取。";
-            let mut ready = row("待取件", "11:00", detail);
-            ready[0].tracking_no = "TEST001".into();
-            ready[0].carrier = "测试快递".into();
-            extension.receive(Platform::Taobao, Ok(ready.clone()), &mut pending);
-            assert_eq!(pending.len(), usize::from(expected.is_some()));
-            if let Some(title) = expected {
-                assert_eq!(pending[0].title, title);
-                assert!(pending[0].body.contains(detail));
-                if pickup {
-                    assert!(pending[0].body.contains("测试快递 · TEST001 · 11:00"));
-                }
-            }
-            pending.clear();
-            extension.receive(Platform::Taobao, Ok(ready), &mut pending);
-            assert!(pending.is_empty());
-            extension.receive(
-                Platform::Taobao,
-                Ok(row("已签收", "12:00", "已完成取件")),
-                &mut pending,
-            );
-            assert_eq!(pending.len(), usize::from(change));
-        }
-    }
-
-    #[test]
-    fn reloads_each_platform_baseline_and_publishes_only_the_changed_logistics() {
-        let directory = tempfile::tempdir().unwrap();
-        let context = ExtensionContext::new(directory.path().into(), directory.path().into());
-        let mut extension = KuaidiExtension::default();
-        let mut pending = vec![];
-        extension.on_start(&context).unwrap();
-        extension.receive(
-            Platform::Taobao,
-            Ok(row("运输中", "10:00", "已离开网点")),
-            &mut pending,
-        );
-        extension.receive(
-            Platform::Jingdong,
-            Ok(row("待揽收", "09:00", "仓库已打包")),
-            &mut pending,
-        );
-        assert!(pending.is_empty());
-
-        let mut restarted = KuaidiExtension::default();
-        restarted.on_start(&context).unwrap();
-        restarted.receive(Platform::Jingdong, Err(SyncError::Login), &mut pending);
-        assert_eq!(
-            restarted.sources[Platform::Jingdong as usize]
-                .snapshot
-                .as_ref()
-                .unwrap()
-                .parcels[0]
-                .current_status,
-            "待揽收"
-        );
-        restarted.receive(
-            Platform::Taobao,
-            Ok(row("运输中", "11:00", "已到达分拨中心")),
-            &mut pending,
-        );
-        restarted.receive(
-            Platform::Taobao,
-            Ok(row("运输中", "11:00", "已到达分拨中心")),
-            &mut pending,
-        );
-        restarted.receive(
-            Platform::Jingdong,
-            Ok(row("待揽收", "09:00", "仓库已打包")),
-            &mut pending,
-        );
-        assert_eq!(pending.len(), 1);
-        let mut center = NotificationManager::default();
-        assert!(center.publish(pending.pop().unwrap()));
-        let notification = center.pending().next().unwrap();
-        assert_eq!(notification.source_id.as_str(), NOTIFICATION_ID);
-        assert_eq!(notification.title, "淘宝 · 运输中");
-        assert!(notification.body.contains("已到达分拨中心"));
-    }
-}
+mod tests;

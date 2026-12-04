@@ -1,8 +1,11 @@
+mod diagnostics;
+pub(super) use diagnostics::doctor;
+
 use super::theme::{BORDER, ROW, SECONDARY_TEXT, TEXT};
-use crate::ui::typography::Typography;
 use crate::extension::{
     DurationDisplay, EditorHint, ExtensionId, SearchOption, SettingSchema, SettingValue,
 };
+use crate::ui::typography::Typography;
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke, Vec2};
 use std::{collections::HashMap, time::Instant};
 
@@ -58,15 +61,15 @@ pub(super) fn input_row(
     row_impl(ui, label, control)
 }
 
-fn row_impl(
-    ui: &mut egui::Ui,
-    label: &str,
-    control: impl FnOnce(&mut egui::Ui) -> bool,
-) -> bool {
+fn row_impl(ui: &mut egui::Ui, label: &str, control: impl FnOnce(&mut egui::Ui) -> bool) -> bool {
     let width = if ui.is_sizing_pass() {
         let label_width = ui
             .painter()
-            .layout_no_wrap(label.into(), Typography::font_id(ui.ctx(), Typography::FORM_LABEL), TEXT)
+            .layout_no_wrap(
+                label.into(),
+                Typography::font_id(ui.ctx(), Typography::FORM_LABEL),
+                TEXT,
+            )
             .size()
             .x;
         (label_width + CONTROL_WIDTH + 30.0)
@@ -79,9 +82,12 @@ fn row_impl(
     let factor = Typography::factor(ui.ctx()).max(1.0);
     let control_width = (CONTROL_WIDTH * factor).min(width * 0.47);
     let label_width = (width - control_width - 30.0).max(1.0);
-    let galley = ui
-        .painter()
-        .layout(label.into(), Typography::font_id(ui.ctx(), Typography::FORM_LABEL), TEXT, label_width);
+    let galley = ui.painter().layout(
+        label.into(),
+        Typography::font_id(ui.ctx(), Typography::FORM_LABEL),
+        TEXT,
+        label_width,
+    );
     // Controls (including ComboBox and TextEdit) need more height when the
     // user's global text preset is Large/Extra Large.
     let height = (galley.size().y + 16.0 * factor)
@@ -130,8 +136,11 @@ pub(in crate::app) fn toggle(ui: &mut egui::Ui, value: &mut bool, label: &str) -
         egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), *value, label)
     });
     let accent = crate::ui::palette::accent_tokens(ui.ctx());
-    ui.painter()
-        .rect_filled(rect, 9.0 * scale, if *value { accent.accent } else { SWITCH_OFF });
+    ui.painter().rect_filled(
+        rect,
+        9.0 * scale,
+        if *value { accent.accent } else { SWITCH_OFF },
+    );
     ui.painter().circle_filled(
         egui::pos2(
             if *value {
@@ -158,92 +167,16 @@ pub(super) fn boolean(ui: &mut egui::Ui, label: &str, value: &mut bool) -> bool 
 pub(super) fn value(ui: &mut egui::Ui, label: &str, text: &str) {
     row(ui, label, |ui| {
         ui.add(
-            egui::Label::new(egui::RichText::new(text).text_style(egui::TextStyle::Small).color(SECONDARY_TEXT)).truncate(),
+            egui::Label::new(
+                egui::RichText::new(text)
+                    .text_style(egui::TextStyle::Small)
+                    .color(SECONDARY_TEXT),
+            )
+            .truncate(),
         )
         .on_hover_text(text);
         false
     });
-}
-
-pub(super) fn doctor(ui: &mut egui::Ui, checks: &[crate::extension::DiagnosticCheck]) {
-    if checks.is_empty() {
-        egui::Frame::new()
-            .fill(ROW)
-            .stroke(Stroke::new(1.0_f32, BORDER))
-            .corner_radius(9.0)
-            .inner_margin(egui::Margin::symmetric(12, 11))
-            .show(ui, |ui| {
-                ui.label(egui::RichText::new("暂无检查项").text_style(egui::TextStyle::Body).color(TEXT));
-                ui.label(
-                    egui::RichText::new("此扩展尚未提供诊断结果")
-                        .text_style(egui::TextStyle::Small)
-                        .color(SECONDARY_TEXT),
-                );
-            });
-        return;
-    }
-    for check in checks {
-        let (symbol, status, color) = match check.status {
-            crate::extension::DiagnosticStatus::Passed => {
-                ("✓", "正常", Color32::from_rgb(105, 207, 161))
-            }
-            crate::extension::DiagnosticStatus::Warning => {
-                ("!", "注意", Color32::from_rgb(245, 188, 95))
-            }
-            crate::extension::DiagnosticStatus::Failed => {
-                ("×", "异常", Color32::from_rgb(245, 130, 132))
-            }
-            crate::extension::DiagnosticStatus::Unknown => ("·", "待检查", SECONDARY_TEXT),
-        };
-        egui::Frame::new()
-            .fill(ROW.lerp_to_gamma(color, 0.035))
-            .stroke(Stroke::new(1.0_f32, BORDER.lerp_to_gamma(color, 0.22)))
-            .corner_radius(9.0)
-            .inner_margin(egui::Margin::symmetric(11, 9))
-            .show(ui, |ui| {
-                let width = if ui.is_sizing_pass() {
-                    (ui.painter()
-                        .layout_no_wrap(check.title.clone(), Typography::font_id(ui.ctx(), Typography::FORM_LABEL), TEXT)
-                        .size()
-                        .x
-                        + 90.0)
-                        .min(ui.available_width())
-                } else {
-                    ui.available_width()
-                };
-                ui.set_width(width);
-                ui.horizontal(|ui| {
-                    egui::Frame::new()
-                        .fill(color.gamma_multiply(0.16))
-                        .corner_radius(6.0)
-                        .inner_margin(egui::Margin::symmetric(7, 2))
-                        .show(ui, |ui| {
-                            ui.label(egui::RichText::new(symbol).text_style(egui::TextStyle::Body).strong().color(color));
-                        });
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(&check.title)
-                                .text_style(egui::TextStyle::Body)
-                                .strong()
-                                .color(TEXT),
-                        )
-                        .truncate(),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(egui::RichText::new(status).text_style(egui::TextStyle::Small).strong().color(color));
-                    });
-                });
-                if let Some(remediation) = &check.remediation {
-                    ui.add_space(5.0);
-                    ui.label(
-                        egui::RichText::new(format!("建议 · {remediation}"))
-                            .text_style(egui::TextStyle::Small)
-                            .color(color),
-                    );
-                }
-            });
-        ui.add_space(5.0);
-    }
 }
 
 /// Every extension shares this renderer; business code supplies only a schema.
@@ -260,16 +193,25 @@ pub(super) fn setting_control(
                 toggle(ui, v, &field.description);
             }
             SettingValue::Integer(v) => {
-                ui.add(egui::DragValue::new(v)
-                    .range(field.constraints.min.unwrap_or(i32::MIN as f64) as i64
-                        ..=field.constraints.max.unwrap_or(i32::MAX as f64) as i64)
-                    .suffix(field.presentation.unit.as_deref().unwrap_or("")));
+                ui.add(
+                    egui::DragValue::new(v)
+                        .range(
+                            field.constraints.min.unwrap_or(i32::MIN as f64) as i64
+                                ..=field.constraints.max.unwrap_or(i32::MAX as f64) as i64,
+                        )
+                        .suffix(field.presentation.unit.as_deref().unwrap_or("")),
+                );
             }
             SettingValue::Float(v) => {
-                ui.add(egui::DragValue::new(v).speed(0.1)
-                    .range(field.constraints.min.unwrap_or(-1e9)
-                        ..=field.constraints.max.unwrap_or(1e9))
-                    .suffix(field.presentation.unit.as_deref().unwrap_or("")));
+                ui.add(
+                    egui::DragValue::new(v)
+                        .speed(0.1)
+                        .range(
+                            field.constraints.min.unwrap_or(-1e9)
+                                ..=field.constraints.max.unwrap_or(1e9),
+                        )
+                        .suffix(field.presentation.unit.as_deref().unwrap_or("")),
+                );
             }
             SettingValue::Duration(v) => {
                 let (scale, suffix) = match field.presentation.duration_display {
@@ -279,8 +221,14 @@ pub(super) fn setting_control(
                 let mut display = v.div_ceil(scale);
                 let lower = (field.constraints.min.unwrap_or(0.0) as u64).div_ceil(scale);
                 let upper = (field.constraints.max.unwrap_or(u32::MAX as f64) as u64) / scale;
-                if ui.add(egui::DragValue::new(&mut display)
-                    .suffix(suffix).range(lower..=upper)).changed() {
+                if ui
+                    .add(
+                        egui::DragValue::new(&mut display)
+                            .suffix(suffix)
+                            .range(lower..=upper),
+                    )
+                    .changed()
+                {
                     *v = display.saturating_mul(scale);
                 }
             }
@@ -326,12 +274,16 @@ pub(super) fn setting_control(
 pub(super) fn parse_number_text(field: &SettingSchema, draft: &str) -> Option<SettingValue> {
     let input = draft.trim();
     let value = match field.value_type {
-        crate::extension::ValueType::Float => {
-            SettingValue::Float(if input.is_empty() { 0.0 } else { input.parse().ok()? })
-        }
-        crate::extension::ValueType::Integer => {
-            SettingValue::Integer(if input.is_empty() { 0 } else { input.parse().ok()? })
-        }
+        crate::extension::ValueType::Float => SettingValue::Float(if input.is_empty() {
+            0.0
+        } else {
+            input.parse().ok()?
+        }),
+        crate::extension::ValueType::Integer => SettingValue::Integer(if input.is_empty() {
+            0
+        } else {
+            input.parse().ok()?
+        }),
         _ => return None,
     };
     field.validate(&value).ok().map(|_| value)
@@ -347,15 +299,15 @@ pub(super) fn setting_control_with_draft(
     if field.presentation.editor != EditorHint::NumberText {
         return setting_control(ui, field, value);
     }
-    let draft = drafts.entry((owner.clone(), field.key.clone())).or_insert_with(|| {
-        match value {
+    let draft = drafts
+        .entry((owner.clone(), field.key.clone()))
+        .or_insert_with(|| match value {
             SettingValue::Float(n) if *n == 0.0 => String::new(),
             SettingValue::Integer(0) => String::new(),
             SettingValue::Float(n) => n.to_string(),
             SettingValue::Integer(n) => n.to_string(),
             _ => String::new(),
-        }
-    });
+        });
     let mut changed = false;
     input_row(ui, &field.description, |ui| {
         let response = ui.add_sized(
@@ -378,8 +330,11 @@ pub(super) fn setting_control_with_draft(
         false
     });
     if parse_number_text(field, draft).is_none() {
-        ui.label(egui::RichText::new("请输入有效范围内的数字")
-            .text_style(egui::TextStyle::Small).color(SECONDARY_TEXT));
+        ui.label(
+            egui::RichText::new("请输入有效范围内的数字")
+                .text_style(egui::TextStyle::Small)
+                .color(SECONDARY_TEXT),
+        );
     }
     changed
 }
@@ -400,110 +355,113 @@ pub(super) fn search_setting(
         .corner_radius(9.0)
         .inner_margin(egui::Margin::symmetric(10, 10))
         .show(ui, |ui| {
-    ui.set_width(ui.available_width().max(1.0));
-    ui.add_space(5.0);
-    ui.label(
-        egui::RichText::new(&field.description)
-            .text_style(egui::TextStyle::Body)
-            .strong()
-            .color(TEXT),
-    );
-    ui.add_space(4.0);
-    ui.horizontal(|ui| {
-        // Keep the left half of TextEdit's focused border inside the
-        // scroll area's clip rectangle.
-        ui.add_space(2.0);
-        let width = (ui.available_width() - 55.0).max(80.0);
-        let response = ui.add_sized(
-            [width, 25.0],
-            egui::TextEdit::singleline(&mut state.query)
-                .text_color(TEXT)
-                .hint_text(&schema.placeholder)
-                .char_limit(128),
-        );
-        if response.changed() {
-            state.pending_since = Some(Instant::now());
-            state.submitted_query = None;
-            state.results.clear();
-            state.error = None;
-        }
-        let pressed = ui.button("搜索").clicked();
-        if pressed {
-            state.pending_since = Some(Instant::now() - SEARCH_DEBOUNCE);
-            state.submitted_query = None;
-        }
-    });
-    if let SettingValue::Search(selected) = value {
-        if let Some(option) = selected.clone() {
+            ui.set_width(ui.available_width().max(1.0));
+            ui.add_space(5.0);
+            ui.label(
+                egui::RichText::new(&field.description)
+                    .text_style(egui::TextStyle::Body)
+                    .strong()
+                    .color(TEXT),
+            );
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
+                // Keep the left half of TextEdit's focused border inside the
+                // scroll area's clip rectangle.
+                ui.add_space(2.0);
+                let width = (ui.available_width() - 55.0).max(80.0);
+                let response = ui.add_sized(
+                    [width, 25.0],
+                    egui::TextEdit::singleline(&mut state.query)
+                        .text_color(TEXT)
+                        .hint_text(&schema.placeholder)
+                        .char_limit(128),
+                );
+                if response.changed() {
+                    state.pending_since = Some(Instant::now());
+                    state.submitted_query = None;
+                    state.results.clear();
+                    state.error = None;
+                }
+                let pressed = ui.button("搜索").clicked();
+                if pressed {
+                    state.pending_since = Some(Instant::now() - SEARCH_DEBOUNCE);
+                    state.submitted_query = None;
+                }
+            });
+            if let SettingValue::Search(selected) = value {
+                if let Some(option) = selected.clone() {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new(format!("已选择：{}", option.label))
+                                .text_style(egui::TextStyle::Small)
+                                .color(SECONDARY_TEXT),
+                        )
+                        .on_hover_text(if option.detail.is_empty() {
+                            option.label.clone()
+                        } else {
+                            format!("{} · {}", option.label, option.detail)
+                        });
+                        if ui.small_button("清除").clicked() {
+                            *selected = None;
+                            changed = true;
+                        }
+                    });
+                }
+            }
+            if state.searching {
                 ui.label(
-                    egui::RichText::new(format!("已选择：{}", option.label))
+                    egui::RichText::new("正在搜索…")
                         .text_style(egui::TextStyle::Small)
                         .color(SECONDARY_TEXT),
-                )
-                .on_hover_text(if option.detail.is_empty() {
+                );
+            } else if let Some(error) = &state.error {
+                ui.label(
+                    egui::RichText::new(error)
+                        .text_style(egui::TextStyle::Small)
+                        .color(Color32::LIGHT_RED),
+                );
+            } else if matches!(value, SettingValue::Search(None))
+                && state.submitted_query.as_deref() == Some(state.query.as_str())
+                && !state.searching
+                && state.results.is_empty()
+            {
+                ui.label(
+                    egui::RichText::new("没有找到匹配结果")
+                        .text_style(egui::TextStyle::Small)
+                        .color(SECONDARY_TEXT),
+                );
+            } else if state.pending_since.is_none()
+                && !state.query.trim().is_empty()
+                && state.query.trim().chars().count() < schema.min_query_chars
+            {
+                ui.label(
+                    egui::RichText::new(format!("至少输入 {} 个字符", schema.min_query_chars))
+                        .text_style(egui::TextStyle::Small)
+                        .color(SECONDARY_TEXT),
+                );
+            }
+            for option in state.results.clone() {
+                let detail = if option.detail.is_empty() {
                     option.label.clone()
                 } else {
                     format!("{} · {}", option.label, option.detail)
-                });
-                if ui.small_button("清除").clicked() {
-                    *selected = None;
+                };
+                let selected =
+                    matches!(value, SettingValue::Search(Some(current)) if current.id == option.id);
+                if ui
+                    .selectable_label(
+                        selected,
+                        egui::RichText::new(detail).text_style(egui::TextStyle::Small),
+                    )
+                    .clicked()
+                {
+                    *value = SettingValue::Search(Some(option));
+                    state.results.clear();
+                    state.submitted_query = None;
                     changed = true;
                 }
-            });
-        }
-    }
-    if state.searching {
-        ui.label(
-            egui::RichText::new("正在搜索…")
-                .text_style(egui::TextStyle::Small)
-                .color(SECONDARY_TEXT),
-        );
-    } else if let Some(error) = &state.error {
-        ui.label(
-            egui::RichText::new(error)
-                .text_style(egui::TextStyle::Small)
-                .color(Color32::LIGHT_RED),
-        );
-    } else if matches!(value, SettingValue::Search(None))
-        && state.submitted_query.as_deref() == Some(state.query.as_str())
-        && !state.searching
-        && state.results.is_empty()
-    {
-        ui.label(
-            egui::RichText::new("没有找到匹配结果")
-                .text_style(egui::TextStyle::Small)
-                .color(SECONDARY_TEXT),
-        );
-    } else if state.pending_since.is_none()
-        && !state.query.trim().is_empty()
-        && state.query.trim().chars().count() < schema.min_query_chars
-    {
-        ui.label(
-            egui::RichText::new(format!("至少输入 {} 个字符", schema.min_query_chars))
-                .text_style(egui::TextStyle::Small)
-                .color(SECONDARY_TEXT),
-        );
-    }
-    for option in state.results.clone() {
-        let detail = if option.detail.is_empty() {
-            option.label.clone()
-        } else {
-            format!("{} · {}", option.label, option.detail)
-        };
-        let selected =
-            matches!(value, SettingValue::Search(Some(current)) if current.id == option.id);
-        if ui
-            .selectable_label(selected, egui::RichText::new(detail).text_style(egui::TextStyle::Small))
-            .clicked()
-        {
-            *value = SettingValue::Search(Some(option));
-            state.results.clear();
-            state.submitted_query = None;
-            changed = true;
-        }
-    }
-    ui.add_space(5.0);
+            }
+            ui.add_space(5.0);
         });
     changed
 }

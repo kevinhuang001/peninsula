@@ -6,15 +6,15 @@
 
 A running extension may return a complete snapshot from `RuntimeExtension::dynamic_contributions`. Returning `None` keeps the previous snapshot. Returning an empty vector removes all of that owner's dynamic entries. Dynamic IDs use the owner's ID followed by a slash and a stable local key. They can represent Capsule, Widget and Notification entries in the same snapshot. A collision, invalid schema or invalid resource dependency rejects the whole update.
 
-Core saves accepted snapshots to `contribution-catalog.json`. It reloads this catalog before starting extensions so a stopped extension's entries remain configurable. The registry exposes both static and dynamic entries to the same settings and rendering paths. Removing a dynamic entry invalidates its views, stops its scope and removes its settings and preferences. Notification history remains available.
+Core saves accepted snapshots to `contribution-catalog.json`. It reloads this catalog before starting extensions so a stopped extension's entries remain configurable. The registry exposes both static and dynamic entries to the same settings and rendering paths. Removing a dynamic entry invalidates its views, stops its scope and removes its settings and preferences. Notification history remains available. A catalog that cannot be read is preserved on disk while running extensions rediscover their entries for the current session.
 
-## Settings and migration
+## Settings
 
 Capsule, Widget and Notification settings are grouped by extension. Each entry has its own desired enable state. Capsule and Widget also have an order. The extensions page shows the owner switch, business configuration and Doctor status. The fixed navigation includes a separate Notifications page. Notification settings use the same schema controls as business settings.
 
 The preference file stores desired enable states and order. `extension-settings.json` stores business settings, and `contribution-settings.json` stores per-entry values. A contribution runs when the owner and the contribution are enabled and any declared setup is complete. Stopping an owner preserves its children's desired states. Failed startups preserve the user's desired state as well as the failure for Doctor.
 
-`migrate_settings` upgrades a saved schema version. The host preserves the original record when the runtime has no migration or the migrated values fail validation. `contribution_preference_migration` imports old notification switches before the host upgrades their owner settings. Market and data-source registrations use legacy values to seed the corresponding per-entry settings when a user first upgrades.
+The stores validate records against the current schema version. Records from an older schema are left on disk until the user saves settings for that entry. The current schema defaults apply in the meantime. Records from newer schema versions are protected against writes by earlier app versions.
 
 ## Lifecycle and scheduling
 
@@ -64,7 +64,7 @@ Pomodoro preserves paused state on stop/restart, has schema-driven focus/break d
 
 ## Validation
 
-Unit and headless egui tests cover atomic mixed-kind snapshots, stopped catalog persistence, shared-service lifetime, stale timer rejection, cancellation during HTTP, notification history on disable, data-source refresh and cooldown, settings migrations, and existing platform adapters.
+Unit and headless egui tests cover atomic mixed-kind snapshots, stopped catalog persistence, shared-service lifetime, stale timer rejection, cancellation during HTTP, notification history on disable, data-source refresh and cooldown, schema-version validation, and existing platform adapters.
 
 CI runs native tests and release builds on Linux, macOS and Windows. Formatting runs on every platform and strict all-target Clippy runs on Linux. Native OS integration and backend credentials remain dependent on their respective runners/machines.
 

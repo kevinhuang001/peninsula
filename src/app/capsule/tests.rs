@@ -46,7 +46,7 @@ fn capsule_paint_and_hit_bounds_follow_the_animated_width_and_height() {
                                 do_not_disturb: false,
                             },
                         )
-                        .0;
+                        .rect;
                     });
                 });
         },
@@ -101,7 +101,8 @@ fn separate_data_source_window_does_not_expand_or_replace_capsule() {
                                     notification: None,
                                     do_not_disturb: false,
                                 },
-                            ).0;
+                            )
+                            .rect;
                         });
                     });
             },
@@ -109,7 +110,10 @@ fn separate_data_source_window_does_not_expand_or_replace_capsule() {
         title_rendered |= output.shapes.iter().any(|shape| {
             matches!(&shape.shape, egui::Shape::Text(text) if text.galley.job.text.contains("测试"))
         });
-        assert!(title_rendered, "widget title remains visible when data-source window is open");
+        assert!(
+            title_rendered,
+            "widget title remains visible when data-source window is open"
+        );
         rect
     }
     assert_eq!(bounds(false).size(), bounds(true).size());
@@ -172,7 +176,7 @@ fn settings_close_button_returns_to_the_active_widget() {
                                 do_not_disturb: false,
                             },
                         )
-                        .1;
+                        .toggle_settings;
                     });
                 });
         });

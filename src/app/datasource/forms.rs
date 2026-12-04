@@ -7,7 +7,11 @@ impl DataSourceView {
         source: &SourceSnapshot,
         manager: &mut DataSourceManager,
     ) {
-        let secret_hint = if source.input_schema.values().any(|schema| schema.kind == InputType::String) {
+        let secret_hint = if source
+            .input_schema
+            .values()
+            .any(|schema| schema.kind == InputType::String)
+        {
             "字符串参数可使用 $secret$ 引用「秘密」中的 Secret"
         } else {
             ""
@@ -21,70 +25,94 @@ impl DataSourceView {
         form_surface(ui).show(ui, |ui| {
             ui.set_width(form_width(ui));
             for (index, (key, schema)) in source.input_schema.iter().enumerate() {
-                let current = source.inputs.get(key).cloned()
-                    .or_else(|| schema.default.clone()).unwrap_or(Value::Null);
+                let current = source
+                    .inputs
+                    .get(key)
+                    .cloned()
+                    .or_else(|| schema.default.clone())
+                    .unwrap_or(Value::Null);
                 let draft_id = format!("{}::{key}", source.id);
                 let mut input_update = None;
                 let mut invalid_number = false;
                 let inner_width = ui.available_width().max(1.0);
-                let mut control = |ui: &mut egui::Ui| {
-                    match schema.kind {
-                        InputType::Boolean => {
-                            let mut value = current.as_bool().unwrap_or(false);
-                            if switch(ui, &mut value, "开启") {
-                                input_update = Some(Value::Bool(value));
-                            }
+                let mut control = |ui: &mut egui::Ui| match schema.kind {
+                    InputType::Boolean => {
+                        let mut value = current.as_bool().unwrap_or(false);
+                        if switch(ui, &mut value, "开启") {
+                            input_update = Some(Value::Bool(value));
                         }
-                        InputType::Enum => {
-                            let mut value = current.as_str().unwrap_or("").to_owned();
-                            egui::ComboBox::from_id_salt((&source.id, key))
-                                .width(210.0)
-                                .selected_text(if value.is_empty() { "选择…" } else { &value })
-                                .show_ui(ui, |ui| {
-                                    for option in &schema.options {
-                                        ui.selectable_value(&mut value, option.clone(), option);
-                                    }
-                                });
-                            if value != current.as_str().unwrap_or("") {
-                                input_update = Some(Value::String(value));
-                            }
-                        }
-                        InputType::String | InputType::Number | InputType::Integer | InputType::Duration => {
-                            let initial = match schema.kind {
-                                InputType::String | InputType::Duration =>
-                                    current.as_str().map(str::to_owned).unwrap_or_default(),
-                                _ => current.as_number().map(ToString::to_string).unwrap_or_default(),
-                            };
-                            let draft = self.text_drafts.entry(draft_id.clone())
-                                .or_insert_with(|| initial.clone());
-                            let response = ui.add_sized(
-                                [ui.available_width().min(212.0).max(20.0), 28.0],
-                                egui::TextEdit::singleline(draft)
-                                    .frame(false)
-                                    .horizontal_align(Align::RIGHT),
-                            );
-                            let response = if schema.kind == InputType::String {
-                                response.on_hover_text("可填明文，或用 $名称$ 引用「秘密」条目")
-                            } else { response };
-                            let commit = response.lost_focus() || (response.has_focus()
-                                && ui.input(|input| input.key_pressed(egui::Key::Enter)));
-                            if (response.changed() || commit) && draft != &initial {
-                                let parsed = match schema.kind {
-                                    InputType::String => Some(Value::String(draft.clone())),
-                                    InputType::Number => draft.parse::<f64>().ok()
-                                        .filter(|value| value.is_finite()).map(Value::from),
-                                    InputType::Integer => draft.parse::<i64>().ok().map(Value::from),
-                                    InputType::Duration if datasource::parse_duration(draft).is_ok() =>
-                                        Some(Value::String(draft.clone())),
-                                    _ => None,
-                                };
-                                if schema.required && draft.trim().is_empty() {
-                                    invalid_number = commit;
-                                } else if let Some(value) = parsed {
-                                    input_update = Some(value);
-                                } else {
-                                    invalid_number = commit;
+                    }
+                    InputType::Enum => {
+                        let mut value = current.as_str().unwrap_or("").to_owned();
+                        egui::ComboBox::from_id_salt((&source.id, key))
+                            .width(210.0)
+                            .selected_text(if value.is_empty() {
+                                "选择…"
+                            } else {
+                                &value
+                            })
+                            .show_ui(ui, |ui| {
+                                for option in &schema.options {
+                                    ui.selectable_value(&mut value, option.clone(), option);
                                 }
+                            });
+                        if value != current.as_str().unwrap_or("") {
+                            input_update = Some(Value::String(value));
+                        }
+                    }
+                    InputType::String
+                    | InputType::Number
+                    | InputType::Integer
+                    | InputType::Duration => {
+                        let initial = match schema.kind {
+                            InputType::String | InputType::Duration => {
+                                current.as_str().map(str::to_owned).unwrap_or_default()
+                            }
+                            _ => current
+                                .as_number()
+                                .map(ToString::to_string)
+                                .unwrap_or_default(),
+                        };
+                        let draft = self
+                            .text_drafts
+                            .entry(draft_id.clone())
+                            .or_insert_with(|| initial.clone());
+                        let response = ui.add_sized(
+                            [ui.available_width().min(212.0).max(20.0), 28.0],
+                            egui::TextEdit::singleline(draft)
+                                .frame(false)
+                                .horizontal_align(Align::RIGHT),
+                        );
+                        let response = if schema.kind == InputType::String {
+                            response.on_hover_text("可填明文，或用 $名称$ 引用「秘密」条目")
+                        } else {
+                            response
+                        };
+                        let commit = response.lost_focus()
+                            || (response.has_focus()
+                                && ui.input(|input| input.key_pressed(egui::Key::Enter)));
+                        if (response.changed() || commit) && draft != &initial {
+                            let parsed = match schema.kind {
+                                InputType::String => Some(Value::String(draft.clone())),
+                                InputType::Number => draft
+                                    .parse::<f64>()
+                                    .ok()
+                                    .filter(|value| value.is_finite())
+                                    .map(Value::from),
+                                InputType::Integer => draft.parse::<i64>().ok().map(Value::from),
+                                InputType::Duration
+                                    if datasource::parse_duration(draft).is_ok() =>
+                                {
+                                    Some(Value::String(draft.clone()))
+                                }
+                                _ => None,
+                            };
+                            if schema.required && draft.trim().is_empty() {
+                                invalid_number = commit;
+                            } else if let Some(value) = parsed {
+                                input_update = Some(value);
+                            } else {
+                                invalid_number = commit;
                             }
                         }
                     }
@@ -92,7 +120,8 @@ impl DataSourceView {
                 if inner_width < 410.0 {
                     ui.label(egui::RichText::new(&schema.label).strong());
                     ui.allocate_ui_with_layout(
-                        Vec2::new(inner_width, 30.0), Layout::right_to_left(Align::Center),
+                        Vec2::new(inner_width, 30.0),
+                        Layout::right_to_left(Align::Center),
                         &mut control,
                     );
                 } else {
@@ -100,21 +129,27 @@ impl DataSourceView {
                         let label_width = (inner_width - 240.0).max(1.0);
                         left_aligned_label(ui, &schema.label, label_width);
                         ui.allocate_ui_with_layout(
-                            Vec2::new(224.0, 28.0), Layout::right_to_left(Align::Center),
+                            Vec2::new(224.0, 28.0),
+                            Layout::right_to_left(Align::Center),
                             &mut control,
                         );
                     });
                 }
                 if !schema.description.is_empty() {
-                    ui.add(egui::Label::new(
-                        egui::RichText::new(&schema.description).small().weak(),
-                    ).truncate()).on_hover_text(&schema.description);
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(&schema.description).small().weak())
+                            .truncate(),
+                    )
+                    .on_hover_text(&schema.description);
                 }
                 if let Some(value) = input_update {
                     self.set_source_status(&source.id, manager.set_input(&source.id, key, value));
                 }
                 if invalid_number {
-                    self.set_source_error(&source.id, format!("{} 的格式或范围无效。", schema.label));
+                    self.set_source_error(
+                        &source.id,
+                        format!("{} 的格式或范围无效。", schema.label),
+                    );
                 }
                 if index + 1 < source.input_schema.len() {
                     ui.separator();
@@ -135,8 +170,13 @@ impl DataSourceView {
         form_surface(ui).show(ui, |ui| {
             ui.set_width(form_width(ui));
             self.duration_setting(
-                ui, source, manager, "refresh", "自动刷新间隔",
-                source.refresh_interval_ms, Duration::from_secs(30),
+                ui,
+                source,
+                manager,
+                "refresh",
+                "自动刷新间隔",
+                source.refresh_interval_ms,
+                Duration::from_secs(30),
                 Duration::from_secs(24 * 60 * 60),
             );
         });
@@ -171,31 +211,49 @@ impl DataSourceView {
                     }
                     if metric.has_alert {
                         if let Ok(id) = datasource::metric_notification_id(&source.id, &metric.id) {
-                            let descriptor = preferences.pages.iter()
+                            let descriptor = preferences
+                                .pages
+                                .iter()
                                 .flat_map(|page| &page.descriptor.contributions)
                                 .find(|entry| entry.id == id)
                                 .cloned();
                             if let Some(descriptor) = descriptor {
                                 let mut enabled = preferences.contribution_enabled(&descriptor);
                                 runtime_row(ui, "通知提醒", |ui| {
-                                    if super::super::settings::core_toggle(ui, &mut enabled, "通知提醒") {
+                                    if super::super::settings::core_toggle(
+                                        ui,
+                                        &mut enabled,
+                                        "通知提醒",
+                                    ) {
                                         preferences.set_contribution_enabled(id.clone(), enabled);
                                         self.preferences_dirty = true;
                                     }
                                 });
-                                let values = preferences.contribution_values
+                                let values = preferences
+                                    .contribution_values
                                     .entry(id)
                                     .or_insert_with(|| {
                                         let mut values = crate::extension::Settings::new();
-                                        values.insert("cooldown".into(),
-                                            crate::extension::SettingValue::Duration(metric.alert_interval_ms));
+                                        values.insert(
+                                            "cooldown".into(),
+                                            crate::extension::SettingValue::Duration(
+                                                metric.alert_interval_ms,
+                                            ),
+                                        );
                                         values
                                     });
-                                if let Some(crate::extension::SettingValue::Duration(ms)) = values.get_mut("cooldown") {
+                                if let Some(crate::extension::SettingValue::Duration(ms)) =
+                                    values.get_mut("cooldown")
+                                {
                                     runtime_row(ui, "最短提醒间隔", |ui| {
                                         let mut minutes = (*ms).div_ceil(60_000).clamp(1, 43_200);
-                                        if ui.add(egui::DragValue::new(&mut minutes)
-                                            .range(1..=43_200).suffix(" 分钟")).changed()
+                                        if ui
+                                            .add(
+                                                egui::DragValue::new(&mut minutes)
+                                                    .range(1..=43_200)
+                                                    .suffix(" 分钟"),
+                                            )
+                                            .changed()
                                         {
                                             *ms = minutes * 60_000;
                                             self.preferences_dirty = true;
@@ -222,7 +280,9 @@ impl DataSourceView {
         }
         if let Ok(id) = datasource::notification_id(&source.id) {
             // Source definitions without an alert do not register a notification.
-            let descriptor = preferences.pages.iter()
+            let descriptor = preferences
+                .pages
+                .iter()
                 .flat_map(|page| &page.descriptor.contributions)
                 .find(|entry| entry.id == id)
                 .cloned();
@@ -236,7 +296,8 @@ impl DataSourceView {
                     }
                 });
                 ui.add_space(6.0);
-                let values = preferences.contribution_values
+                let values = preferences
+                    .contribution_values
                     .entry(id)
                     .or_insert_with(|| {
                         let mut values = crate::extension::Settings::new();
@@ -246,14 +307,19 @@ impl DataSourceView {
                         );
                         values
                     });
-                if let Some(crate::extension::SettingValue::Duration(ms)) = values.get_mut("cooldown") {
+                if let Some(crate::extension::SettingValue::Duration(ms)) =
+                    values.get_mut("cooldown")
+                {
                     runtime_row(ui, "最短提醒间隔", |ui| {
                         let mut minutes = (*ms).div_ceil(60_000).clamp(1, 43_200);
-                        if ui.add(
-                            egui::DragValue::new(&mut minutes)
-                                .range(1..=43_200)
-                                .suffix(" 分钟"),
-                        ).changed() {
+                        if ui
+                            .add(
+                                egui::DragValue::new(&mut minutes)
+                                    .range(1..=43_200)
+                                    .suffix(" 分钟"),
+                            )
+                            .changed()
+                        {
                             *ms = minutes * 60_000;
                             self.preferences_dirty = true;
                         }
@@ -315,7 +381,15 @@ impl DataSourceView {
             .num_columns(2)
             .spacing([18.0, 5.0])
             .show(ui, |ui| {
-                doctor_row(ui, "Schema", if source.metrics.is_empty() { "v1" } else { "v2 · 多指标" });
+                doctor_row(
+                    ui,
+                    "Schema",
+                    if source.metrics.is_empty() {
+                        "v1"
+                    } else {
+                        "v2 · 多指标"
+                    },
+                );
                 doctor_row(
                     ui,
                     "Icon",
@@ -339,11 +413,15 @@ impl DataSourceView {
                     .map_or_else(|| "Unknown".to_owned(), |status| format!("HTTP {status}"));
                 doctor_row(ui, "HTTP", &http_status);
                 if source.metrics.is_empty() {
-                    doctor_row(ui, "Value", if source.value.is_some() {
-                        "提取与数值转换成功"
-                    } else {
-                        "尚无有效结果"
-                    });
+                    doctor_row(
+                        ui,
+                        "Value",
+                        if source.value.is_some() {
+                            "提取与数值转换成功"
+                        } else {
+                            "尚无有效结果"
+                        },
+                    );
                     doctor_row(ui, "JSONPath", &source.value_path);
                     doctor_row(ui, "Alert", &source.alert_status);
                     let cooldown = source.last_alert_ms.map_or_else(
@@ -351,18 +429,30 @@ impl DataSourceView {
                         |last| {
                             let allowed_at = last.saturating_add(source.min_alert_interval_ms);
                             let remaining = allowed_at.saturating_sub(now_ms);
-                            format!("上次 {}，最早下次 {}{}",
-                                timestamp_text(last), timestamp_text(allowed_at),
-                                if remaining > 0 { format!("（剩余 {}）", display_millis(remaining)) }
-                                else { String::new() }
+                            format!(
+                                "上次 {}，最早下次 {}{}",
+                                timestamp_text(last),
+                                timestamp_text(allowed_at),
+                                if remaining > 0 {
+                                    format!("（剩余 {}）", display_millis(remaining))
+                                } else {
+                                    String::new()
+                                }
                             )
                         },
                     );
                     doctor_row(ui, "Cooldown", &cooldown);
                 } else {
                     for metric in &source.metrics {
-                        doctor_row(ui, &format!("{} 结果", metric.name),
-                            if metric.value.is_some() { "提取成功" } else { "尚无有效结果" });
+                        doctor_row(
+                            ui,
+                            &format!("{} 结果", metric.name),
+                            if metric.value.is_some() {
+                                "提取成功"
+                            } else {
+                                "尚无有效结果"
+                            },
+                        );
                         doctor_row(ui, &format!("{} JSONPath", metric.name), &metric.value_path);
                         if metric.has_alert {
                             doctor_row(ui, &format!("{} 提醒", metric.name), &metric.alert_status);
@@ -400,6 +490,4 @@ impl DataSourceView {
                 );
             });
     }
-
-
 }

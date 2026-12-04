@@ -1,13 +1,17 @@
-use super::{icons::Icons, minimum_widget_size};
+use super::{
+    icons::Icons,
+    widget_layout::{empty_widget_view, minimum_widget_size},
+    IslandApp,
+};
 use crate::{
-    extension::{ActionInvocation, ExtensionId, WidgetView},
+    extension::{ActionInvocation, ExtensionId, WidgetView, NOTIFICATION_CENTER_ID},
     ui::{
         declarative::{Overflow, ScrollAxes},
         renderer,
     },
 };
 use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Sense, Stroke, Vec2};
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 const GAP: f32 = 12.0;
 const PAD: f32 = 12.0;
@@ -199,22 +203,39 @@ fn paint_card(
     renderer::show_widget_with_overflow(ui, body, &card.id, &card.view, icons, 1.0, overflow)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dashboard_preserves_the_screen_relative_tile_width_when_choosing_columns() {
-        assert_eq!(column_count(1280.0, 360.0), 3);
-        assert_eq!(column_count(800.0, 360.0), 2);
-        assert_eq!(column_count(670.0, 360.0), 1);
-    }
-    #[test]
-    fn capsule_rows_leave_space_for_taller_content() {
-        let mut heights = [160.0, 570.0];
-        fit_row_heights(&mut heights, 160.0, 700.0);
-        assert_eq!(heights, [160.0, 540.0]);
-        fit_row_heights(&mut heights, 160.0, 300.0);
-        assert_eq!(heights, [160.0, 160.0]);
+impl IslandApp {
+    pub(super) fn show_dashboard(
+        &mut self,
+        context: &egui::Context,
+        widget_ids: &[ExtensionId],
+        now: Instant,
+    ) {
+        let cards = widget_ids
+            .iter()
+            .map(|id| {
+                let view = if id.as_str() == NOTIFICATION_CENTER_ID {
+                    self.notification_center_view()
+                } else {
+                    self.extensions
+                        .widget_view(id, now)
+                        .unwrap_or_else(|| Arc::new(empty_widget_view()))
+                };
+                Card {
+                    id: id.clone(),
+                    title: self.extensions.widget_title(id),
+                    view,
+                }
+            })
+            .collect::<Vec<_>>();
+        let outcome = show(context, &self.icons, &cards, self.screen_size());
+        if outcome.close {
+            self.dashboard_open = false;
+        }
+        for action in outcome.actions {
+            self.dispatch_widget_action(action, now, context);
+        }
     }
 }
+
+#[cfg(test)]
+mod tests;

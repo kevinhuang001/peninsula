@@ -29,7 +29,6 @@ impl DurationUnit {
     }
 }
 
-
 pub(super) fn required_inputs_ready(source: &SourceSnapshot) -> bool {
     source.input_schema.iter().all(|(key, schema)| {
         if !schema.required {
@@ -40,9 +39,9 @@ pub(super) fn required_inputs_ready(source: &SourceSnapshot) -> bool {
             .get(key)
             .or(schema.default.as_ref())
             .is_some_and(|value| match schema.kind {
-                InputType::String | InputType::Enum | InputType::Duration => value
-                    .as_str()
-                    .is_some_and(|text| !text.trim().is_empty()),
+                InputType::String | InputType::Enum | InputType::Duration => {
+                    value.as_str().is_some_and(|text| !text.trim().is_empty())
+                }
                 _ => !value.is_null(),
             })
     })
