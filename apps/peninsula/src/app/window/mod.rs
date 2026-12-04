@@ -165,7 +165,7 @@ impl IslandApp {
             context.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
         if hovering && alert_visible {
-            self.runtime.notifications.keep_alert_visible(now);
+            self.runtime.keep_alert_visible(now);
         }
         let (scroll, time, modifiers) =
             context.input(|input| (input.raw_scroll_delta, input.time, input.modifiers));

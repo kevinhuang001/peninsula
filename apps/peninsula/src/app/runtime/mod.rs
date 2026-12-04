@@ -1,3 +1,4 @@
+mod notifications;
 mod tick;
 
 use peninsula_contracts::ExtensionId;
@@ -12,7 +13,7 @@ use std::{
 };
 
 pub(super) struct ApplicationRuntime {
-    pub(super) notifications: NotificationManager,
+    notifications: NotificationManager,
     pub(super) datasources: DataSourceManager,
     pub(super) secret_store: SecretStore,
     scheduler: Scheduler,
