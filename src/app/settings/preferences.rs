@@ -5,8 +5,8 @@ use super::{
     theme::{parse_accent_color, DEFAULT_ACCENT_COLOR},
 };
 use crate::{
-    builtins::registry,
-    extension::{ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings},
+    app::runtime::registry,
+    contracts::{ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings},
     ui::typography::TextScale,
 };
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
@@ -73,7 +73,7 @@ impl Default for AppPreferences {
                 .iter()
                 .map(|d| ExtensionPage {
                     descriptor: d.clone(),
-                    values: crate::core::settings::SettingsStore::defaults(d),
+                    values: crate::contracts::settings_defaults(&d.settings),
                     enabled: d.default_enabled,
                     running: false,
                     status: "已注册".into(),
@@ -124,7 +124,7 @@ impl AppPreferences {
 
     pub fn contribution_enabled(
         &self,
-        descriptor: &crate::extension::ContributionDescriptor,
+        descriptor: &crate::contracts::ContributionDescriptor,
     ) -> bool {
         self.contribution_enabled
             .get(&descriptor.id)
@@ -153,13 +153,16 @@ impl AppPreferences {
                 let values = host
                     .configured_contribution_settings(&entry.id)
                     .cloned()
-                    .unwrap_or_else(|| crate::core::settings::SettingsStore::defaults(entry));
+                    .unwrap_or_else(|| crate::contracts::settings_defaults(&entry.settings));
                 (entry.id.clone(), values)
             })
             .collect();
     }
 
-    pub fn sync_contributions(&mut self, registry: &crate::extension::ExtensionRegistry) -> bool {
+    pub fn sync_contributions(
+        &mut self,
+        registry: &crate::core::registry::ExtensionRegistry,
+    ) -> bool {
         let old_counts = (
             self.capsule_items.len(),
             self.widget_order.len(),

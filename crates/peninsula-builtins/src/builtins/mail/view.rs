@@ -1,0 +1,329 @@
+mod accounts;
+use accounts::account_modal;
+use accounts::sidebar;
+
+use super::{Account, EmailMessage, MailExtension, NotificationTarget};
+use crate::{
+    contracts::view::{
+        Align, ColorSpec, ContextMenuAction, Flow, FontSize, FontWeight, Node, ScrollAxes, Size,
+        Style, TextStyle, ViewNode, WidgetBounds, WidgetView,
+    },
+    contracts::Action,
+};
+
+fn text(value: impl Into<String>, size: f32, color: ColorSpec) -> ViewNode {
+    ViewNode::text(
+        value,
+        TextStyle {
+            font_size: FontSize::Relative(size / 12.0),
+            align: Align::Start,
+            ..Default::default()
+        },
+    )
+    .color(color)
+}
+
+fn wrapped_text(value: impl Into<String>, size: f32, color: ColorSpec) -> ViewNode {
+    ViewNode::text(
+        value,
+        TextStyle {
+            font_size: FontSize::Relative(size / 12.0),
+            align: Align::Start,
+            wrap: true,
+            ..Default::default()
+        },
+    )
+    .color(color)
+}
+
+fn column(children: Vec<ViewNode>, gap: f32) -> ViewNode {
+    ViewNode::column(
+        children,
+        Flow {
+            gap: Some(gap),
+            align: Align::Stretch,
+            ..Default::default()
+        },
+    )
+}
+
+fn button(label: &str, action: &str) -> ViewNode {
+    ViewNode::subtle_button(label, Action::Custom(action.into()))
+        .sized(Size::Auto, Size::Fixed(28.0))
+}
+
+fn card(mut node: ViewNode) -> ViewNode {
+    node.style.padding = [10.0; 4];
+    node.style.normal.background = Some(ColorSpec::SurfaceVariant);
+    node.style.normal.corner_radius = Some(12.0);
+    node
+}
+
+fn badge(count: usize) -> ViewNode {
+    let mut node = ViewNode::new(Node::Badge(count.to_string()))
+        .sized(Size::Fixed(34.0), Size::Fixed(20.0))
+        .color(ColorSpec::OnAccentSubtle);
+    node.style.normal.background = Some(ColorSpec::AccentSubtle);
+    node
+}
+
+fn message_row(message: &EmailMessage, account: &Account, pending: bool) -> ViewNode {
+    let target = serde_json::to_string(&NotificationTarget {
+        account_id: account.id.clone(),
+        uid: message.uid,
+    })
+    .unwrap_or_default();
+    let primary_color = if message.is_read {
+        ColorSpec::SecondaryText
+    } else {
+        ColorSpec::PrimaryText
+    };
+    let sender = text(&message.from, 11.5, primary_color);
+    let subject = ViewNode::text(
+        &message.subject,
+        TextStyle {
+            font_size: FontSize::Relative(1.0),
+            font_weight: if message.is_read {
+                FontWeight::Normal
+            } else {
+                FontWeight::Bold
+            },
+            align: Align::Start,
+            max_lines: Some(2),
+            wrap: true,
+            ..Default::default()
+        },
+    )
+    .color(primary_color)
+    .sized(Size::Fill(1.0), Size::Auto);
+    let dot = if pending {
+        text("打开中…", 9.0, ColorSpec::Accent)
+    } else if message.is_read {
+        ViewNode::new(Node::Spacer)
+    } else {
+        let mut dot = ViewNode::new(Node::Spacer).sized(Size::Fixed(8.0), Size::Fixed(8.0));
+        dot.style.normal.background = Some(ColorSpec::Accent);
+        dot.style.normal.corner_radius = Some(4.0);
+        dot
+    };
+    let content = ViewNode::row(
+        vec![
+            column(
+                vec![
+                    ViewNode::row(
+                        vec![
+                            sender.sized(Size::Fill(1.0), Size::Auto),
+                            text(display_date(&message.date), 9.0, ColorSpec::SecondaryText),
+                        ],
+                        Flow {
+                            gap: Some(8.0),
+                            ..Default::default()
+                        },
+                    )
+                    .sized(Size::Fill(1.0), Size::Auto),
+                    subject,
+                ],
+                3.0,
+            )
+            .sized(Size::Fill(1.0), Size::Auto),
+            dot.sized(Size::Fixed(48.0), Size::Fixed(22.0)),
+        ],
+        Flow {
+            gap: Some(7.0),
+            align: Align::Center,
+            ..Default::default()
+        },
+    );
+    let mut row = ViewNode::new(Node::ActionArea {
+        action: Action::Custom(format!("open:{target}")),
+        label: format!("{}：{}", message.from, message.subject),
+        content: Box::new(content),
+        context_menu: None,
+    })
+    .sized(Size::Fill(1.0), Size::Fixed(68.0));
+    row.style.padding = [8.0, 9.0, 8.0, 9.0];
+    row.style.normal.background = Some(ColorSpec::Transparent);
+
+    row.style.normal.corner_radius = Some(9.0);
+    row.style.hovered.background = Some(ColorSpec::AccentSubtle);
+    row.clip = true;
+    row
+}
+
+fn display_date(date: &str) -> String {
+    let value = date.split_once(',').map_or(date, |(_, rest)| rest.trim());
+    value.chars().take(17).collect()
+}
+
+fn messages(mail: &MailExtension) -> Vec<ViewNode> {
+    let mut entries: Vec<(&EmailMessage, &Account)> = mail
+        .accounts
+        .iter()
+        .filter(|account| mail.selected.as_ref().is_none_or(|id| id == &account.id))
+        .flat_map(|account| {
+            mail.mailboxes
+                .get(&account.id)
+                .into_iter()
+                .flat_map(move |mailbox| mailbox.messages.iter().map(move |email| (email, account)))
+        })
+        .collect();
+    entries.sort_by_key(|(message, _)| {
+        (
+            std::cmp::Reverse(message.timestamp),
+            std::cmp::Reverse(message.uid),
+        )
+    });
+    if entries.is_empty() {
+        let has_accounts = !mail.accounts.is_empty();
+        return vec![text(
+            if has_accounts {
+                "这个邮箱的收件箱暂时为空，点刷新同步服务器邮件。"
+            } else {
+                "添加邮箱账号后，这里会显示该邮箱的邮件。"
+            },
+            12.0,
+            ColorSpec::SecondaryText,
+        )];
+    }
+    entries
+        .into_iter()
+        .map(|(message, account)| {
+            message_row(
+                message,
+                account,
+                mail.opening
+                    .as_ref()
+                    .is_some_and(|(id, uid)| id == &account.id && *uid == message.uid),
+            )
+        })
+        .collect()
+}
+
+fn status(mail: &MailExtension) -> String {
+    if mail.opening.is_some() {
+        return "正在从服务器读取邮件并同步已读状态…".into();
+    }
+    let mailbox = mail.selected.as_ref().and_then(|id| mail.mailboxes.get(id));
+    if mailbox.is_some_and(|mailbox| mailbox.pending) {
+        return "正在与邮箱服务器同步…".into();
+    }
+    if mail.accounts.is_empty() {
+        return "尚未登录邮箱".into();
+    }
+    let unread = mailbox.map_or(0, |mailbox| mailbox.unread_count);
+    format!("{unread} 封未读 · IMAP 服务器状态")
+}
+
+pub(super) fn build(mail: &MailExtension) -> WidgetView {
+    let title = if mail.selected.is_some() {
+        mail.accounts
+            .iter()
+            .find(|account| Some(&account.id) == mail.selected.as_ref())
+            .map_or_else(|| "邮件".to_owned(), |account| account.email.clone())
+    } else {
+        "选择邮箱".into()
+    };
+    let actions = vec![ViewNode::subtle_button(
+        if mail.mailboxes.values().any(|mailbox| mailbox.pending) {
+            "同步中…"
+        } else {
+            "刷新"
+        },
+        Action::Advance,
+    )
+    .sized(Size::Auto, Size::Fixed(28.0))];
+    let top = ViewNode::row(
+        vec![
+            ViewNode::icon("mail", 18.0)
+                .color(ColorSpec::Accent)
+                .sized(Size::Fixed(24.0), Size::Fixed(24.0)),
+            text(title, 14.0, ColorSpec::PrimaryText).sized(Size::Fill(1.0), Size::Auto),
+        ]
+        .into_iter()
+        .chain(actions)
+        .collect(),
+        Flow {
+            gap: Some(7.0),
+            align: Align::Center,
+            ..Default::default()
+        },
+    )
+    .sized(Size::Fill(1.0), Size::Fixed(30.0));
+
+    let mut content = vec![text(status(mail), 10.0, ColorSpec::SecondaryText)];
+    if let Some(error) = &mail.error {
+        content.push(text(error, 10.0, ColorSpec::Warning));
+    }
+    for account in mail
+        .accounts
+        .iter()
+        .filter(|account| mail.selected.as_ref().is_none_or(|id| id == &account.id))
+    {
+        if let Some(warning) = mail
+            .mailboxes
+            .get(&account.id)
+            .and_then(|box_| box_.credential_warning.as_ref())
+        {
+            content.push(text(
+                format!("{}：{warning}", account.email),
+                10.0,
+                ColorSpec::Warning,
+            ));
+        }
+        if let Some(error) = mail
+            .mailboxes
+            .get(&account.id)
+            .and_then(|box_| box_.error.as_ref())
+        {
+            content.push(wrapped_text(
+                format!("{}：{}", account.email, error),
+                10.0,
+                ColorSpec::Warning,
+            ));
+        }
+    }
+    if mail.opening.is_none() || !mail.adding {
+        let list = ViewNode::new(Node::Scroll(
+            ScrollAxes::Vertical,
+            Box::new(column(messages(mail), 5.0)),
+        ))
+        .sized(Size::Fill(1.0), Size::Fill(1.0));
+        content.push(list);
+    }
+    let mut main = column(
+        vec![
+            top,
+            column(content, 7.0).sized(Size::Fill(1.0), Size::Fill(1.0)),
+        ],
+        8.0,
+    )
+    .sized(Size::Fill(1.0), Size::Fill(1.0))
+    .styled(Style {
+        padding: [8.0, 10.0, 8.0, 2.0],
+        ..Default::default()
+    });
+    main.clip = true;
+    let base = ViewNode::row(
+        vec![sidebar(mail), main],
+        Flow {
+            gap: Some(10.0),
+            align: Align::Stretch,
+            ..Default::default()
+        },
+    )
+    .sized(Size::Fill(1.0), Size::Fill(1.0));
+    let root = if mail.adding {
+        account_modal(base, mail)
+    } else {
+        base
+    };
+    let mut view = WidgetView::new(root, [720.0, 450.0]);
+    view.bounds = WidgetBounds {
+        min: [500.0, 300.0],
+        max: [Some(900.0), Some(720.0)],
+        resizable: true,
+
+        ..Default::default()
+    };
+    view
+}

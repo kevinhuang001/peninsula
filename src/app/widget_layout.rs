@@ -1,5 +1,6 @@
 use super::{capsule, IslandApp};
-use crate::extension::{ExtensionId, WidgetView, NOTIFICATION_CENTER_ID};
+use crate::contracts::NOTIFICATION_CENTER_ID;
+use crate::contracts::{ExtensionId, WidgetView};
 use eframe::egui::{self, Vec2};
 use std::{sync::Arc, time::Instant};
 
@@ -52,7 +53,7 @@ impl IslandApp {
         now: Instant,
         mut widget_limit: [f32; 2],
     ) -> WidgetFrame {
-        let mut widget_ids = self.extensions.widget_ids();
+        let mut widget_ids = self.runtime.extensions.widget_ids();
         widget_ids[1..].sort_by_key(|id| {
             self.preferences
                 .widget_order
@@ -62,25 +63,27 @@ impl IslandApp {
         });
         let widget_titles: Vec<_> = widget_ids
             .iter()
-            .map(|id| self.extensions.widget_title(id))
+            .map(|id| self.runtime.extensions.widget_title(id))
             .collect();
-        if !widget_ids.contains(&self.active_widget) {
-            self.active_widget = widget_ids[0].clone();
+        if !widget_ids.contains(&self.capsule_state.active_widget) {
+            self.capsule_state.active_widget = widget_ids[0].clone();
         }
         self.clamp_notification_center_page();
-        for id in self.scheduler.take_invalidated() {
-            self.extensions.invalidate_views(&id);
+        for id in self.runtime.scheduler.take_invalidated() {
+            self.runtime.extensions.invalidate_views(&id);
         }
-        let widget_view = if self.active_widget.as_str() == NOTIFICATION_CENTER_ID {
+        let widget_view = if self.capsule_state.active_widget.as_str() == NOTIFICATION_CENTER_ID {
             Some(self.notification_center_view())
         } else {
-            self.extensions.widget_view(&self.active_widget, now)
+            self.runtime
+                .extensions
+                .widget_view(&self.capsule_state.active_widget, now)
         };
         let widths = width_range(self.screen_size().x);
         // Month calendars have seven independently sized weekday columns.
         // Honor their sum as the content-derived preferred width rather than
         // forcing every column to the width of the longest holiday word.
-        let width_cap = if self.active_widget.as_str() == "builtin.calendar/month" {
+        let width_cap = if self.capsule_state.active_widget.as_str() == "builtin.calendar/month" {
             widget_view
                 .as_ref()
                 .map(|view| view.preferred_size[0].max(widths[1]))
@@ -96,11 +99,12 @@ impl IslandApp {
         if let Some(view) = widget_view.as_ref() {
             let key = [widget_limit[0], context.pixels_per_point()];
             if self
+                .capsule_state
                 .fitted_measure
                 .as_ref()
                 .is_none_or(|cached| !Arc::ptr_eq(&cached.view, view) || cached.key != key)
             {
-                self.fitted_measure = Some(FittedMeasure {
+                self.capsule_state.fitted_measure = Some(FittedMeasure {
                     view: view.clone(),
                     key,
                     width: view.bounds.fit_width.then(|| {
@@ -118,11 +122,15 @@ impl IslandApp {
                 });
             }
         } else {
-            self.fitted_measure = None;
+            self.capsule_state.fitted_measure = None;
         }
-        let fitted_width = self.fitted_measure.as_ref().and_then(|cached| cached.width);
-        let [widget_width, preferred_height] = self.extensions.widget_size(
-            &self.active_widget,
+        let fitted_width = self
+            .capsule_state
+            .fitted_measure
+            .as_ref()
+            .and_then(|cached| cached.width);
+        let [widget_width, preferred_height] = self.runtime.extensions.widget_size(
+            &self.capsule_state.active_widget,
             widget_view.as_deref(),
             widget_limit,
             [fitted_width, None],
@@ -137,7 +145,7 @@ impl IslandApp {
         let content_height =
             if let Some(view) = widget_view.as_deref().filter(|view| view.bounds.fit_height) {
                 let body_width = capsule::body_size(widget_width, 0.0).x;
-                let cache = self.fitted_measure.as_mut().unwrap();
+                let cache = self.capsule_state.fitted_measure.as_mut().unwrap();
                 let measured = match cache.height {
                     Some((width, height)) if width == body_width => height,
                     _ => {
@@ -151,8 +159,8 @@ impl IslandApp {
                         height
                     }
                 };
-                self.extensions.widget_size(
-                    &self.active_widget,
+                self.runtime.extensions.widget_size(
+                    &self.capsule_state.active_widget,
                     Some(view),
                     widget_limit,
                     [fitted_width, Some(measured + capsule::BODY_BOTTOM)],
@@ -164,8 +172,15 @@ impl IslandApp {
         let widget_height = content_height.max(minimum_body_height.min(widget_limit[1]));
         let widget_title = format!(
             "[widget:{}] {}",
-            self.active_widget.as_str().split('/').next().unwrap_or(""),
-            self.extensions.widget_title(&self.active_widget)
+            self.capsule_state
+                .active_widget
+                .as_str()
+                .split('/')
+                .next()
+                .unwrap_or(""),
+            self.runtime
+                .extensions
+                .widget_title(&self.capsule_state.active_widget)
         );
         WidgetFrame {
             ids: widget_ids,
@@ -181,7 +196,7 @@ impl IslandApp {
 }
 
 pub(super) fn empty_widget_view() -> WidgetView {
-    use crate::ui::declarative::*;
+    use crate::contracts::view::*;
     let mut view = WidgetView::new(
         ViewNode::text("扩展当前没有内容", TextStyle::default()).color(ColorSpec::MutedText),
         [300.0, 76.0],

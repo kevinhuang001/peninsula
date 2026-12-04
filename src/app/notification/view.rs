@@ -1,10 +1,11 @@
 use crate::{
-    app::icons::Icons,
-    extension::{
+    contracts::view::*,
+    contracts::{
         Action, AlertInteraction, ExtensionId, NotificationAction, NotificationAlertView,
         NotificationKey,
     },
-    ui::{declarative::*, renderer},
+    ui::icons::Icons,
+    ui::renderer,
 };
 use eframe::egui::{self, vec2, Rect};
 

@@ -1,5 +1,5 @@
-use crate::app::icons::{Icon, Icons};
-use crate::extension::ExtensionId;
+use crate::contracts::ExtensionId;
+use crate::ui::icons::{Icon, Icons};
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Vec2};
 
 pub(super) struct HeaderContent<'a> {

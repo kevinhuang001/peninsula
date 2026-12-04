@@ -33,7 +33,7 @@ impl DataSourceView {
         });
     }
 
-    pub(super) fn poll_definition(&mut self, context: &egui::Context, manager: &DataSourceManager) {
+    pub(super) fn poll_definition(&mut self, context: &egui::Context) {
         let result = self
             .picker
             .as_ref()
@@ -51,7 +51,7 @@ impl DataSourceView {
                 self.allow_private_network = false;
                 self.status.clear();
                 self.status_source = None;
-                self.candidate_icon = manager.preview_icon(context, &definition);
+                self.candidate_icon = icons::preview_icon(context, &definition);
                 self.candidate = Some(definition);
             }
             Ok(None) => {} // Cancelled.

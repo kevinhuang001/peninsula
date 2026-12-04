@@ -1,30 +1,7 @@
 use super::forms;
+use crate::platform::startup::{self as platform, Status};
 use eframe::egui;
 use std::time::{Duration, Instant};
-
-#[cfg(target_os = "linux")]
-use linux as platform;
-#[cfg(target_os = "macos")]
-use macos as platform;
-#[cfg(target_os = "windows")]
-use windows as platform;
-
-#[cfg(target_os = "linux")]
-mod linux;
-#[cfg(target_os = "macos")]
-mod macos;
-#[cfg(target_os = "windows")]
-mod windows;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Status {
-    Enabled,
-    Disabled,
-    #[cfg(target_os = "macos")]
-    RequiresApproval,
-    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-    Unavailable(&'static str),
-}
 
 #[derive(Clone, Debug, Default)]
 pub(super) struct StartupPreference {
@@ -95,18 +72,5 @@ impl StartupPreference {
     fn refresh(&mut self, now: Instant) {
         self.status = Some(platform::status());
         self.last_checked = Some(now);
-    }
-}
-
-#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-mod platform {
-    use super::Status;
-
-    pub(super) fn status() -> Result<Status, String> {
-        Ok(Status::Unavailable("当前系统不支持开机自启。"))
-    }
-
-    pub(super) fn set_enabled(_: bool) -> Result<(), String> {
-        Err("当前系统不支持开机自启。".into())
     }
 }

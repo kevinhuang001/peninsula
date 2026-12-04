@@ -4,11 +4,10 @@ use super::{
     IslandApp,
 };
 use crate::{
-    extension::{ActionInvocation, ExtensionId, WidgetView, NOTIFICATION_CENTER_ID},
-    ui::{
-        declarative::{Overflow, ScrollAxes},
-        renderer,
-    },
+    contracts::view::{Overflow, ScrollAxes},
+    contracts::NOTIFICATION_CENTER_ID,
+    contracts::{ActionInvocation, ExtensionId, WidgetView},
+    ui::renderer,
 };
 use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Sense, Stroke, Vec2};
 use std::{sync::Arc, time::Instant};
@@ -216,20 +215,21 @@ impl IslandApp {
                 let view = if id.as_str() == NOTIFICATION_CENTER_ID {
                     self.notification_center_view()
                 } else {
-                    self.extensions
+                    self.runtime
+                        .extensions
                         .widget_view(id, now)
                         .unwrap_or_else(|| Arc::new(empty_widget_view()))
                 };
                 Card {
                     id: id.clone(),
-                    title: self.extensions.widget_title(id),
+                    title: self.runtime.extensions.widget_title(id),
                     view,
                 }
             })
             .collect::<Vec<_>>();
         let outcome = show(context, &self.icons, &cards, self.screen_size());
         if outcome.close {
-            self.dashboard_open = false;
+            self.surfaces.dashboard_open = false;
         }
         for action in outcome.actions {
             self.dispatch_widget_action(action, now, context);

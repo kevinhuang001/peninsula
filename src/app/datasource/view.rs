@@ -7,7 +7,7 @@ impl DataSourceView {
         manager: &mut DataSourceManager,
         preferences: &mut super::super::settings::AppPreferences,
     ) -> bool {
-        self.poll_definition(ui.ctx(), manager);
+        self.poll_definition(ui.ctx());
         ui.spacing_mut().item_spacing.y = 8.0;
         self.content(ui, manager, preferences);
         std::mem::take(&mut self.preferences_dirty)
@@ -41,7 +41,7 @@ impl DataSourceView {
             // below a short, scrollable source picker. Both remain accessible.
             let list_height = (height * 0.28).clamp(116.0, 186.0).min(height * 0.55);
             ui.vertical(|ui| {
-                self.source_sidebar(ui, &sources, manager, width, list_height);
+                self.source_sidebar(ui, &sources, width, list_height);
                 ui.add_space(6.0);
                 self.source_detail_area(
                     ui,
@@ -53,7 +53,7 @@ impl DataSourceView {
             });
         } else {
             ui.horizontal_top(|ui| {
-                self.source_sidebar(ui, &sources, manager, sidebar_width(width), height);
+                self.source_sidebar(ui, &sources, sidebar_width(width), height);
                 ui.add_space(COLUMN_GAP);
                 self.source_detail_area(ui, &sources, manager, preferences, height);
             });
@@ -64,7 +64,6 @@ impl DataSourceView {
         &mut self,
         ui: &mut egui::Ui,
         sources: &[SourceSnapshot],
-        manager: &mut DataSourceManager,
         width: f32,
         height: f32,
     ) {
@@ -83,7 +82,7 @@ impl DataSourceView {
                         ui.allocate_ui_with_layout(
                             Vec2::new(inner_width, list_height),
                             Layout::top_down(Align::Min),
-                            |ui| self.source_list(ui, sources, manager),
+                            |ui| self.source_list(ui, sources),
                         );
                         ui.add_space(gap);
                         let choosing = self.picker.is_some();
@@ -119,7 +118,7 @@ impl DataSourceView {
     ) {
         ui.allocate_ui_with_layout(
             Vec2::new(
-                ui.available_width().max(1.0).min(DETAIL_WIDTH),
+                ui.available_width().clamp(1.0, DETAIL_WIDTH),
                 height.max(1.0),
             ),
             Layout::top_down(Align::Min),
@@ -154,12 +153,7 @@ impl DataSourceView {
         );
     }
 
-    fn source_list(
-        &mut self,
-        ui: &mut egui::Ui,
-        sources: &[SourceSnapshot],
-        manager: &DataSourceManager,
-    ) {
+    fn source_list(&mut self, ui: &mut egui::Ui, sources: &[SourceSnapshot]) {
         ui.label(RichText::new(format!("我的数据源 · {}", sources.len())).strong());
         ui.add_space(8.0);
         egui::ScrollArea::vertical()
@@ -196,7 +190,11 @@ impl DataSourceView {
                             accent(ui),
                         );
                     }
-                    if let Some(icon) = manager.icon_texture(&source.id) {
+                    if let Some(icon) = source
+                        .icon_asset
+                        .as_deref()
+                        .and_then(|asset| crate::ui::renderer::image_texture(ui.ctx(), asset))
+                    {
                         ui.painter().image(
                             icon.id(),
                             egui::Rect::from_min_size(
@@ -268,7 +266,11 @@ impl DataSourceView {
         // Keep the icon and actual source title together on the left.
         // The separate right area holds only the refresh action.
         let compact_title = ui.available_width() < 350.0;
-        let title_icon = manager.icon_texture(&source.id).map(|icon| icon.id());
+        let title_icon = source
+            .icon_asset
+            .as_deref()
+            .and_then(|asset| crate::ui::renderer::image_texture(ui.ctx(), asset))
+            .map(|icon| icon.id());
         let render_title = |ui: &mut egui::Ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             if let Some(icon) = title_icon {

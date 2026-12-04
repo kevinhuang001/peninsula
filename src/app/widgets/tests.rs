@@ -1,13 +1,13 @@
 use super::{default_widget_id, key_direction, next_widget, Direction};
-use crate::{builtins, extension::ExtensionId};
+use crate::contracts::ExtensionId;
 
 fn widget_ids() -> Vec<ExtensionId> {
     std::iter::once(ExtensionId::builtin(
-        crate::extension::NOTIFICATION_CENTER_ID,
+        crate::contracts::NOTIFICATION_CENTER_ID,
     ))
     .chain(
-        builtins::registry()
-            .by_kind(crate::extension::ContributionKind::Widget)
+        crate::app::runtime::registry()
+            .by_kind(crate::contracts::ContributionKind::Widget)
             .into_iter()
             .map(|descriptor| descriptor.id.clone()),
     )
@@ -21,7 +21,7 @@ fn notification_center_is_always_first_and_is_the_default_widget() {
     assert_eq!(
         ids.iter().map(ExtensionId::as_str).collect::<Vec<_>>(),
         [
-            crate::extension::NOTIFICATION_CENTER_ID,
+            crate::contracts::NOTIFICATION_CENTER_ID,
             "builtin.system-monitor/overview",
             "builtin.pomodoro/timer",
             "builtin.kuaidi/shipments",

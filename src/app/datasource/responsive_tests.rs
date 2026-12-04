@@ -18,7 +18,7 @@ fn data_source_surface_respects_small_and_high_density_logical_viewports() {
 fn datasource_default_window_stays_narrow_with_readable_detail_width() {
     assert_eq!(preferred_size([1600.0, 1000.0]).x, 740.0);
     assert_eq!(DETAIL_WIDTH, 510.0);
-    assert!(VIEW_WIDTH >= LEFT_WIDTH + COLUMN_GAP + DETAIL_WIDTH);
+    const { assert!(VIEW_WIDTH >= LEFT_WIDTH + COLUMN_GAP + DETAIL_WIDTH) };
 }
 
 #[test]
@@ -63,7 +63,7 @@ fn parameter_labels_are_drawn_at_the_left_edge() {
 fn metric_values_share_one_background_without_per_row_frames() {
     let context = egui::Context::default();
     let mut bounds = None;
-    context.run(
+    let _ = context.run(
         egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,

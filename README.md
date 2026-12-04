@@ -57,7 +57,7 @@ Windows 和 Linux 提供音乐扩展。检测到正在播放的媒体会话时�
 需要 Rust stable。Linux 构建还需 X11/Wayland 与 OpenGL 开发库。
 
 ```sh
-cargo test --locked
+cargo test --workspace --locked
 cargo run
 ```
 
@@ -89,12 +89,16 @@ CI 会在 macOS、Windows 和 Linux 上运行测试并构建 release。
 
 在 **设置 → 通用 → 开机自启** 可以控制灵动岛是否在当前用户登录桌面后启动。macOS 需要 13 或更新版本，并从安装后的 `.app` 打开。Windows 支持当前用户自启，Linux 需要桌面环境支持 XDG Autostart。
 
+## 工作区
+
+根包 `island-lab` 组装应用。共享契约、Core、扩展 API、SDK、平台能力、UI 和内置扩展各自独立构建。模块职责、编译依赖和运行时设计见[架构概览](docs/architecture/overview.md)。
+
 ## 扩展架构
 
-- `src/extension/` 定义扩展 ID、版本化描述、生命周期 Hook、声明式设置、Widget/Capsule/Prompt 视图数据、通知视图、Doctor 自检和操作契约；Hook 状态持久化在用户数据目录。
-- `src/core/` 管理扩展调度、操作分发、通知待处理状态、提醒展示队列和 Prompt FIFO 队列。提醒关闭或超时不会清除通知；确认、扩展操作和逐条/全部清理会将其标记为已处理。
-- `src/builtins/` 注册 Download、Market、Performance、Pomodoro、Bilibili 通知及表情和时钟 Capsule。性能 Widget 与 Capsule 共用一个采样器快照；番茄钟使用 Core Deadline 调度，并保存专注/休息时长。
-- 扩展通过 `src/sdk/process.rs` 调用普通外部命令；OpenCLI 没有专门的 Core 封装。
+- `crates/peninsula-extension/` 定义扩展生命周期 Hook 以及运行时接口。扩展 ID、版本化描述、设置和声明式视图由 `peninsula-contracts` 定义，Hook 状态持久化在用户数据目录。
+- `crates/peninsula-core/` 管理扩展调度、操作分发、通知待处理状态、提醒展示队列和 Prompt FIFO 队列。提醒关闭或超时不会清除通知；确认、扩展操作和逐条/全部清理会将其标记为已处理。
+- `crates/peninsula-builtins/` 注册 Download、Market、Performance、Pomodoro、Bilibili 通知及表情和时钟 Capsule。性能 Widget 与 Capsule 共用一个采样器快照；番茄钟使用 Core Deadline 调度，并保存专注/休息时长。
+- 扩展通过 `crates/peninsula-sdk/src/process.rs` 调用普通外部命令；OpenCLI 没有专门的 Core 封装。
 - `src/app/` 管理胶囊外壳、设置面板、页面切换和窗口行为。
 
 通知使用 `(source_extension_id, notification_id)` 作为稳定标识。通知扩展分别提供提醒和通知中心条目的视图数据；Core 将这些数据交给统一的渲染器并回传用户操作。Rust 扩展仍在应用进程内运行；OpenCLI 插件只是由系统 OpenCLI 执行的集成资源，不是 Peninsula 的动态插件加载器或公开 SDK。
@@ -103,7 +107,7 @@ CI 会在 macOS、Windows 和 Linux 上运行测试并构建 release。
 
 Widget 注册后默认为可见。扩展可通过 `RuntimeExtension::widget_visibility` 返回 `Hidden`，宿主会将它从轮播和仪表盘同时移除。运行时状态变化时，扩展返回 Widget ID 让宿主刷新缓存。Capsule 由组件自己的 `CapsuleView::visibility` 和用户的 Capsule 显示设置共同决定。
 
-扩展在 `src/ui/declarative.rs` 提供的数据类型上组合视图；展开页、收起态扩展组件和通知界面都由 `src/ui/renderer/` 绘制。扩展可以返回不同的数据和操作 ID，窗口大小、位置、切页和操作路由由宿主决定。视图在数据失效或到达刷新期限时重建；计时器暂停时不做定时重建。
+扩展在 `crates/peninsula-contracts/src/view.rs` 提供的数据类型上组合视图；展开页、收起态扩展组件和通知界面都由 `crates/peninsula-ui/src/ui/renderer/` 绘制。扩展可以返回不同的数据和操作 ID，窗口大小、位置、切页和操作路由由宿主决定。视图在数据失效或到达刷新期限时重建；计时器暂停时不做定时重建。
 
 例如，性能监控用 `Node::Grid(Grid::new(Columns::AutoFit { min_item_width: 65.0, max_columns: 4 }), cards)` 排列指标；横向空间不足会减少列数，较高内容可滚动。固定网格可为各列、各行选择不同的轨道类型，并通过 `ViewNode::placement` 声明行列及跨距。树中的尺寸用 egui points；`Percent(0.5)` 表示父容器可用尺寸的一半，`Fill(2.0)` 表示分配剩余空间时的权重。描述符给出默认尺寸，启用 `resizable` 的 Widget 可用运行时视图请求新尺寸。设置 `fit_width` 或 `fit_height` 时会按内容测量对应尺寸，宿主将展开宽高限制在当前屏幕的 75%。图片和精灵引用宿主注册的纹理名，如 `lucide/clock`。
 

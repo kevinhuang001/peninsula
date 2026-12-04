@@ -19,7 +19,7 @@ fn capsule_paint_and_hit_bounds_follow_the_animated_width_and_height() {
                         let mut tab = crate::app::widgets::default_widget_id();
                         let mut preferences = AppPreferences::default();
                         let mut settings_view = SettingsView::default();
-                        let icons = crate::app::icons::Icons::load(context);
+                        let icons = crate::ui::icons::Icons::load(context);
                         let (widget_ids, widget_view) = widget_fixture();
                         rect = show(
                             ui,
@@ -75,7 +75,7 @@ fn separate_data_source_window_does_not_expand_or_replace_capsule() {
                             let mut tab = crate::app::widgets::default_widget_id();
                             let mut prefs = AppPreferences::default();
                             let mut settings = SettingsView::default();
-                            let icons = crate::app::icons::Icons::load(context);
+                            let icons = crate::ui::icons::Icons::load(context);
                             let (ids, widget) = widget_fixture();
                             rect = show(
                                 ui,
@@ -130,10 +130,10 @@ fn settings_close_button_returns_to_the_active_widget() {
     use eframe::egui::{Event, Modifiers, PointerButton};
 
     let context = egui::Context::default();
-    let mut tab = crate::extension::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::app::icons::Icons::load(&context);
+    let icons = crate::ui::icons::Icons::load(&context);
     let (widget_ids, widget_view) = widget_fixture();
     let point = Pos2::new(SettingsView::WIDTH - 19.0 + 8.0, 26.0);
     let mut close_requested = false;
@@ -212,21 +212,21 @@ fn expanded_drag_handle_excludes_settings_and_widget_contents() {
 }
 
 fn widget_fixture() -> (
-    Vec<crate::extension::ExtensionId>,
-    crate::extension::WidgetView,
+    Vec<crate::contracts::ExtensionId>,
+    crate::contracts::WidgetView,
 ) {
-    let widget_ids = crate::builtins::registry()
-        .by_kind(crate::extension::ContributionKind::Widget)
+    let widget_ids = crate::app::runtime::registry()
+        .by_kind(crate::contracts::ContributionKind::Widget)
         .into_iter()
         .map(|descriptor| descriptor.id.clone())
         .collect::<Vec<_>>();
-    let widget_ids = std::iter::once(crate::extension::ExtensionId::builtin(
-        crate::extension::NOTIFICATION_CENTER_ID,
+    let widget_ids = std::iter::once(crate::contracts::ExtensionId::builtin(
+        crate::contracts::NOTIFICATION_CENTER_ID,
     ))
     .chain(widget_ids)
     .collect();
-    let widget_view = crate::extension::WidgetView::new(
-        crate::extension::ViewNode::text("测试", Default::default()),
+    let widget_view = crate::contracts::WidgetView::new(
+        crate::contracts::ViewNode::text("测试", Default::default()),
         [300.0, 76.0],
     );
 
@@ -235,12 +235,12 @@ fn widget_fixture() -> (
 
 #[test]
 fn table_text_keeps_its_destination_wrap_width_during_expansion() {
-    use crate::ui::declarative::*;
+    use crate::contracts::view::*;
     let ctx = egui::Context::default();
-    let icons = crate::app::icons::Icons::load(&ctx);
+    let icons = crate::ui::icons::Icons::load(&ctx);
     let mut preferences = AppPreferences::default();
     let mut settings = SettingsView::default();
-    let mut active = crate::extension::ExtensionId::builtin("test/table");
+    let mut active = crate::contracts::ExtensionId::builtin("test/table");
     let ids = vec![active.clone()];
     let label =
         "A long parcel description that wraps across several lines at the destination width";

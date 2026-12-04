@@ -18,7 +18,7 @@ use super::{
     theme::{accent_color, accent_selected, BORDER, PANEL, ROW, SECONDARY_TEXT, TEXT},
     AppPreferences,
 };
-use crate::extension::{ContributionDescriptor, ContributionKind, ExtensionId};
+use crate::contracts::{ContributionDescriptor, ContributionKind, ExtensionId};
 use crate::sdk::secrets::SecretStore;
 use crate::ui::typography::Typography;
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke};

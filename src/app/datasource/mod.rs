@@ -8,6 +8,7 @@ mod components;
 mod diagnostics;
 mod dialogs;
 mod forms;
+pub(super) mod icons;
 mod presentation;
 mod support;
 mod view;

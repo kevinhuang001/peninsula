@@ -94,7 +94,7 @@ fn stopped_extension_forms_are_editable_and_switching_plugins_keeps_values() {
 
 #[test]
 fn market_notification_settings_show_one_shared_interval_and_asset_rules() {
-    use crate::extension::{ContributionDescriptor, SettingSchema};
+    use crate::contracts::{ContributionDescriptor, SettingSchema};
     let ctx = egui::Context::default();
     let mut prefs = AppPreferences::default();
     let id = ExtensionId::builtin("builtin.market/assets/stock/AAPL/price-alert");
@@ -223,7 +223,7 @@ fn market_notification_settings_show_one_shared_interval_and_asset_rules() {
 
 #[test]
 fn generic_number_text_accepts_decimals_and_rejects_invalid_values() {
-    use crate::extension::SettingSchema;
+    use crate::contracts::SettingSchema;
     let schema = SettingSchema::new("value", SettingValue::Float(0.0), "数值")
         .range(0.0, 1_000_000.0)
         .number_text("例如 150.50");
@@ -269,11 +269,11 @@ fn notification_price_edit_is_reported_as_dirty_to_the_app_save_pipeline() {
     };
     // AppPreferences::default() has only the static registry; at runtime the
     // Market owner registers AAPL through its dynamic contribution snapshot.
-    let dynamic = crate::builtins::runtimes()
+    let (_, dynamic) = crate::builtins::runtimes()
         .into_iter()
         .find(|runtime| runtime.descriptor().id.as_str() == "builtin.market")
         .expect("market runtime")
-        .dynamic_contributions()
+        .dynamic_contributions(None)
         .expect("market dynamic registrations");
     prefs
         .pages
@@ -286,7 +286,7 @@ fn notification_price_edit_is_reported_as_dirty_to_the_app_save_pipeline() {
     view.number_drafts
         .insert((alert.clone(), "threshold".into()), "120".into());
     let mut dirty = false;
-    ctx.run(
+    let _ = ctx.run(
         RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 1000.0))),
             ..Default::default()
@@ -312,7 +312,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
     let ctx = egui::Context::default();
     let owner = ExtensionId::builtin("builtin.market/assets/stock/AAPL/price-alert");
     let field =
-        crate::extension::SettingSchema::new("threshold", SettingValue::Float(0.0), "目标价格")
+        crate::contracts::SettingSchema::new("threshold", SettingValue::Float(0.0), "目标价格")
             .range(0.0, 1_000_000.0)
             .number_text("例如 150.50")
             .activation_positive();
@@ -320,7 +320,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
     let mut drafts = HashMap::new();
     drafts.insert((owner.clone(), field.key.clone()), "120".into());
     let mut changed = false;
-    ctx.run(RawInput::default(), |ctx| {
+    let _ = ctx.run(RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
             changed =
                 forms::setting_control_with_draft(ui, &field, &mut value, &owner, &mut drafts);
@@ -335,7 +335,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
 fn notification_page_has_a_bounded_content_width() {
     let ctx = egui::Context::default();
     let prefs = AppPreferences::default();
-    ctx.run(
+    let _ = ctx.run(
         RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(1400.0, 900.0))),
             ..Default::default()

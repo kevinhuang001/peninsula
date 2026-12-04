@@ -1,9 +1,9 @@
 use super::IslandApp;
 use crate::{
-    core::notifications::{self, NotificationCenterEntry},
-    extension::{
+    contracts::{
         Action, ActionInvocation, AlertInteraction, Notification, NotificationKey, WidgetView,
     },
+    core::notifications::{self, NotificationCenterEntry},
 };
 use eframe::egui;
 use std::{sync::Arc, time::Instant};
@@ -28,48 +28,55 @@ impl IslandApp {
         now: Instant,
         unlock_active: bool,
     ) -> NotificationFrame {
-        self.notifications.retain_alert_sources(|id| {
-            self.extensions.accepts_notification(id) || self.datasources.accepts_notification(id)
+        self.runtime.notifications.retain_alert_sources(|id| {
+            self.runtime.extensions.accepts_notification(id)
+                || self.runtime.datasources.accepts_notification(id)
         });
-        self.preferences.refresh_status(&self.extensions);
         let scheduled_quiet = self.preferences.quiet_hours.is_scheduled_now();
         if !scheduled_quiet {
-            self.quiet_bypassed = false;
+            self.surfaces.quiet_bypassed = false;
         }
         let do_not_disturb = self.preferences.quiet_hours.manual_enabled
-            || (scheduled_quiet && !self.quiet_bypassed);
+            || (scheduled_quiet && !self.surfaces.quiet_bypassed);
         if unlock_active {
-            self.notifications.suppress_alert();
+            self.runtime.notifications.suppress_alert();
         }
-        if self
-            .notifications
-            .update(now, !self.settings_open && !unlock_active, do_not_disturb)
-        {
-            self.state.show_notification();
+        if self.runtime.notifications.update(
+            now,
+            !self.surfaces.settings_open && !unlock_active,
+            do_not_disturb,
+        ) {
+            self.capsule_state.state.show_notification();
             context.request_repaint();
         }
-        let notice = self.notifications.current().cloned();
+        let notice = self.runtime.notifications.current().cloned();
         if notice.is_none() {
-            self.state.close_notification();
+            self.capsule_state.state.close_notification();
         }
         if let Some(notification) = &notice {
             let key = notification.key();
             if self
+                .surfaces
                 .alert_surface
                 .as_ref()
                 .is_none_or(|(previous, _)| *previous != key)
             {
                 let data = self
+                    .runtime
                     .extensions
                     .notification_presentation(notification)
                     .alert;
-                self.alert_surface = Some((
+                self.surfaces.alert_surface = Some((
                     key.clone(),
-                    AlertSurface::new(&key, data, self.notifications.policy().max_alert_actions),
+                    AlertSurface::new(
+                        &key,
+                        data,
+                        self.runtime.notifications.policy().max_alert_actions,
+                    ),
                 ));
             }
         } else {
-            self.alert_surface = None;
+            self.surfaces.alert_surface = None;
         }
         NotificationFrame {
             scheduled_quiet,
@@ -79,37 +86,45 @@ impl IslandApp {
     }
 
     pub(super) fn notification_center_view(&mut self) -> Arc<WidgetView> {
-        let key = (self.notifications.revision(), self.notification_center_page);
+        let key = (
+            self.runtime.notifications.revision(),
+            self.surfaces.notification_center_page,
+        );
         if self
+            .surfaces
             .center_view
             .as_ref()
             .is_none_or(|(previous, _)| *previous != key)
         {
             let entries: Vec<_> = self
+                .runtime
                 .notifications
                 .pending()
                 .map(|notification| NotificationCenterEntry {
                     key: notification.key(),
                     view: self
+                        .runtime
                         .extensions
                         .notification_presentation(notification)
                         .center_item,
                 })
                 .collect();
-            let view = notifications::widget_view(&entries, self.notification_center_page);
-            self.center_view = Some((key, Arc::new(view)));
+            let view = notifications::widget_view(&entries, self.surfaces.notification_center_page);
+            self.surfaces.center_view = Some((key, Arc::new(view)));
         }
-        self.center_view.as_ref().unwrap().1.clone()
+        self.surfaces.center_view.as_ref().unwrap().1.clone()
     }
 
     pub(super) fn clamp_notification_center_page(&mut self) {
         let page_size = notifications::CENTER_PAGE_SIZE;
         let page_count = self
+            .runtime
             .notifications
             .pending_count()
             .div_ceil(page_size)
             .max(1);
-        self.notification_center_page = self
+        self.surfaces.notification_center_page = self
+            .surfaces
             .notification_center_page
             .min(page_count.saturating_sub(1));
     }
@@ -121,14 +136,16 @@ impl IslandApp {
     ) {
         let key = notification.key();
         match interaction {
-            AlertInteraction::Close => self.notifications.dismiss_alert(),
+            AlertInteraction::Close => self.runtime.notifications.dismiss_alert(),
             AlertInteraction::Acknowledge => {
-                self.notifications.acknowledge(&key);
+                self.runtime.notifications.acknowledge(&key);
             }
             AlertInteraction::RunAction(action) => {
-                self.notifications
+                self.runtime
+                    .notifications
                     .record_action(key.clone(), action.clone());
                 if let Err(error) = self
+                    .runtime
                     .extensions
                     .on_notification_action(notification, &action)
                 {
@@ -136,7 +153,7 @@ impl IslandApp {
                 }
                 // Clicking any extension action acknowledges the notification,
                 // even when the extension reports an error.
-                self.notifications.acknowledge(&key);
+                self.runtime.notifications.acknowledge(&key);
             }
         }
     }
@@ -148,7 +165,10 @@ impl IslandApp {
         context: &egui::Context,
     ) {
         let mut opened = false;
-        let (dispatcher, notifications) = (&mut self.action_dispatcher, &mut self.notifications);
+        let (dispatcher, notifications) = (
+            &mut self.runtime.action_dispatcher,
+            &mut self.runtime.notifications,
+        );
         let result = dispatcher.dispatch(invocation, |action| {
             match &action.action {
                 Action::Custom(id) if id == CLEAR_ALL_ACTION => {
@@ -156,7 +176,7 @@ impl IslandApp {
                 }
                 Action::Custom(id) if id.starts_with(CENTER_PAGE_ACTION_PREFIX) => {
                     if let Ok(page) = id[CENTER_PAGE_ACTION_PREFIX.len()..].parse::<usize>() {
-                        self.notification_center_page = page;
+                        self.surfaces.notification_center_page = page;
                     }
                 }
                 Action::Custom(id) if id.starts_with(ACKNOWLEDGE_ACTION_PREFIX) => {
@@ -179,8 +199,11 @@ impl IslandApp {
             eprintln!("Notification center action failed: {error}");
         }
         if opened {
-            self.state.show_notification();
+            self.capsule_state.state.show_notification();
         }
         context.request_repaint();
     }
 }
+
+#[cfg(test)]
+mod rendering_tests;

@@ -4,8 +4,8 @@ use super::{
 };
 use crate::{
     app::settings::{core_toggle, AppPreferences},
+    contracts::{ExtensionId, SettingValue, Settings},
     core::datasource::{self, SourceSnapshot},
-    extension::{ExtensionId, SettingValue, Settings},
 };
 use eframe::egui;
 

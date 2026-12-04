@@ -4,12 +4,11 @@ use super::{
 };
 use crate::{
     app::settings::AppPreferences,
-    builtins,
-    extension::{CapsuleView, ContributionKind, ExtensionId, ViewNode},
+    contracts::{CapsuleView, ContributionKind, ExtensionId, ViewNode},
 };
 
 fn available_views() -> Vec<CapsuleView> {
-    builtins::registry()
+    crate::app::runtime::registry()
         .by_kind(ContributionKind::Capsule)
         .into_iter()
         .map(|descriptor| CapsuleView {
@@ -62,7 +61,7 @@ fn prompt_owns_the_whole_capsule_width_without_capsule_chip_padding() {
     let mut item = CapsuleItem::from(&view);
     item.exclusive = true;
     item.prompt = Some(
-        crate::extension::Prompt::new(
+        crate::contracts::Prompt::new(
             view.source_extension_id.clone(),
             view.id.clone(),
             view.content.clone(),

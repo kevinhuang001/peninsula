@@ -169,7 +169,7 @@ pub(super) fn switch_row(ui: &mut egui::Ui, value: &mut bool, label: &str) -> bo
 /// Controls stay compact and aligned on the right, even when the data
 /// source detail pane itself is extremely wide.
 pub(super) fn form_width(ui: &egui::Ui) -> f32 {
-    ui.available_width().max(1.0).min(470.0)
+    ui.available_width().clamp(1.0, 470.0)
 }
 
 /// egui centers text in a fixed-width Label by default. All data source

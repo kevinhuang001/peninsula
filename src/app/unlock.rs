@@ -1,6 +1,7 @@
 use super::{capsule, capsule_layout, IslandApp, WINDOW_TOP_PADDING};
 use crate::{
-    core::mascot::{MascotMotion, MotionPolicy, UnlockMascotState},
+    contracts::mascot::{MascotMotion, MotionPolicy},
+    core::mascot::UnlockMascotState,
     sdk::secrets::{SecretStore, SecretsError},
 };
 use eframe::egui;
@@ -233,7 +234,7 @@ impl IslandApp {
                         && context.input(|input| input.key_pressed(egui::Key::Enter));
                     if editable && (button.clicked() || enter) {
                         state.task = Some(submit(
-                            self.secret_store.clone(),
+                            self.runtime.secret_store.clone(),
                             state.password.clone(),
                             context.clone(),
                         ));
@@ -246,7 +247,9 @@ impl IslandApp {
                         && !context.input(|input| input.viewport().minimized.unwrap_or(false))
                     {
                         let mascot_state = state.mascot_state(response.has_focus(), now);
-                        if let Some(delay) = self.mascot.update_unlock(mascot_state, now, policy) {
+                        if let Some(delay) =
+                            self.runtime.mascot.update_unlock(mascot_state, now, policy)
+                        {
                             context.request_repaint_after(delay);
                         }
                         if let Some(edit) = state
@@ -260,10 +263,10 @@ impl IslandApp {
                         let _ = crate::ui::renderer::show_capsule(
                             ui,
                             mascot_rect(rect),
-                            &crate::extension::ExtensionId::builtin(
+                            &crate::contracts::ExtensionId::builtin(
                                 crate::core::mascot::MASCOT_SLOT_ID,
                             ),
-                            &self.mascot.node(),
+                            &self.runtime.mascot.node(),
                             &self.icons,
                             1.0,
                         );

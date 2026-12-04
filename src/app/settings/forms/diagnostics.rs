@@ -2,7 +2,7 @@ use super::*;
 
 pub(in crate::app::settings) fn doctor(
     ui: &mut egui::Ui,
-    checks: &[crate::extension::DiagnosticCheck],
+    checks: &[crate::contracts::DiagnosticCheck],
 ) {
     if checks.is_empty() {
         egui::Frame::new()
@@ -26,16 +26,16 @@ pub(in crate::app::settings) fn doctor(
     }
     for check in checks {
         let (symbol, status, color) = match check.status {
-            crate::extension::DiagnosticStatus::Passed => {
+            crate::contracts::DiagnosticStatus::Passed => {
                 ("✓", "正常", Color32::from_rgb(105, 207, 161))
             }
-            crate::extension::DiagnosticStatus::Warning => {
+            crate::contracts::DiagnosticStatus::Warning => {
                 ("!", "注意", Color32::from_rgb(245, 188, 95))
             }
-            crate::extension::DiagnosticStatus::Failed => {
+            crate::contracts::DiagnosticStatus::Failed => {
                 ("×", "异常", Color32::from_rgb(245, 130, 132))
             }
-            crate::extension::DiagnosticStatus::Unknown => ("·", "待检查", SECONDARY_TEXT),
+            crate::contracts::DiagnosticStatus::Unknown => ("·", "待检查", SECONDARY_TEXT),
         };
         egui::Frame::new()
             .fill(ROW.lerp_to_gamma(color, 0.035))

@@ -1,5 +1,5 @@
 use super::{AppPreferences, SettingsView, BORDER, ROW, SECONDARY_TEXT, TEXT};
-use crate::extension::{ExtensionId, SearchOption, SettingSchema, SettingValue};
+use crate::contracts::{ExtensionId, SearchOption, SettingSchema, SettingValue};
 use eframe::egui::{self, Color32, Stroke};
 use std::time::{Duration, Instant};
 
@@ -102,23 +102,11 @@ impl SettingsView {
         }
     }
 
-    pub(in crate::app) fn has_searches_in_flight(&self) -> bool {
-        self.searches.values().any(|state| state.searching)
-    }
-
     pub(in crate::app) fn next_search_wake(&self) -> Option<Instant> {
         self.searches
             .values()
-            .filter_map(|state| {
-                state
-                    .pending_since
-                    .map(|started| started + SEARCH_DEBOUNCE)
-                    .or_else(|| {
-                        state
-                            .searching
-                            .then(|| Instant::now() + Duration::from_millis(100))
-                    })
-            })
+            .filter_map(|state| state.pending_since)
+            .map(|started| started + SEARCH_DEBOUNCE)
             .min()
     }
 }

@@ -87,7 +87,7 @@ impl DataSourceView {
                             .entry(draft_id.clone())
                             .or_insert_with(|| initial.clone());
                         let response = ui.add_sized(
-                            [ui.available_width().min(212.0).max(20.0), 28.0],
+                            [ui.available_width().clamp(20.0, 212.0), 28.0],
                             egui::TextEdit::singleline(draft)
                                 .frame(false)
                                 .horizontal_align(Align::RIGHT),

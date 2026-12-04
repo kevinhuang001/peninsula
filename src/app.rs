@@ -1,9 +1,9 @@
 use crate::{
+    contracts::{ExtensionId, NotificationKey, WidgetView},
     core::{
         actions::ActionDispatcher, datasource::DataSourceManager,
         extension_manager::ExtensionManager, notifications::NotificationManager, Scheduler,
     },
-    extension::{ExtensionId, NotificationKey, WidgetView},
 };
 use eframe::egui::{self, Vec2};
 use std::{sync::Arc, time::Instant};
@@ -16,10 +16,16 @@ mod datasource;
 mod fonts;
 mod frame;
 mod host;
-pub(crate) mod icons;
+use crate::ui::icons;
+#[cfg(test)]
+mod mascot_rendering_tests;
 mod notification;
 mod platform;
 mod preference_sync;
+#[cfg(test)]
+mod reader_rendering_tests;
+mod runtime;
+use runtime::ApplicationRuntime;
 mod settings;
 mod state;
 mod trackpad;
@@ -36,49 +42,61 @@ use window::widget_limit;
 
 const INITIAL_WINDOW_SIZE: [f32; 2] = [720.0, 372.0];
 const WINDOW_TOP_PADDING: f32 = 4.0;
-struct IslandApp {
-    notifications: NotificationManager,
-    datasources: DataSourceManager,
+struct CapsuleState {
+    state: IslandState,
+    fitted_measure: Option<FittedMeasure>,
+    last_expanded_width: Option<f32>,
+    page_switch_from: Option<egui::Rect>,
+    active_widget: ExtensionId,
+    widget_height: animation::Spring,
+    page_edge_grace: Option<(egui::Rect, Instant)>,
+}
+
+struct WindowState {
+    window_drag: platform::WindowDrag,
+    hover_focus: platform::HoverFocus,
+    trackpad_swipe: trackpad::TrackpadSwipe,
+    #[cfg(target_os = "macos")]
+    scroll_monitor: Option<platform::ScrollMonitor>,
+    last_platform_check: Option<Instant>,
+    window_size: Vec2,
+    monitor_size: Option<Vec2>,
+}
+
+struct Surfaces {
     datasource_view: datasource::DataSourceView,
     datasource_open: bool,
-    secret_store: crate::sdk::secrets::SecretStore,
-    unlock: unlock::UnlockView,
-    scheduler: Scheduler,
-    action_dispatcher: ActionDispatcher,
-    extensions: ExtensionManager,
-    mascot: crate::core::mascot::MascotHost,
-    state: IslandState,
-    icons: Icons,
-    preferences: AppPreferences,
     settings_view: SettingsView,
     settings_open: bool,
     dashboard_open: bool,
     notification_center_page: usize,
     center_view: Option<((u64, usize), Arc<WidgetView>)>,
-    fitted_measure: Option<FittedMeasure>,
     alert_surface: Option<(NotificationKey, notification::AlertSurface)>,
-    last_expanded_width: Option<f32>,
-    page_switch_from: Option<egui::Rect>,
-    window_drag: platform::WindowDrag,
-    hover_focus: platform::HoverFocus,
-    active_widget: ExtensionId,
-    widget_height: animation::Spring,
-    trackpad_swipe: trackpad::TrackpadSwipe,
-    #[cfg(target_os = "macos")]
-    scroll_monitor: Option<platform::ScrollMonitor>,
-    page_edge_grace: Option<(egui::Rect, Instant)>,
     quiet_bypassed: bool,
-    last_platform_check: Option<Instant>,
-    window_size: Vec2,
-    monitor_size: Option<Vec2>,
+}
+
+struct IslandApp {
+    datasource_icons: datasource::icons::DataSourceIcons,
+    unlock: unlock::UnlockView,
+    icons: Icons,
+    preferences: AppPreferences,
+    settings_revision: (u64, u64),
+    runtime: ApplicationRuntime,
+    capsule_state: CapsuleState,
+    window_state: WindowState,
+    surfaces: Surfaces,
 }
 
 impl IslandApp {
     fn new(context: &egui::Context) -> Self {
         let mut preferences = AppPreferences::load();
         settings::theme::install(context, preferences.accent_color, preferences.text_scale);
-        let mut extensions = ExtensionManager::new(
-            crate::builtins::runtimes(),
+        let context_paths = runtime::host_context();
+        let lifecycle_path = context_paths.data_dir().join("extension-lifecycle.tsv");
+        let mut extensions = ExtensionManager::open(
+            runtime::runtimes(),
+            context_paths,
+            Some(lifecycle_path),
             preferences.contribution_preferences(),
         );
         preferences.read_extension_settings(&extensions);
@@ -94,9 +112,8 @@ impl IslandApp {
         {
             eprintln!("Unable to reconcile data-source alert history: {error}");
         }
-        let source_owner = ExtensionId::builtin(crate::core::datasource::CATALOG_OWNER);
-        extensions.sync_external_contributions(&source_owner, datasources.contributions());
-        datasources.apply_contributions(&extensions);
+        let mut sources = runtime::SourceSynchronization::default();
+        sources.sync(&mut datasources, &mut extensions, Instant::now());
         if preferences.sync_contributions(extensions.registry()) {
             let _ = preferences.save();
         }
@@ -115,41 +132,56 @@ impl IslandApp {
             secret_index_path,
             &secret_keys,
         );
+        let settings_revision = (
+            extensions.registry_revision(),
+            extensions.contribution_revision(),
+        );
         Self {
-            notifications,
-            datasources,
-            datasource_view: datasource::DataSourceView::default(),
-            datasource_open: false,
-            secret_store,
+            settings_revision,
+            datasource_icons: Default::default(),
             unlock: Default::default(),
-            scheduler: Scheduler::default(),
-            action_dispatcher: ActionDispatcher::default(),
-            extensions,
-            mascot: Default::default(),
-            state: IslandState::default(),
             icons: Icons::load(context),
             preferences,
-            settings_view,
-            settings_open: false,
-            dashboard_open: false,
-            notification_center_page: 0,
-            center_view: None,
-            fitted_measure: None,
-            alert_surface: None,
-            last_expanded_width: None,
-            page_switch_from: None,
-            window_drag: platform::WindowDrag::default(),
-            hover_focus: platform::HoverFocus::default(),
-            active_widget: active_widget.clone(),
-            widget_height: animation::Spring::new(initial_widget_height),
-            trackpad_swipe: trackpad::TrackpadSwipe::default(),
-            #[cfg(target_os = "macos")]
-            scroll_monitor: None,
-            page_edge_grace: None,
-            quiet_bypassed: false,
-            last_platform_check: None,
-            window_size,
-            monitor_size: None,
+            runtime: ApplicationRuntime {
+                notifications,
+                datasources,
+                secret_store,
+                scheduler: Scheduler::default(),
+                action_dispatcher: ActionDispatcher::default(),
+                extensions,
+                mascot: Default::default(),
+                sources,
+            },
+            capsule_state: CapsuleState {
+                state: IslandState::default(),
+                fitted_measure: None,
+                last_expanded_width: None,
+                page_switch_from: None,
+                active_widget: active_widget.clone(),
+                widget_height: animation::Spring::new(initial_widget_height),
+                page_edge_grace: None,
+            },
+            window_state: WindowState {
+                window_drag: platform::WindowDrag::default(),
+                hover_focus: platform::HoverFocus::default(),
+                trackpad_swipe: trackpad::TrackpadSwipe::default(),
+                #[cfg(target_os = "macos")]
+                scroll_monitor: None,
+                last_platform_check: None,
+                window_size,
+                monitor_size: None,
+            },
+            surfaces: Surfaces {
+                datasource_view: datasource::DataSourceView::default(),
+                datasource_open: false,
+                settings_view,
+                settings_open: false,
+                dashboard_open: false,
+                notification_center_page: 0,
+                center_view: None,
+                alert_surface: None,
+                quiet_bypassed: false,
+            },
         }
     }
 }

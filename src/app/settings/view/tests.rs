@@ -3,7 +3,7 @@ mod geometry;
 mod navigation;
 
 use super::*;
-use crate::extension::SettingValue;
+use crate::contracts::SettingValue;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
 
 fn frame(

@@ -68,11 +68,13 @@ fn capsule_sorting_skips_disabled_items() {
 
 #[test]
 fn dark_only_preferences_round_trip_without_theme_field() {
-    let mut prefs = AppPreferences::default();
-    prefs.capsule_text_size = 16.0;
-    prefs.capsule_text_color = Some([255, 255, 255]);
-    prefs.accent_color = [109, 69, 160];
-    prefs.text_scale = crate::ui::typography::TextScale::ExtraLarge;
+    let mut prefs = AppPreferences {
+        capsule_text_size: 16.0,
+        capsule_text_color: Some([255, 255, 255]),
+        accent_color: [109, 69, 160],
+        text_scale: crate::ui::typography::TextScale::ExtraLarge,
+        ..Default::default()
+    };
     // Persisted order is canonical after a normalizing parse.
     prefs.normalize_order();
     let encoded = prefs.encode();
@@ -87,8 +89,10 @@ fn dark_only_preferences_round_trip_without_theme_field() {
 #[test]
 fn capsule_text_color_presets_round_trip_through_preferences() {
     for (_, color) in crate::ui::palette::CAPSULE_TEXT_PRESETS {
-        let mut prefs = AppPreferences::default();
-        prefs.capsule_text_color = color;
+        let prefs = AppPreferences {
+            capsule_text_color: color,
+            ..Default::default()
+        };
         let loaded = AppPreferences::parse(&prefs.encode());
         assert_eq!(loaded.capsule_text_color, color);
     }
