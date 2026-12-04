@@ -3,7 +3,10 @@ name = "peninsula-platform"
 version.workspace = true
 edition.workspace = true
 
-[dependencies]
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
 tempfile = "3"
 url = "2"
 webbrowser = "1"
