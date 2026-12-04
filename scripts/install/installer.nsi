@@ -25,7 +25,7 @@ SetCompressor /SOLID lzma
   !define ICON_PATH "..\..\assets\branding\app.ico"
 !endif
 !ifndef OUT_DIR
-  !define OUT_DIR "..\dist"
+  !define OUT_DIR "..\..\dist"
 !endif
 
 !define APP_EXE "island-lab.exe"

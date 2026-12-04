@@ -79,13 +79,14 @@ cargo run
 在 Windows 上构建安装包（需要 NSIS，`choco install nsis`）：
 
 ```powershell
-cargo build --locked --release
+cargo build --locked --release -p peninsula
+New-Item -ItemType Directory -Force dist
 makensis /DAPP_VERSION=0.1.4 scripts/install/installer.nsi
 ```
 
-`Windows installer` workflow 会在推送到 `main` / `codex/weather-integration` 或打 `v*` 标签时，用 sccache 和 Rust 缓存构建 release，上传 `Peninsula-<版本>-windows-x64-setup.exe` 与便携版 zip。安装包按用户安装到 `%LOCALAPPDATA%\Programs\Peninsula`，不需要管理员权限。
+`Release` workflow 在推送 `v*` 标签或手动触发时构建三平台发布包。Windows 产物包括 `Peninsula-<版本>-windows-x64-setup.exe` 与便携版 zip。安装包按用户安装到 `%LOCALAPPDATA%\Programs\Peninsula`，不需要管理员权限。
 
-CI 会在 macOS、Windows 和 Linux 上运行测试并构建 release。
+CI 会在 macOS、Windows 和 Linux 上运行工作区测试。
 
 在 **设置 → 通用 → 开机自启** 可以控制灵动岛是否在当前用户登录桌面后启动。macOS 需要 13 或更新版本，并从安装后的 `.app` 打开。Windows 支持当前用户自启，Linux 需要桌面环境支持 XDG Autostart。
 
