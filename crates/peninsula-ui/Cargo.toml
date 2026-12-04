@@ -1,0 +1,16 @@
+[package]
+name = "peninsula-ui"
+version.workspace = true
+edition.workspace = true
+
+[features]
+test-support = []
+
+[dependencies]
+peninsula-contracts = { path = "../peninsula-contracts" }
+egui = "0.31"
+egui_extras = { version = "0.31", features = ["svg"] }
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+
+[dev-dependencies]
+serde_json.workspace = true

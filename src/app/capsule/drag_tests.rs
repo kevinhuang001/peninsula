@@ -8,7 +8,7 @@ fn dragging_the_page_right_reveals_the_previous_widget_on_release() {
     let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::app::icons::Icons::load(&ctx);
+    let icons = crate::ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
     let mut frame = |events: Vec<Event>| {
         let input = RawInput {
@@ -70,7 +70,7 @@ fn clicking_widget_body_does_not_change_the_page() {
     let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::app::icons::Icons::load(&ctx);
+    let icons = crate::ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
     let mut frame = |events: Vec<Event>| {
         let input = RawInput {
@@ -134,7 +134,7 @@ fn dashboard_button_to_the_left_of_pin_acts_independently() {
     let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::app::icons::Icons::load(&ctx);
+    let icons = crate::ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
 
     let mut frame = |events: Vec<Event>| {
@@ -209,7 +209,7 @@ fn moon_button_emits_quiet_mode_toggle_without_changing_the_widget() {
     let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::app::icons::Icons::load(&ctx);
+    let icons = crate::ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
     let point = pos2(301.0, 30.0);
     let mut toggled = false;

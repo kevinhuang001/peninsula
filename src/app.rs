@@ -16,12 +16,14 @@ mod datasource;
 mod fonts;
 mod frame;
 mod host;
-pub(crate) mod icons;
+use crate::ui::icons;
 #[cfg(test)]
 mod mascot_rendering_tests;
 mod notification;
 mod platform;
 mod preference_sync;
+#[cfg(test)]
+mod reader_rendering_tests;
 mod runtime;
 use runtime::ApplicationRuntime;
 mod settings;

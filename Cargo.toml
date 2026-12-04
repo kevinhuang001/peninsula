@@ -5,12 +5,14 @@ edition.workspace = true
 
 [features]
 # Explicit recording fixture; never enabled in normal builds.
-demo-power = []
+demo-power = ["peninsula-builtins/demo-power"]
 
 [build-dependencies]
 embed-resource = "3"
 
 [dependencies]
+peninsula-builtins = { path = "crates/peninsula-builtins" }
+peninsula-ui = { path = "crates/peninsula-ui" }
 peninsula-core = { path = "crates/peninsula-core" }
 peninsula-extension = { path = "crates/peninsula-extension" }
 peninsula-contracts = { path = "crates/peninsula-contracts" }
@@ -85,7 +87,7 @@ plist = "1"
 objc2-web-kit = { version = "0.2.2", default-features = false, features = ["objc2-app-kit", "WKWebView", "WKWebViewConfiguration", "WKNavigation", "WKPreferences", "WKWebpagePreferences"] }
 
 [dev-dependencies]
-peninsula-sdk = { path = "crates/peninsula-sdk", features = ["test-support"] }
+peninsula-ui = { path = "crates/peninsula-ui", features = ["test-support"] }
 
 [profile.release]
 opt-level = 3
@@ -95,7 +97,7 @@ strip = true
 
 
 [workspace]
-members = ["crates/peninsula-core", "crates/peninsula-extension", "crates/peninsula-contracts", "crates/peninsula-platform", "crates/peninsula-sdk"]
+members = ["crates/peninsula-builtins", "crates/peninsula-ui", "crates/peninsula-core", "crates/peninsula-extension", "crates/peninsula-contracts", "crates/peninsula-platform", "crates/peninsula-sdk"]
 resolver = "2"
 
 [workspace.package]

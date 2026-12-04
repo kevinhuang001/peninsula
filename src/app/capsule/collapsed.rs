@@ -1,11 +1,11 @@
 use crate::{
     app::{
         capsule_layout::{fitted_widths, CapsuleItem, CHIP_HEIGHT, ITEM_GAP},
-        icons::Icons,
         settings::AppPreferences,
         unlock::{self, UnlockHandoff},
     },
     contracts::{ActionInvocation, Prompt},
+    ui::icons::Icons,
     ui::renderer,
 };
 use eframe::egui::{self, Pos2, Rect, Sense, Vec2};

@@ -2106,11 +2106,13 @@ dependencies = [
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "objc2-web-kit",
+ "peninsula-builtins",
  "peninsula-contracts",
  "peninsula-core",
  "peninsula-extension",
  "peninsula-platform",
  "peninsula-sdk",
+ "peninsula-ui",
  "plist",
  "rand 0.9.5",
  "raw-window-handle",
@@ -3130,6 +3132,53 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
 
 [[package]]
+name = "peninsula-builtins"
+version = "0.1.4"
+dependencies = [
+ "ammonia",
+ "arboard",
+ "battery",
+ "block2 0.5.1",
+ "chrono",
+ "chrono-tz",
+ "egui",
+ "egui_extras",
+ "feed-rs",
+ "futures-util",
+ "holidays-rs",
+ "image",
+ "imap",
+ "libc",
+ "lunar-lite",
+ "mailparse",
+ "native-tls",
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "objc2-web-kit",
+ "peninsula-contracts",
+ "peninsula-core",
+ "peninsula-extension",
+ "peninsula-platform",
+ "peninsula-sdk",
+ "peninsula-ui",
+ "plist",
+ "regex",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tempfile",
+ "time",
+ "tokio",
+ "url",
+ "webbrowser",
+ "windows 0.58.0",
+ "zbus",
+]
+
+[[package]]
 name = "peninsula-contracts"
 version = "0.1.4"
 dependencies = [
@@ -3197,6 +3246,17 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "peninsula-ui"
+version = "0.1.4"
+dependencies = [
+ "egui",
+ "egui_extras",
+ "image",
+ "peninsula-contracts",
+ "serde_json",
 ]
 
 [[package]]

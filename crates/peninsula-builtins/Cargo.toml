@@ -1,0 +1,77 @@
+[package]
+name = "peninsula-builtins"
+version.workspace = true
+edition.workspace = true
+
+[features]
+demo-power = []
+
+[dependencies]
+peninsula-contracts = { path = "../peninsula-contracts" }
+peninsula-extension = { path = "../peninsula-extension" }
+peninsula-sdk = { path = "../peninsula-sdk" }
+peninsula-platform = { path = "../peninsula-platform" }
+egui = "0.31"
+arboard = "3.7.0"
+battery = "0.7"
+chrono = "0.4"
+chrono-tz = "0.10"
+feed-rs = { version = "3", features = ["sanitize"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+holidays-rs = "0.8"
+lunar-lite = "0.3"
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+imap = "2.4.1"
+mailparse = "0.15"
+native-tls = "0.2"
+regex = "1"
+reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots", "socks", "system-proxy"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.154"
+sysinfo = "0.33"
+tempfile = "3"
+time = { version = "0.3", features = ["local-offset"] }
+tokio = { version = "1", features = ["net", "rt", "time"] }
+url = "2"
+webbrowser = "1"
+ammonia = "4.2.5"
+egui_extras = { version = "0.31", features = ["svg"] }
+
+[dev-dependencies]
+peninsula-core = { path = "../peninsula-core" }
+peninsula-ui = { path = "../peninsula-ui" }
+peninsula-sdk = { path = "../peninsula-sdk", features = ["test-support"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = true }
+libc = "0.2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.58", features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Media_Control",
+    "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_WinRT",
+    "Win32_System_Com",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Storage_FileSystem",
+] }
+
+[target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.5"
+block2 = "0.5"
+objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSView", "NSWindow", "NSWorkspace", "block2"] }
+objc2-foundation = { version = "0.2.2", default-features = false, features = ["NSBundle", "NSError", "NSGeometry", "NSString", "std"] }
+plist = "1"
+objc2-web-kit = { version = "0.2.2", default-features = false, features = ["objc2-app-kit", "WKWebView", "WKWebViewConfiguration", "WKNavigation", "WKPreferences", "WKWebpagePreferences"] }
