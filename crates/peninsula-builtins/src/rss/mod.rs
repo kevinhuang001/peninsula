@@ -179,7 +179,7 @@ impl RssExtension {
         // Recreate it on the next open instead of reusing that drawing surface.
         if self.reader.as_ref().is_none_or(reader::Reader::is_closed) {
             self.reader = None;
-            self.reader = Some(reader::Reader::new(reader::ReaderFile::Article)?);
+            self.reader = Some(reader::Reader::new()?);
         }
         let current = self
             .target(&target.url, &target.article.id)

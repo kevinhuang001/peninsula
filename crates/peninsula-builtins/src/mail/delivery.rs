@@ -139,7 +139,7 @@ impl MailExtension {
     pub(super) fn show_message(&mut self, message: OpenedMessage) -> Result<(), String> {
         if self.reader.as_ref().is_none_or(reader::Reader::is_closed) {
             self.reader = None;
-            self.reader = Some(reader::Reader::new(reader::ReaderFile::Email)?);
+            self.reader = Some(reader::Reader::new()?);
         }
         let body = ammonia::Builder::default()
             .rm_tags(&["img", "iframe", "video", "audio", "form", "input", "style"])

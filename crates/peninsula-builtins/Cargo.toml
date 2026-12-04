@@ -74,4 +74,3 @@ block2 = "0.5"
 objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSView", "NSWindow", "NSWorkspace", "block2"] }
 objc2-foundation = { version = "0.2.2", default-features = false, features = ["NSBundle", "NSError", "NSGeometry", "NSString", "std"] }
 plist = "1"
-objc2-web-kit = { version = "0.2.2", default-features = false, features = ["objc2-app-kit", "WKWebView", "WKWebViewConfiguration", "WKNavigation", "WKPreferences", "WKWebpagePreferences"] }
