@@ -16,6 +16,8 @@ The `peninsula` package under `apps/peninsula` builds the `island-lab` desktop b
 - [Runtime ownership and wakeups](runtime.md)
 - [Settings and persistence](settings.md)
 - [Extension and native services](extension-platform.md)
-- [Phase II audit and verification](../adr/phase-2-refactoring.md)
+- [Data-source format](datasource.md)
+- [Phase III layout and cleanup audit](phase-3-refactoring.md)
+- [Historical Phase II audit](../adr/phase-2-refactoring.md)
 
 Run the application with `cargo run -p peninsula --locked` and test all packages with `cargo test --workspace --locked`.

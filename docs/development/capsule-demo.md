@@ -1,6 +1,6 @@
 # Capsule freshness recording
 
-[45-second native Linux recording](../docs/media/capsule-refresh-linux.mp4)
+[45-second native Linux recording](../media/compact-refresh-linux.mp4)
 
 The recording runs the actual app, the MPRIS backend and the local LRC lookup.
 It plays no audio. It covers pause/resume, forward/backward seek and 2× playback.
