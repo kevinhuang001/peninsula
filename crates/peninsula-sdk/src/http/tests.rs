@@ -57,7 +57,7 @@ fn client_honors_proxy_and_bypass_environment() {
     child
         .args([
             "--exact",
-            "sdk::http::tests::client_honors_proxy_and_bypass_environment",
+            "http::tests::client_honors_proxy_and_bypass_environment",
         ])
         .env_remove("http_proxy")
         .env_remove("no_proxy")

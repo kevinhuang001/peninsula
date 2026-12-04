@@ -1,20 +1,26 @@
 mod dispatch;
 
 mod configuration;
+use configuration::ExtensionConfiguration;
 mod contributions;
+use contributions::ContributionRuntime;
 mod instance;
 mod lifecycle;
 mod lifecycle_records;
 use instance::{ExtensionInstance, LifecycleState};
 use lifecycle_records::LifecycleManager;
 mod presentation;
+use presentation::PresentationCache;
 mod prompts;
+mod search;
 use prompts::PromptQueue;
+pub use search::SettingSearchResult;
+use search::SettingSearches;
 
 use crate::{
     contracts::{
         Action, ContributionKind, ExtensionId, ExtensionOutput, Notification, NotificationAction,
-        NotificationPresentation, Prompt, ReloadPolicy, SearchOption, Settings, WidgetView,
+        NotificationPresentation, Prompt, ReloadPolicy, Settings, WidgetView,
     },
     core::registry::ExtensionRegistry,
     core::{contribution_catalog::ContributionCatalog, settings::SettingsStore, views::ViewCache},
@@ -24,55 +30,25 @@ use crate::{
 use std::{
     collections::{BTreeMap, HashMap},
     path::PathBuf,
-    sync::{mpsc, Arc},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
-struct SettingSearchJob {
-    cancellation: crate::sdk::tasks::CancellationToken,
-    query: String,
-    receiver: mpsc::Receiver<Result<Vec<SearchOption>, String>>,
-}
-
-impl Drop for SettingSearchJob {
-    fn drop(&mut self) {
-        self.cancellation.cancel();
-    }
-}
-
-pub struct SettingSearchResult {
-    pub extension_id: ExtensionId,
-    pub setting_key: String,
-    pub query: String,
-    pub result: Result<Vec<SearchOption>, String>,
-}
-struct ContributionRun {
-    context: ExtensionContext,
-    last_update: Option<Instant>,
-}
-
 pub struct ExtensionManager {
     registry: ExtensionRegistry,
-    catalog: ContributionCatalog,
-    registration_errors: HashMap<ExtensionId, String>,
-    settings_errors: HashMap<ExtensionId, String>,
-    contribution_settings: SettingsStore,
-    contribution_preferences: BTreeMap<ExtensionId, bool>,
-    contribution_runs: HashMap<ExtensionId, ContributionRun>,
-    contribution_failures: HashMap<ExtensionId, String>,
-    contribution_generation: u64,
+    presentation: PresentationCache,
+    contributions: ContributionRuntime,
+    configuration: ExtensionConfiguration,
+    registry_revision: u64,
+    contribution_revision: u64,
     visible: bool,
     motion_policy: crate::contracts::mascot::MotionPolicy,
     instances: Vec<ExtensionInstance>,
     lifecycle: LifecycleManager,
     context: HostContext,
     owners: HashMap<ExtensionId, usize>,
-    settings: SettingsStore,
-    effective_settings: HashMap<ExtensionId, Settings>,
     startup_output: Vec<ExtensionOutput>,
-    widget_cache: ViewCache<ExtensionId, Option<Arc<WidgetView>>>,
-    capsule_cache: ViewCache<usize, Vec<Arc<crate::contracts::CapsuleView>>>,
-    setting_searches: HashMap<(ExtensionId, String), SettingSearchJob>,
+    setting_searches: SettingSearches,
     prompts: PromptQueue,
 }
 
@@ -109,29 +85,20 @@ impl ExtensionManager {
             .map(|_| context.config_dir().join("contribution-catalog.json"));
         let catalog = ContributionCatalog::load(catalog_path, &mut registry);
         let mut host = Self {
+            configuration: ExtensionConfiguration::open(context.config_dir()),
+            contributions: ContributionRuntime::new(catalog, contribution_preferences),
+            presentation: PresentationCache::default(),
             registry,
-            catalog,
-            registration_errors: HashMap::new(),
-            settings_errors: HashMap::new(),
-            contribution_settings: SettingsStore::open(
-                context.config_dir().join("contribution-settings.json"),
-            ),
-            contribution_preferences,
-            contribution_runs: HashMap::new(),
-            contribution_failures: HashMap::new(),
-            contribution_generation: 0,
+            registry_revision: 0,
+            contribution_revision: 0,
             visible: true,
             motion_policy: Default::default(),
             instances,
             lifecycle: LifecycleManager::load(lifecycle_path),
-            settings: SettingsStore::open(context.config_dir().join("extension-settings.json")),
             context,
             owners: HashMap::new(),
-            effective_settings: HashMap::new(),
             startup_output: vec![],
-            widget_cache: ViewCache::default(),
-            capsule_cache: ViewCache::default(),
-            setting_searches: HashMap::new(),
+            setting_searches: SettingSearches::default(),
             prompts: PromptQueue::default(),
         };
         for (index, descriptor) in host.registry.extensions().iter().enumerate() {
@@ -142,13 +109,16 @@ impl ExtensionManager {
             if descriptor.settings.is_empty() {
                 continue;
             }
-            match host.settings.load(descriptor) {
+            match host.configuration.extensions.load(descriptor) {
                 Ok(settings) => {
-                    host.effective_settings
+                    host.configuration
+                        .effective
                         .insert(descriptor.id.clone(), settings);
                 }
                 Err(error) => {
-                    host.settings_errors.insert(descriptor.id.clone(), error);
+                    host.configuration
+                        .errors
+                        .insert(descriptor.id.clone(), error);
                 }
             }
         }
@@ -157,6 +127,14 @@ impl ExtensionManager {
         }
         host.start_enabled_extensions();
         host
+    }
+
+    pub fn registry_revision(&self) -> u64 {
+        self.registry_revision
+    }
+
+    pub fn contribution_revision(&self) -> u64 {
+        self.contribution_revision
     }
 
     pub fn registry(&self) -> &ExtensionRegistry {
@@ -180,9 +158,9 @@ impl ExtensionManager {
     }
 
     pub fn invalidate_views(&mut self, id: &ExtensionId) {
-        self.widget_cache.invalidate(id);
+        self.presentation.widgets.invalidate(id);
         if let Some(owner) = self.owners.get(id) {
-            self.capsule_cache.invalidate(owner);
+            self.presentation.capsules.invalidate(owner);
         }
     }
 
@@ -259,9 +237,9 @@ impl ExtensionManager {
             .runtime
             .on_notification_action(notification, action);
         for contribution in &self.registry.extensions()[owner].contributions {
-            self.widget_cache.invalidate(&contribution.id);
+            self.presentation.widgets.invalidate(&contribution.id);
         }
-        self.capsule_cache.invalidate(&owner);
+        self.presentation.capsules.invalidate(&owner);
         result
     }
 }

@@ -80,6 +80,7 @@ struct IslandApp {
     unlock: unlock::UnlockView,
     icons: Icons,
     preferences: AppPreferences,
+    settings_revision: (u64, u64),
     runtime: ApplicationRuntime,
     capsule_state: CapsuleState,
     window_state: WindowState,
@@ -111,9 +112,8 @@ impl IslandApp {
         {
             eprintln!("Unable to reconcile data-source alert history: {error}");
         }
-        let source_owner = ExtensionId::builtin(crate::core::datasource::CATALOG_OWNER);
-        extensions.sync_external_contributions(&source_owner, datasources.contributions());
-        datasources.apply_contributions(&extensions);
+        let mut sources = runtime::SourceSynchronization::default();
+        sources.sync(&mut datasources, &mut extensions, Instant::now());
         if preferences.sync_contributions(extensions.registry()) {
             let _ = preferences.save();
         }
@@ -132,7 +132,12 @@ impl IslandApp {
             secret_index_path,
             &secret_keys,
         );
+        let settings_revision = (
+            extensions.registry_revision(),
+            extensions.contribution_revision(),
+        );
         Self {
+            settings_revision,
             datasource_icons: Default::default(),
             unlock: Default::default(),
             icons: Icons::load(context),
@@ -145,6 +150,7 @@ impl IslandApp {
                 action_dispatcher: ActionDispatcher::default(),
                 extensions,
                 mascot: Default::default(),
+                sources,
             },
             capsule_state: CapsuleState {
                 state: IslandState::default(),

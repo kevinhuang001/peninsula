@@ -26,7 +26,7 @@ fn holiday_only_widens_its_own_weekday_column() {
     assert!(columns[3] > columns[0], "Thursday must fit Thanksgiving");
     assert!(columns[2] > columns[0], "Wednesday must fit Veterans Day");
     assert!(columns[3] >= estimated_label_width("Thanksgiving") + LABEL_HORIZONTAL_PADDING);
-    assert!(columns.iter().any(|&column| column == MIN_DAY_COLUMN_WIDTH));
+    assert!(columns.contains(&MIN_DAY_COLUMN_WIDTH));
     let width = preferred_calendar_width(november, &locale);
     assert!(width > 420.0);
     assert!(
@@ -34,9 +34,11 @@ fn holiday_only_widens_its_own_weekday_column() {
         "only the columns that need space should grow"
     );
 
-    let mut ext = CalendarExtension::default();
-    ext.settings = locale;
-    ext.month = Some(november);
+    let ext = CalendarExtension {
+        settings: locale,
+        month: Some(november),
+        ..Default::default()
+    };
     let view = build(&ext);
     assert_eq!(view.preferred_size[0], width);
     let Node::Column(_, content) = &view.root.kind else {

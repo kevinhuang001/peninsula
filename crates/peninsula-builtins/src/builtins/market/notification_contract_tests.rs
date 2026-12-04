@@ -8,9 +8,10 @@ fn market_notifications_are_per_asset_with_a_single_extension_cooldown() {
         field.key == SETTINGS_ALERT_INTERVAL
             && matches!(field.default, Some(SettingValue::Integer(30)))
     }));
-    let entries = market
-        .dynamic_contributions()
+    let (revision, entries) = market
+        .dynamic_contributions(None)
         .expect("market asset contributions");
+    assert!(market.dynamic_contributions(Some(revision)).is_none());
     let notifications: Vec<_> = entries
         .iter()
         .filter(|entry| entry.kind == ContributionKind::Notification)

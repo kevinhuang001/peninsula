@@ -100,6 +100,40 @@ fn datasource_display_names_use_declared_template_and_input() {
 }
 
 #[test]
+fn a_title_edit_changes_catalog_revision_without_invalidating_icons() {
+    let root = tempfile::tempdir().unwrap();
+    let mut manager = DataSourceManager::open(root.path());
+    let definition = multi_definition();
+    let id = definition.id.clone();
+    let original_catalog = manager.catalog_revision();
+    let original_definition = manager.definition_revision();
+    manager.import(definition, false).unwrap();
+    let catalog = manager.catalog_revision();
+    let icons = manager.definition_revision();
+    assert_ne!(original_catalog, catalog);
+    assert_ne!(original_definition, icons);
+
+    manager
+        .set_input(&id, "repo", Value::String("fiex".into()))
+        .unwrap();
+    assert_ne!(manager.catalog_revision(), catalog);
+    assert_eq!(manager.definition_revision(), icons);
+    assert!(manager
+        .contributions()
+        .iter()
+        .all(|entry| entry.title.starts_with("fiex")));
+
+    let catalog = manager.catalog_revision();
+    manager
+        .set_input(&id, "repo", Value::String("fiex".into()))
+        .unwrap();
+    assert_eq!(manager.catalog_revision(), catalog);
+    manager.delete(&id).unwrap();
+    assert_ne!(manager.catalog_revision(), catalog);
+    assert_ne!(manager.definition_revision(), icons);
+}
+
+#[test]
 fn capsule_template_renders_formatted_value_for_each_metric() {
     assert_eq!(
         render_capsule_text(Some("Star: ${value}"), "1 个"),

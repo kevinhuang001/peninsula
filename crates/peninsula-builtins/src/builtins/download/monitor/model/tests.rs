@@ -23,7 +23,7 @@ fn capsule_download_uses_the_first_active_download() {
 
 #[test]
 fn capsule_download_returns_none_when_nothing_is_active() {
-    let snapshot = Snapshot {
+    let _snapshot = Snapshot {
         active: vec![active("partial")],
         completed: Vec::new(),
     };

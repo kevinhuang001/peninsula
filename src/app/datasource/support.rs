@@ -117,7 +117,7 @@ pub(super) fn current_timestamp_ms() -> u64 {
         .min(u128::from(u64::MAX)) as u64
 }
 
-pub(super) fn duration_parts(milliseconds: u64) -> (DurationUnit, u64) {
+fn duration_parts(milliseconds: u64) -> (DurationUnit, u64) {
     for unit in [
         DurationUnit::Days,
         DurationUnit::Hours,

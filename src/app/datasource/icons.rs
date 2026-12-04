@@ -27,7 +27,7 @@ impl DataSourceIcons {
         context: &egui::Context,
         manager: &mut DataSourceManager,
     ) {
-        let revision = manager.catalog_revision();
+        let revision = manager.definition_revision();
         if self.revision == Some(revision) {
             return;
         }

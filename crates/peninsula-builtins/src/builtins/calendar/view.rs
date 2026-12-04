@@ -99,6 +99,7 @@ fn calendar_content_width(columns: &[f32; 7]) -> f32 {
     columns.iter().sum::<f32>() + CALENDAR_GAP * 6.0 + CALENDAR_SIDE_PADDING + CAPSULE_SIDES
 }
 
+#[cfg(test)]
 fn preferred_calendar_width(month: NaiveDate, settings: &CalendarSettings) -> f32 {
     calendar_content_width(&calendar_column_widths(month, settings)).ceil()
 }

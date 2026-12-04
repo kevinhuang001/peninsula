@@ -2,9 +2,8 @@ use super::{source_display_name, DataSourceManager, MetricSwitch, DEFAULT_MIN_AL
 use crate::{
     contracts::{
         ContributionDescriptor, ContributionKind, ExecutionPolicy, ExtensionDescriptor,
-        ExtensionId, SettingSchema, SettingValue,
+        ExtensionId, SettingSchema, SettingValue, Settings,
     },
-    core::extension_manager::ExtensionManager,
     extension::{NotificationPresentationProvider, RuntimeExtension},
 };
 use std::{collections::BTreeMap, time::Instant};
@@ -59,6 +58,13 @@ pub fn metric_capsule_id(id: &str, metric: &str) -> Result<ExtensionId, String> 
 pub fn capsule_id(id: &str) -> Result<ExtensionId, String> {
     ExtensionId::new(format!("{DATA_SOURCE_CAPSULE_PREFIX}{id}/value"))
         .map_err(|_| "数据源 id 无效".to_owned())
+}
+
+#[derive(Default)]
+pub struct ContributionStateSnapshot {
+    pub owner_running: bool,
+    pub running: std::collections::BTreeSet<ExtensionId>,
+    pub settings: BTreeMap<ExtensionId, Settings>,
 }
 
 impl DataSourceManager {
@@ -147,8 +153,7 @@ impl DataSourceManager {
         entries
     }
 
-    pub fn apply_contributions(&mut self, host: &ExtensionManager) {
-        let owner_enabled = host.running(&ExtensionId::builtin(CATALOG_OWNER));
+    pub fn apply_contribution_state(&mut self, state: &ContributionStateSnapshot) {
         let mut enabled_changed = false;
         for (id, source) in &mut self.sources {
             let was_running = source.config.enabled;
@@ -157,17 +162,18 @@ impl DataSourceManager {
                 let mut switches = BTreeMap::new();
                 for (metric_id, metric) in &source.definition.values {
                     let capsule = metric_capsule_id(id, metric_id)
-                        .is_ok_and(|id| host.contribution_running(&id));
+                        .is_ok_and(|id| state.running.contains(&id));
                     let mut alert_interval_ms = DEFAULT_MIN_ALERT_INTERVAL_MS;
                     let alerts = metric.alert.is_some()
                         && metric_notification_id(id, metric_id).is_ok_and(|id| {
-                            if let Some(SettingValue::Duration(ms)) = host
-                                .configured_contribution_settings(&id)
+                            if let Some(SettingValue::Duration(ms)) = state
+                                .settings
+                                .get(&id)
                                 .and_then(|values| values.get(ALERT_COOLDOWN))
                             {
                                 alert_interval_ms = *ms;
                             }
-                            host.accepts_notification(&id)
+                            state.running.contains(&id)
                         });
                     switches.insert(
                         metric_id.clone(),
@@ -182,18 +188,19 @@ impl DataSourceManager {
                 source.active_alerts = switches.values().any(|metric| metric.alerts);
                 source.metric_switches = switches;
             } else {
-                source.capsule = capsule_id(id).is_ok_and(|id| host.contribution_running(&id));
+                source.capsule = capsule_id(id).is_ok_and(|id| state.running.contains(&id));
                 source.active_alerts = notification_id(id).is_ok_and(|id| {
-                    if let Some(SettingValue::Duration(ms)) = host
-                        .configured_contribution_settings(&id)
+                    if let Some(SettingValue::Duration(ms)) = state
+                        .settings
+                        .get(&id)
                         .and_then(|values| values.get(ALERT_COOLDOWN))
                     {
                         source.alert_interval_ms = *ms;
                     }
-                    host.accepts_notification(&id)
+                    state.running.contains(&id)
                 });
             }
-            let running = owner_enabled && (source.capsule || source.active_alerts);
+            let running = state.owner_running && (source.capsule || source.active_alerts);
             if source.metric_switches != previous_switches && was_running && running {
                 // Avoid completing requests that no longer have enabled consumers.
                 source.generation = source.generation.wrapping_add(1);

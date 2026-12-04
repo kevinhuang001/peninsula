@@ -78,7 +78,7 @@ fn pagination_keeps_actions_reachable_in_groups_of_eight() {
 #[test]
 fn notification_rows_are_compact_but_preserve_two_lines() {
     assert!((46.0..=50.0).contains(&ROW_HEIGHT));
-    assert!(ROW_GAP <= 4.0);
+    const { assert!(ROW_GAP <= 4.0) };
     let view = widget_view(&[entry(1), entry(2), entry(3)], 0);
     let expected = (ROW_HEIGHT * 3.0 + ROW_GAP * 2.0) + FOOTER_GAP + FOOTER_HEIGHT + CAPSULE_BOTTOM;
     assert_eq!(view.preferred_size[1], expected.max(MIN_HEIGHT));

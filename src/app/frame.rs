@@ -21,6 +21,7 @@ impl eframe::App for IslandApp {
 
     fn update(&mut self, context: &egui::Context, frame: &mut eframe::Frame) {
         // The alignment inspector is a developer overlay.
+        #[cfg(debug_assertions)]
         context.style_mut(|style| style.debug.show_unaligned = false);
         crate::ui::typography::Typography::install(context, self.preferences.text_scale);
         let now = Instant::now();
@@ -41,6 +42,9 @@ impl eframe::App for IslandApp {
         let surface_limit = self.surface_limit();
         self.configure_window(frame, now);
         self.update_extensions(context, now);
+        if self.surfaces.settings_open {
+            self.preferences.refresh_status(&self.runtime.extensions);
+        }
         let notifications = self.update_notifications(context, now, unlock_handoff.is_some());
         let alert_visible = notifications.alert.is_some();
 
@@ -113,16 +117,18 @@ impl eframe::App for IslandApp {
         let drag_started = response
             .as_ref()
             .is_some_and(|response| response.drag_started);
-        if let Some(response) = response {
+        if let Some(mut response) = response {
+            response.settings_changed |= datasource_changed;
             self.apply_capsule_response(
                 context,
                 response,
                 &notifications,
                 &widget,
                 surface_limit[0],
-                datasource_changed,
                 now,
             );
+        } else if datasource_changed {
+            self.apply_preferences(context);
         }
         self.finish_settings_frame(context, now);
         let dragging = self.finish_window_input(
@@ -363,7 +369,6 @@ impl IslandApp {
         notifications: &NotificationFrame,
         widget: &WidgetFrame,
         width_limit: f32,
-        datasource_changed: bool,
         now: Instant,
     ) {
         if let (Some(interaction), Some(notification)) =
@@ -417,7 +422,7 @@ impl IslandApp {
             context.send_viewport_cmd_to(datasource::viewport_id(), egui::ViewportCommand::Focus);
             context.request_repaint();
         }
-        if response.settings_changed || datasource_changed {
+        if response.settings_changed {
             self.apply_preferences(context);
         }
         if let Some(action) = response.widget_action {

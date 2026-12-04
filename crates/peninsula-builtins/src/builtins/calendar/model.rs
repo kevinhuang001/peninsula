@@ -109,6 +109,7 @@ pub(super) fn visible_grid_dates(date: NaiveDate) -> Vec<(NaiveDate, bool)> {
         .collect()
 }
 
+#[cfg(test)]
 pub(super) fn month_dates(date: NaiveDate) -> Vec<Option<NaiveDate>> {
     use chrono::{Duration, Weekday};
     let first = start_month(date);

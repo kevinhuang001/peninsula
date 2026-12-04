@@ -269,11 +269,11 @@ fn notification_price_edit_is_reported_as_dirty_to_the_app_save_pipeline() {
     };
     // AppPreferences::default() has only the static registry; at runtime the
     // Market owner registers AAPL through its dynamic contribution snapshot.
-    let dynamic = crate::builtins::runtimes()
+    let (_, dynamic) = crate::builtins::runtimes()
         .into_iter()
         .find(|runtime| runtime.descriptor().id.as_str() == "builtin.market")
         .expect("market runtime")
-        .dynamic_contributions()
+        .dynamic_contributions(None)
         .expect("market dynamic registrations");
     prefs
         .pages
@@ -286,7 +286,7 @@ fn notification_price_edit_is_reported_as_dirty_to_the_app_save_pipeline() {
     view.number_drafts
         .insert((alert.clone(), "threshold".into()), "120".into());
     let mut dirty = false;
-    ctx.run(
+    let _ = ctx.run(
         RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 1000.0))),
             ..Default::default()
@@ -320,7 +320,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
     let mut drafts = HashMap::new();
     drafts.insert((owner.clone(), field.key.clone()), "120".into());
     let mut changed = false;
-    ctx.run(RawInput::default(), |ctx| {
+    let _ = ctx.run(RawInput::default(), |ctx| {
         egui::CentralPanel::default().show(ctx, |ui| {
             changed =
                 forms::setting_control_with_draft(ui, &field, &mut value, &owner, &mut drafts);
@@ -335,7 +335,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
 fn notification_page_has_a_bounded_content_width() {
     let ctx = egui::Context::default();
     let prefs = AppPreferences::default();
-    ctx.run(
+    let _ = ctx.run(
         RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(1400.0, 900.0))),
             ..Default::default()

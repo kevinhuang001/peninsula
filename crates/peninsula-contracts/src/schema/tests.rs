@@ -37,7 +37,7 @@ fn presentation_is_declarative_and_activation_is_independent_of_storage_validati
         .range(0.0, 1_000_000.0)
         .number_text("例如 150.50")
         .activation_positive();
-    assert!(validate_schema(&[price.clone()]).is_ok());
+    assert!(validate_schema(std::slice::from_ref(&price)).is_ok());
     assert!(price.validate(&SettingValue::Float(0.0)).is_ok());
     assert!(!price.activation_ready(&SettingValue::Float(0.0)));
     assert!(price.activation_ready(&SettingValue::Float(150.5)));

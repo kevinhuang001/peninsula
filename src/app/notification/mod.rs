@@ -32,7 +32,6 @@ impl IslandApp {
             self.runtime.extensions.accepts_notification(id)
                 || self.runtime.datasources.accepts_notification(id)
         });
-        self.preferences.refresh_status(&self.runtime.extensions);
         let scheduled_quiet = self.preferences.quiet_hours.is_scheduled_now();
         if !scheduled_quiet {
             self.surfaces.quiet_bypassed = false;

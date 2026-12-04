@@ -1,8 +1,7 @@
 use super::IslandApp;
 use crate::{
     contracts::NOTIFICATION_CENTER_ID,
-    contracts::{ActionInvocation, Event, ExtensionId, ExtensionOutput, HostScheduler},
-    core::datasource::CATALOG_OWNER,
+    contracts::{ActionInvocation, Event, ExtensionOutput, HostScheduler},
 };
 use eframe::egui;
 use std::time::{Duration, Instant};
@@ -11,13 +10,7 @@ impl IslandApp {
     pub(super) fn update_datasources(&mut self, context: &egui::Context, now: Instant) {
         self.datasource_icons
             .sync(context, &mut self.runtime.datasources);
-        let source_owner = ExtensionId::builtin(CATALOG_OWNER);
-        self.runtime
-            .extensions
-            .sync_external_contributions(&source_owner, self.runtime.datasources.contributions());
-        self.runtime
-            .datasources
-            .apply_contributions(&self.runtime.extensions);
+        self.runtime.sync_sources(now);
         let repaint = context.clone();
         for pending_alert in
             self.runtime
@@ -102,18 +95,25 @@ impl IslandApp {
             }
         }
 
-        if self
-            .preferences
-            .sync_contributions(self.runtime.extensions.registry())
+        self.refresh_settings_snapshot(context);
+    }
+
+    fn refresh_settings_snapshot(&mut self, context: &egui::Context) {
+        let host = &self.runtime.extensions;
+        let revision = (host.registry_revision(), host.contribution_revision());
+        if self.settings_revision == revision {
+            return;
+        }
+        if revision.0 != self.settings_revision.0
+            && self.preferences.sync_contributions(host.registry())
         {
             if let Err(error) = self.preferences.save() {
                 eprintln!("Unable to save contribution preferences: {error}");
             }
             context.request_repaint();
         }
-
-        self.preferences
-            .read_contribution_settings(&self.runtime.extensions);
+        self.preferences.read_contribution_settings(host);
+        self.settings_revision = revision;
     }
 
     pub(super) fn apply_extension_output(
@@ -244,6 +244,7 @@ impl IslandApp {
             .next_deadline()
             .into_iter()
             .chain(self.runtime.datasources.next_wake())
+            .chain(self.runtime.sources.retry_at())
             .chain(extension_wake)
             .chain(quiet_wake)
             .chain(self.runtime.notifications.next_deadline())

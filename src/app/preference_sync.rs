@@ -1,6 +1,6 @@
 use super::{settings, IslandApp};
 use eframe::egui;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 impl IslandApp {
     pub(super) fn apply_preferences(&mut self, context: &egui::Context) {
@@ -29,6 +29,7 @@ impl IslandApp {
                 .set_enabled(&page.descriptor.id, page.enabled)
             {
                 eprintln!("Unable to change extension lifecycle: {error}");
+                save_error.get_or_insert_with(|| format!("{}: {error}", page.descriptor.name));
             }
         }
         self.preferences
@@ -50,16 +51,7 @@ impl IslandApp {
     }
 
     pub(super) fn finish_settings_frame(&mut self, context: &egui::Context, now: Instant) {
-        // Data-source details and Notifications edit the same records.
-        let errors = self.write_contribution_settings();
-        if self.surfaces.settings_open {
-            if let Some(error) = errors.into_iter().last() {
-                self.surfaces.settings_view.set_save_error(Some(error));
-            }
-        }
-        self.runtime
-            .datasources
-            .apply_contributions(&self.runtime.extensions);
+        self.runtime.sync_sources(now);
 
         if self.surfaces.settings_open {
             for request in self
@@ -67,10 +59,12 @@ impl IslandApp {
                 .settings_view
                 .take_due_searches(&self.preferences, now)
             {
+                let repaint = context.clone();
                 if let Err(error) = self.runtime.extensions.search_setting(
                     &request.extension_id,
                     &request.setting_key,
                     &request.query,
+                    move || repaint.request_repaint(),
                 ) {
                     self.surfaces.settings_view.apply_search_result(
                         &request.extension_id,
@@ -78,14 +72,9 @@ impl IslandApp {
                         &request.query,
                         Err(error),
                     );
+                    context.request_repaint();
                 }
             }
-        }
-        if self.surfaces.settings_open
-            && (self.runtime.extensions.has_setting_searches()
-                || self.surfaces.settings_view.has_searches_in_flight())
-        {
-            context.request_repaint_after(Duration::from_millis(100));
         }
     }
 

@@ -35,11 +35,6 @@ impl LifecycleManager {
         self.save()
     }
 
-    pub fn remove(&mut self, id: &ExtensionId) -> io::Result<()> {
-        self.records.remove(id);
-        self.save()
-    }
-
     fn save(&self) -> io::Result<()> {
         let Some(path) = self.path.as_deref() else {
             return Ok(());

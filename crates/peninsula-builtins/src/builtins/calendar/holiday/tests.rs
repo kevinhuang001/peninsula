@@ -16,7 +16,7 @@ fn international_holidays_come_from_holidays_rs() {
     };
     let d = NaiveDate::from_ymd_opt(2026, 7, 3).unwrap();
     assert!(!festivals(d, &locale).is_empty());
-    assert_eq!(chinese_lunar_label(d).is_some(), true);
+    assert!(chinese_lunar_label(d).is_some());
     assert_eq!(
         day_subtitle(NaiveDate::from_ymd_opt(2026, 7, 8).unwrap(), &locale),
         None

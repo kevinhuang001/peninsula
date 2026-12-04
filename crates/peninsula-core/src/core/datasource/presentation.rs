@@ -343,6 +343,10 @@ impl DataSourceManager {
         self.catalog_revision
     }
 
+    pub fn definition_revision(&self) -> u64 {
+        self.definition_revision
+    }
+
     pub fn icon_specs(&self) -> impl Iterator<Item = (&str, &IconSpec)> {
         self.sources.iter().filter_map(|(id, source)| {
             source

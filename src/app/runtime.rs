@@ -1,4 +1,5 @@
 use crate::{
+    contracts::ExtensionId,
     core::{
         actions::ActionDispatcher, datasource::DataSourceManager,
         extension_manager::ExtensionManager, mascot::MascotHost,
@@ -6,7 +7,10 @@ use crate::{
     },
     sdk::secrets::SecretStore,
 };
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 pub(super) struct ApplicationRuntime {
     pub(super) notifications: NotificationManager,
@@ -16,6 +20,72 @@ pub(super) struct ApplicationRuntime {
     pub(super) action_dispatcher: ActionDispatcher,
     pub(super) extensions: ExtensionManager,
     pub(super) mascot: MascotHost,
+    pub(super) sources: SourceSynchronization,
+}
+
+#[derive(Default)]
+pub(super) struct SourceSynchronization {
+    registered: Option<u64>,
+    applied: Option<(u64, u64)>,
+    retry_at: Option<Instant>,
+}
+
+impl SourceSynchronization {
+    pub(super) fn sync(
+        &mut self,
+        sources: &mut DataSourceManager,
+        extensions: &mut ExtensionManager,
+        now: Instant,
+    ) {
+        let revision = sources.catalog_revision();
+        let contribution_revision = extensions.contribution_revision();
+        if self.registered == Some(revision)
+            && self.applied == Some((revision, contribution_revision))
+        {
+            return;
+        }
+        let owner = ExtensionId::builtin(crate::core::datasource::CATALOG_OWNER);
+        if self.registered != Some(revision) && self.retry_at.is_none_or(|deadline| now >= deadline)
+        {
+            match extensions.sync_external_contributions(&owner, sources.contributions()) {
+                Ok(()) => {
+                    self.registered = Some(revision);
+                    self.retry_at = None;
+                }
+                Err(_) => self.retry_at = Some(now + Duration::from_secs(1)),
+            }
+        }
+        let revision_pair = (revision, extensions.contribution_revision());
+        if self.applied != Some(revision_pair) {
+            let mut state = crate::core::datasource::ContributionStateSnapshot {
+                owner_running: extensions.running(&owner),
+                ..Default::default()
+            };
+            if let Some(descriptor) = extensions.registry().extension(&owner) {
+                for entry in &descriptor.contributions {
+                    if extensions.contribution_running(&entry.id) {
+                        state.running.insert(entry.id.clone());
+                    }
+                    if let Some(values) = extensions.configured_contribution_settings(&entry.id) {
+                        state.settings.insert(entry.id.clone(), values.clone());
+                    }
+                }
+            }
+            sources.apply_contribution_state(&state);
+            self.applied = Some(revision_pair);
+        }
+    }
+
+    pub(super) fn retry_at(&self) -> Option<Instant> {
+        self.retry_at
+    }
+}
+
+impl ApplicationRuntime {
+    pub(super) fn sync_sources(&mut self, now: Instant) {
+        self.sources
+            .sync(&mut self.datasources, &mut self.extensions, now);
+    }
 }
 
 pub(super) fn runtimes() -> Vec<Box<dyn crate::extension::RuntimeExtension>> {

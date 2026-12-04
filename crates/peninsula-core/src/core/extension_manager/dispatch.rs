@@ -7,12 +7,8 @@ impl ExtensionManager {
         capsule_visible: bool,
         active_widget: Option<&ExtensionId>,
     ) -> Option<Instant> {
-        let mut wake = active_widget.and_then(|id| self.widget_cache.refresh_at(id));
-        wake = wake
-            .into_iter()
-            .chain(self.prompts.next_wake(now))
-            .chain((!self.setting_searches.is_empty()).then_some(now + Duration::from_millis(100)))
-            .min();
+        let mut wake = active_widget.and_then(|id| self.presentation.widgets.refresh_at(id));
+        wake = wake.into_iter().chain(self.prompts.next_wake(now)).min();
         for owner in 0..self.instances.len() {
             if self.instances[owner].state != LifecycleState::Running {
                 continue;
@@ -30,11 +26,11 @@ impl ExtensionManager {
             if capsule_visible {
                 wake = wake
                     .into_iter()
-                    .chain(self.capsule_cache.refresh_at(&owner))
+                    .chain(self.presentation.capsules.refresh_at(&owner))
                     .min();
             }
         }
-        for (id, run) in &self.contribution_runs {
+        for (id, run) in &self.contributions.runs {
             use crate::contracts::ExecutionPolicy::*;
             let due = match self.registry.get(id).map(|entry| entry.execution_policy) {
                 Some(Interval(interval)) => Some(run.last_update.unwrap_or(now) + interval),
@@ -70,7 +66,8 @@ impl ExtensionManager {
         }
         if source != &id
             && !self
-                .contribution_runs
+                .contributions
+                .runs
                 .get(source)
                 .is_some_and(|run| run.context.generation() == generation)
         {
@@ -150,7 +147,8 @@ impl ExtensionManager {
             }
         }
         let due: Vec<_> = self
-            .contribution_runs
+            .contributions
+            .runs
             .iter_mut()
             .filter_map(|(id, run)| {
                 use crate::contracts::ExecutionPolicy::*;
@@ -171,7 +169,8 @@ impl ExtensionManager {
             .collect();
         for (owner, id, context) in due {
             if self
-                .contribution_runs
+                .contributions
+                .runs
                 .get(&id)
                 .is_some_and(|run| run.context.generation() == context.generation())
             {
@@ -216,7 +215,8 @@ impl ExtensionManager {
 
         let mut outputs = Vec::new();
         let subscribers: Vec<_> = self
-            .contribution_runs
+            .contributions
+            .runs
             .keys()
             .filter(|id| {
                 self.registry
@@ -252,7 +252,7 @@ impl ExtensionManager {
         now: Instant,
     ) -> Option<ExtensionOutput> {
         let &owner = self.owners.get(id)?;
-        let context = self.contribution_runs.get(id)?.context.clone();
+        let context = self.contributions.runs.get(id)?.context.clone();
         if expected_generation.is_some_and(|expected| expected != context.generation()) {
             return None;
         }
@@ -281,7 +281,7 @@ impl ExtensionManager {
         {
             return Err("contribution stopped".into());
         }
-        if let Some(run) = self.contribution_runs.get(source_id) {
+        if let Some(run) = self.contributions.runs.get(source_id) {
             let context = run.context.clone();
             let output = self.instances[owner]
                 .runtime
@@ -307,7 +307,8 @@ impl ExtensionManager {
                 let active = if self.registry.extensions()[owner].id == id {
                     self.instances[owner].generation == generation
                 } else {
-                    self.contribution_runs
+                    self.contributions
+                        .runs
                         .get(&id)
                         .is_some_and(|run| run.context.generation() == generation)
                 };

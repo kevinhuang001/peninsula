@@ -209,7 +209,7 @@ pub fn show_capsule(
     icons: &Icons,
     opacity: f32,
 ) -> Option<crate::contracts::Action> {
-    show_capsule_in_clip(ui, rect, rect, id, node, icons, opacity, None)
+    show_capsule_in_clip(ui, (rect, rect), id, node, icons, opacity, None)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -229,8 +229,7 @@ pub fn show_capsule_with_appearance(
 ) -> Option<crate::contracts::Action> {
     show_capsule_in_clip(
         ui,
-        rect,
-        rect,
+        (rect, rect),
         id,
         node,
         icons,
@@ -249,13 +248,12 @@ pub fn show_prompt_layer(
     icons: &Icons,
     opacity: f32,
 ) -> Option<crate::contracts::Action> {
-    show_capsule_in_clip(ui, rect, capsule, id, node, icons, opacity, None)
+    show_capsule_in_clip(ui, (rect, capsule), id, node, icons, opacity, None)
 }
 
 fn show_capsule_in_clip(
     ui: &mut Ui,
-    rect: Rect,
-    clip: Rect,
+    (rect, clip): (Rect, Rect),
     id: &ExtensionId,
     node: &ViewNode,
     icons: &Icons,

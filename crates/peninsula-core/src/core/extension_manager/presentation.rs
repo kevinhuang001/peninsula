@@ -5,6 +5,12 @@ use crate::{
     contracts::NOTIFICATION_CENTER_ID,
 };
 
+#[derive(Default)]
+pub(super) struct PresentationCache {
+    pub(super) widgets: ViewCache<ExtensionId, Option<Arc<WidgetView>>>,
+    pub(super) capsules: ViewCache<usize, Vec<Arc<crate::contracts::CapsuleView>>>,
+}
+
 impl ExtensionManager {
     pub fn widget_ids(&self) -> Vec<ExtensionId> {
         std::iter::once(ExtensionId::builtin(NOTIFICATION_CENTER_ID))
@@ -90,7 +96,8 @@ impl ExtensionManager {
             return None;
         }
         let extension = &self.instances.get(owner)?.runtime;
-        self.widget_cache
+        self.presentation
+            .widgets
             .get_or_build(id.clone(), now, || {
                 let view = extension.widget_view(id).map(|mut view| {
                     view.bounds.fit_width |= descriptor.widget_bounds.fit_width;
@@ -122,7 +129,7 @@ impl ExtensionManager {
             .enumerate()
             .filter(|(_, instance)| instance.state == LifecycleState::Running)
         {
-            self.capsule_cache.get_or_build(index, now, || {
+            self.presentation.capsules.get_or_build(index, now, || {
                 (
                     instance
                         .runtime
@@ -146,7 +153,7 @@ impl ExtensionManager {
             .iter()
             .enumerate()
             .filter(|(_, instance)| instance.state == LifecycleState::Running)
-            .flat_map(|(index, _)| self.capsule_cache.get(&index).into_iter().flatten())
+            .flat_map(|(index, _)| self.presentation.capsules.get(&index).into_iter().flatten())
             .filter(|view| view.visibility == crate::contracts::CapsuleVisibility::Visible)
             .cloned()
             .collect()

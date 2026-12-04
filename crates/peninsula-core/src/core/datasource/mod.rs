@@ -26,7 +26,7 @@ use std::{
 };
 
 pub use contributions::{capsule_id, metric_capsule_id, metric_notification_id, notification_id};
-pub use contributions::{DataSourceCatalog, CATALOG_OWNER};
+pub use contributions::{ContributionStateSnapshot, DataSourceCatalog, CATALOG_OWNER};
 pub use presentation::SourceSnapshot;
 pub use schema::{
     parse_duration, AlertMode, AlertOperator, CapsuleTextLayout, Definition, HttpMethod, IconSpec,
@@ -149,6 +149,7 @@ pub struct DataSourceManager {
     sources: BTreeMap<String, ManagedSource>,
     requests: RequestQueue,
     catalog_revision: u64,
+    definition_revision: u64,
     storage_read_error: Option<String>,
     storage_write_error: Option<String>,
     definition_errors: Vec<String>,
@@ -239,6 +240,7 @@ impl DataSourceManager {
             .ok_or_else(|| "参数不存在".to_owned())?;
         validate_runtime_input(input, &value)?;
         let input_kind = input.kind;
+        let previous_name = source_display_name(source);
         let old_metrics = source.state.metrics.clone();
         let old_value = source.state.value;
         let old_formatted = source.state.formatted.clone();
@@ -274,6 +276,7 @@ impl DataSourceManager {
             } else {
                 Duration::ZERO
             };
+        let name_changed = source_display_name(source) != previous_name;
         if let Err(error) = self.save_all() {
             if let Some(source) = self.sources.get_mut(id) {
                 if let Some(previous) = previous {
@@ -292,6 +295,9 @@ impl DataSourceManager {
                 source.state.http_status = previous_http_status;
             }
             return Err(error);
+        }
+        if name_changed {
+            self.catalog_revision = self.catalog_revision.wrapping_add(1);
         }
         Ok(())
     }

@@ -102,6 +102,7 @@ impl DataSourceManager {
             sources,
             requests: RequestQueue::new(),
             catalog_revision: 0,
+            definition_revision: 0,
             storage_read_error,
             storage_write_error: None,
             definition_errors,
@@ -221,6 +222,7 @@ impl DataSourceManager {
         self.definition_errors
             .retain(|error| !error.contains(&format!("{id}.pds.json")));
         self.catalog_revision = self.catalog_revision.wrapping_add(1);
+        self.definition_revision = self.definition_revision.wrapping_add(1);
         Ok(replaced)
     }
 }
@@ -243,6 +245,7 @@ impl DataSourceManager {
             }
         }
         self.catalog_revision = self.catalog_revision.wrapping_add(1);
+        self.definition_revision = self.definition_revision.wrapping_add(1);
         Ok(())
     }
 }

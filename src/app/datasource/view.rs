@@ -118,7 +118,7 @@ impl DataSourceView {
     ) {
         ui.allocate_ui_with_layout(
             Vec2::new(
-                ui.available_width().max(1.0).min(DETAIL_WIDTH),
+                ui.available_width().clamp(1.0, DETAIL_WIDTH),
                 height.max(1.0),
             ),
             Layout::top_down(Align::Min),

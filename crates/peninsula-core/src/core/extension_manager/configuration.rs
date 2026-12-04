@@ -1,11 +1,31 @@
 use super::*;
+use std::path::Path;
+
+pub(super) struct ExtensionConfiguration {
+    pub(super) extensions: SettingsStore,
+    pub(super) contributions: SettingsStore,
+    pub(super) effective: HashMap<ExtensionId, Settings>,
+    pub(super) errors: HashMap<ExtensionId, String>,
+}
+
+impl ExtensionConfiguration {
+    pub(super) fn open(config_dir: &Path) -> Self {
+        Self {
+            errors: HashMap::new(),
+            extensions: SettingsStore::open(config_dir.join("extension-settings.json")),
+            contributions: SettingsStore::open(config_dir.join("contribution-settings.json")),
+            effective: HashMap::new(),
+        }
+    }
+}
 use crate::contracts::DiagnosticCheck;
 
 impl ExtensionManager {
     pub fn configured_settings(&self, id: &ExtensionId) -> Option<&Settings> {
-        self.settings
+        self.configuration
+            .extensions
             .values(self.registry.extension(id)?)
-            .or_else(|| self.effective_settings.get(id))
+            .or_else(|| self.configuration.effective.get(id))
     }
 
     pub fn doctor(&self, id: &ExtensionId) -> Vec<DiagnosticCheck> {
@@ -34,6 +54,7 @@ impl ExtensionManager {
             ),
         }];
         if let Some(error) = self
+            .contributions
             .registration_errors
             .get(&self.registry.extensions()[owner].id)
         {
@@ -49,7 +70,7 @@ impl ExtensionManager {
         for id in std::iter::once(&descriptor.id)
             .chain(descriptor.contributions.iter().map(|entry| &entry.id))
         {
-            if let Some(error) = self.contribution_failures.get(id) {
+            if let Some(error) = self.contributions.failures.get(id) {
                 checks.push(DiagnosticCheck::new(
                     &format!("runtime:{id}"),
                     "能力运行状态",
@@ -58,7 +79,7 @@ impl ExtensionManager {
                     Some("检查后台任务，关闭后重新启用对应能力。"),
                 ));
             }
-            if let Some(error) = self.settings_errors.get(id) {
+            if let Some(error) = self.configuration.errors.get(id) {
                 checks.push(DiagnosticCheck::new(
                     &format!("settings:{id}"),
                     "配置读取",
@@ -70,108 +91,6 @@ impl ExtensionManager {
         }
         checks.extend(self.instances[owner].runtime.doctor());
         checks
-    }
-
-    pub fn search_setting(
-        &mut self,
-        id: &ExtensionId,
-        setting_key: &str,
-        query: &str,
-    ) -> Result<(), String> {
-        let owner = *self
-            .owners
-            .get(id)
-            .ok_or_else(|| format!("settings owner {id} is not registered"))?;
-        let descriptor = self
-            .registry
-            .extension(id)
-            .ok_or_else(|| format!("settings owner {id} is not registered"))?;
-        let field = descriptor
-            .settings
-            .iter()
-            .find(|field| field.key == setting_key)
-            .ok_or_else(|| format!("unknown search setting {setting_key}"))?;
-        let search = field
-            .search
-            .as_ref()
-            .ok_or_else(|| format!("setting {setting_key} does not declare search"))?;
-        let query = query.trim();
-        if query.chars().count() < search.min_query_chars {
-            self.setting_searches
-                .remove(&(id.clone(), setting_key.to_owned()));
-            return Ok(());
-        }
-        let task = self.instances[owner]
-            .runtime
-            .setting_search(&search.provider, query)
-            .ok_or_else(|| format!("search provider {} is unavailable", search.provider))?;
-        if self.instances[owner].state != LifecycleState::Running {
-            return Err("扩展已停用".into());
-        }
-        let key = (id.clone(), setting_key.to_owned());
-        self.setting_searches.remove(&key);
-        let cancellation = crate::sdk::tasks::CancellationToken::default();
-        let cancel = cancellation.clone();
-        let (sender, receiver) = mpsc::channel();
-        self.context
-            .scoped_at(id, self.instances[owner].generation)
-            .sdk()
-            .tasks()
-            .spawn(format!("settings-search-{id}"), move |scope| {
-                if !scope.is_cancelled() {
-                    let _ = sender.send(task(cancel));
-                }
-            })
-            .map_err(|error| format!("unable to start setting search: {error}"))?;
-        self.setting_searches.insert(
-            key,
-            SettingSearchJob {
-                cancellation,
-                query: query.to_owned(),
-                receiver,
-            },
-        );
-        Ok(())
-    }
-
-    pub fn take_setting_search_results(&mut self) -> Vec<SettingSearchResult> {
-        let keys: Vec<_> = self.setting_searches.keys().cloned().collect();
-        let mut finished = Vec::new();
-        let mut remove = Vec::new();
-        for key in keys {
-            let Some(job) = self.setting_searches.get(&key) else {
-                continue;
-            };
-            match job.receiver.try_recv() {
-                Ok(result) => {
-                    finished.push(SettingSearchResult {
-                        extension_id: key.0.clone(),
-                        setting_key: key.1.clone(),
-                        query: job.query.clone(),
-                        result,
-                    });
-                    remove.push(key);
-                }
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    finished.push(SettingSearchResult {
-                        extension_id: key.0.clone(),
-                        setting_key: key.1.clone(),
-                        query: job.query.clone(),
-                        result: Err("搜索任务意外结束".into()),
-                    });
-                    remove.push(key);
-                }
-                Err(mpsc::TryRecvError::Empty) => {}
-            }
-        }
-        for key in remove {
-            self.setting_searches.remove(&key);
-        }
-        finished
-    }
-
-    pub fn has_setting_searches(&self) -> bool {
-        !self.setting_searches.is_empty()
     }
 
     pub fn update_settings(
@@ -186,14 +105,15 @@ impl ExtensionManager {
         if descriptor.settings.is_empty() && values.is_empty() {
             return Ok(ExtensionOutput::default());
         }
-        let changed = self.settings.update(descriptor, values)?;
+        let changed = self.configuration.extensions.update(descriptor, values)?;
         if changed.is_empty() {
             return Ok(ExtensionOutput::default());
         }
-        self.settings_errors.remove(id);
-        let effective = self.effective_settings.entry(id.clone()).or_default();
+        self.configuration.errors.remove(id);
+        let effective = self.configuration.effective.entry(id.clone()).or_default();
         let saved = self
-            .settings
+            .configuration
+            .extensions
             .values(descriptor)
             .expect("settings just saved");
         let mut policy = None;
@@ -218,7 +138,7 @@ impl ExtensionManager {
                 .collect();
             for active_id in ids {
                 self.stop_contribution(owner, &active_id);
-                self.contribution_failures.remove(&active_id);
+                self.contributions.failures.remove(&active_id);
             }
         }
         let mut output = if self.instances[owner].state == LifecycleState::Running {

@@ -82,6 +82,7 @@ fn default_assets() -> Vec<Asset> {
 
 pub struct MarketExtension {
     watchlist: Watchlist,
+    watchlist_revision: u64,
     quotes: HashMap<String, MarketQuote>,
     draft: String,
     error: Option<String>,
@@ -104,6 +105,7 @@ impl MarketExtension {
         Self {
             quotes: loading_quotes(&watchlist.assets),
             watchlist,
+            watchlist_revision: 0,
             draft: String::new(),
             error: None,
             pending: None,
@@ -258,6 +260,7 @@ impl MarketExtension {
         }
         self.error = None;
         self.draft.clear();
+        self.watchlist_revision = self.watchlist_revision.wrapping_add(1);
         self.refresh_requested = true;
     }
 
@@ -271,6 +274,9 @@ impl MarketExtension {
             self.watchlist = previous;
             self.error = Some(format!("自选列表保存失败：{error}"));
             return;
+        }
+        if self.watchlist.assets != previous.assets {
+            self.watchlist_revision = self.watchlist_revision.wrapping_add(1);
         }
         self.quotes.remove(&key);
         self.last_alerts.remove(&key);

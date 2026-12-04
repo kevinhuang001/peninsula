@@ -54,10 +54,10 @@ impl ExtensionManager {
             self.motion_policy = policy;
             for (owner, instance) in self.instances.iter_mut().enumerate() {
                 instance.runtime.set_motion_policy(policy);
-                self.capsule_cache.invalidate(&owner);
+                self.presentation.capsules.invalidate(&owner);
             }
             for c in self.registry.by_kind(ContributionKind::Widget) {
-                self.widget_cache.invalidate(&c.id);
+                self.presentation.widgets.invalidate(&c.id);
             }
         }
     }
@@ -93,9 +93,10 @@ impl ExtensionManager {
                 return Err("上一代扩展任务尚未退出".into());
             }
             for entry in &descriptor.contributions {
-                self.contribution_failures.remove(&entry.id);
+                self.contributions.failures.remove(&entry.id);
             }
             self.instances[owner].generation += 1;
+            self.instances[owner].dynamic_revision = None;
         }
         let context = self
             .context
@@ -107,14 +108,13 @@ impl ExtensionManager {
             LifecycleState::Stopping
         };
         if !enabled {
-            self.setting_searches
-                .retain(|(search_owner, _), _| search_owner != &id);
+            self.setting_searches.cancel_owner(&id);
             self.reconcile_contributions(owner);
         }
         let extension = &mut self.instances[owner].runtime;
         let mut configured = None;
         let mut result = if enabled {
-            if let Some(settings) = self.effective_settings.get(&id) {
+            if let Some(settings) = self.configuration.effective.get(&id) {
                 let output =
                     extension.on_settings_changed(&context, &id, settings, ReloadPolicy::Live);
                 configured = Some(output);
@@ -148,8 +148,7 @@ impl ExtensionManager {
         };
         if self.instances[owner].state != LifecycleState::Running {
             self.prompts.cancel_owner(&id);
-            self.setting_searches
-                .retain(|(search_owner, _), _| search_owner != &id);
+            self.setting_searches.cancel_owner(&id);
         }
         if self.instances[owner].state == LifecycleState::Running {
             self.sync_dynamic_contributions(owner);
@@ -167,9 +166,9 @@ impl ExtensionManager {
             });
         }
         for c in &descriptor.contributions {
-            self.widget_cache.invalidate(&c.id);
+            self.presentation.widgets.invalidate(&c.id);
         }
-        self.capsule_cache.invalidate(&owner);
+        self.presentation.capsules.invalidate(&owner);
         let record = ExtensionLifecycleRecord {
             version: descriptor.version,
             enabled,
@@ -177,6 +176,7 @@ impl ExtensionManager {
             last_result: if enabled { "on_start" } else { "on_stop" }.into(),
             last_failure: result.as_ref().err().cloned(),
         };
+        self.contribution_revision = self.contribution_revision.wrapping_add(1);
         self.lifecycle.set(id, record).map_err(|e| e.to_string())?;
         result
     }

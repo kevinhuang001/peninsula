@@ -95,9 +95,12 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     fn capsule_views(&self) -> Vec<CapsuleView> {
         Vec::new()
     }
-    /// Complete dynamic registration snapshot. None retains the last snapshot;
-    /// an empty snapshot explicitly unregisters all dynamic contributions.
-    fn dynamic_contributions(&self) -> Option<Vec<crate::contracts::ContributionDescriptor>> {
+    /// Return a complete snapshot when the supplied revision differs from the
+    /// current revision. An empty snapshot unregisters the dynamic contributions.
+    fn dynamic_contributions(
+        &self,
+        _accepted_revision: Option<u64>,
+    ) -> Option<(u64, Vec<crate::contracts::ContributionDescriptor>)> {
         None
     }
     fn on_action(&mut self, _action: Action, _now: std::time::Instant) -> ExtensionOutput {

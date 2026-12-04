@@ -143,9 +143,16 @@ impl RuntimeExtension for MarketExtension {
         view::capsule(self)
     }
 
-    fn dynamic_contributions(&self) -> Option<Vec<ContributionDescriptor>> {
+    fn dynamic_contributions(
+        &self,
+        accepted: Option<u64>,
+    ) -> Option<(u64, Vec<ContributionDescriptor>)> {
+        if accepted == Some(self.watchlist_revision) {
+            return None;
+        }
         let service = ExtensionId::builtin(SERVICE_ID);
-        Some(
+        Some((
+            self.watchlist_revision,
             self.watchlist
                 .assets
                 .iter()
@@ -202,7 +209,7 @@ impl RuntimeExtension for MarketExtension {
                     [capsule, notification]
                 })
                 .collect(),
-        )
+        ))
     }
 
     fn on_action(&mut self, action: Action, _now: Instant) -> ExtensionOutput {

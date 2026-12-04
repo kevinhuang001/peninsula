@@ -142,37 +142,46 @@ impl RuntimeExtension for DynamicProbe {
         descriptor
     }
 
-    fn dynamic_contributions(&self) -> Option<Vec<crate::contracts::ContributionDescriptor>> {
+    fn dynamic_contributions(
+        &self,
+        accepted: Option<u64>,
+    ) -> Option<(u64, Vec<crate::contracts::ContributionDescriptor>)> {
+        if accepted == Some(0) {
+            return None;
+        }
         use crate::contracts::{ContributionDescriptor, SettingSchema, SettingValue};
         let service = ExtensionId::builtin("test.dynamic/service");
-        Some(vec![
-            ContributionDescriptor::builtin(
-                "test.dynamic/widget",
-                ContributionKind::Widget,
-                "Widget",
-                "",
-                true,
-                0,
-            )
-            .with_dependency(service.clone()),
-            ContributionDescriptor::builtin(
-                "test.dynamic/alerts",
-                ContributionKind::Notification,
-                "Alert",
-                "",
-                true,
-                0,
-            )
-            .with_dependency(service)
-            .with_settings(
-                1,
-                vec![SettingSchema::new(
-                    "price",
-                    SettingValue::Float(1.0),
-                    "Price",
-                )],
-            ),
-        ])
+        Some((
+            0,
+            vec![
+                ContributionDescriptor::builtin(
+                    "test.dynamic/widget",
+                    ContributionKind::Widget,
+                    "Widget",
+                    "",
+                    true,
+                    0,
+                )
+                .with_dependency(service.clone()),
+                ContributionDescriptor::builtin(
+                    "test.dynamic/alerts",
+                    ContributionKind::Notification,
+                    "Alert",
+                    "",
+                    true,
+                    0,
+                )
+                .with_dependency(service)
+                .with_settings(
+                    1,
+                    vec![SettingSchema::new(
+                        "price",
+                        SettingValue::Float(1.0),
+                        "Price",
+                    )],
+                ),
+            ],
+        ))
     }
 
     fn on_contribution_start(
@@ -256,7 +265,7 @@ fn stopped_catalog_survives_restart_and_unregistering_drops_configuration() {
         host.configured_contribution_settings(&alert).unwrap()["price"],
         SettingValue::Float(5.0)
     );
-    host.sync_external_contributions(&owner, vec![]);
+    host.sync_external_contributions(&owner, vec![]).unwrap();
     assert!(host.registry().get(&alert).is_none());
     assert!(host.configured_contribution_settings(&alert).is_none());
 }

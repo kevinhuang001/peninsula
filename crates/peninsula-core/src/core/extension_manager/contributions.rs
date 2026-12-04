@@ -1,53 +1,98 @@
 use super::*;
 
+pub(super) struct ContributionRun {
+    pub(super) context: ExtensionContext,
+    pub(super) last_update: Option<Instant>,
+}
+
+pub(super) struct ContributionRuntime {
+    pub(super) catalog: ContributionCatalog,
+    pub(super) registration_errors: HashMap<ExtensionId, String>,
+    pub(super) preferences: BTreeMap<ExtensionId, bool>,
+    pub(super) runs: HashMap<ExtensionId, ContributionRun>,
+    pub(super) failures: HashMap<ExtensionId, String>,
+    pub(super) generation: u64,
+}
+
+impl ContributionRuntime {
+    pub(super) fn new(
+        catalog: ContributionCatalog,
+        preferences: BTreeMap<ExtensionId, bool>,
+    ) -> Self {
+        Self {
+            catalog,
+            preferences,
+            registration_errors: HashMap::new(),
+            runs: HashMap::new(),
+            failures: HashMap::new(),
+            generation: 0,
+        }
+    }
+}
+
 impl ExtensionManager {
     pub(super) fn sync_dynamic_contributions(&mut self, index: usize) {
-        let Some(snapshot) = self.instances[index].runtime.dynamic_contributions() else {
+        let instance = &self.instances[index];
+        let Some((revision, snapshot)) = instance
+            .runtime
+            .dynamic_contributions(instance.dynamic_revision)
+        else {
             return;
         };
-        self.replace_dynamic_snapshot(index, snapshot);
+        if self.replace_dynamic_snapshot(index, snapshot).is_ok() {
+            self.instances[index].dynamic_revision = Some(revision);
+        }
     }
 
     pub fn sync_external_contributions(
         &mut self,
         owner: &ExtensionId,
         snapshot: Vec<crate::contracts::ContributionDescriptor>,
-    ) {
-        let Some(&index) = self.owners.get(owner) else {
-            return;
-        };
-        if self.registry.extensions()[index].id == *owner {
-            self.replace_dynamic_snapshot(index, snapshot);
-            self.reconcile_contributions(index);
-        }
+    ) -> Result<(), String> {
+        let index = self
+            .owners
+            .get(owner)
+            .copied()
+            .filter(|&index| self.instances[index].id == *owner)
+            .ok_or("contribution owner is not registered")?;
+        self.replace_dynamic_snapshot(index, snapshot)?;
+        self.reconcile_contributions(index);
+        Ok(())
     }
 
     fn replace_dynamic_snapshot(
         &mut self,
         index: usize,
         snapshot: Vec<crate::contracts::ContributionDescriptor>,
-    ) {
+    ) -> Result<(), String> {
         let owner = self.registry.extensions()[index].id.clone();
         if self.registry.dynamic_entries(&owner) == snapshot {
-            self.registration_errors.remove(&owner);
-            return;
+            self.contributions.registration_errors.remove(&owner);
+            return Ok(());
         }
 
         let mut next = self.registry.clone();
         let result = next
             .sync_dynamic(&owner, snapshot)
             .map_err(|error| error.to_string())
-            .and_then(|_| self.catalog.save(&next).map_err(|error| error.to_string()));
+            .and_then(|_| {
+                self.contributions
+                    .catalog
+                    .save(&next)
+                    .map_err(|error| error.to_string())
+            });
         if let Err(error) = result {
-            if self.registration_errors.get(&owner) != Some(&error) {
+            if self.contributions.registration_errors.get(&owner) != Some(&error) {
                 crate::sdk::diagnostics::emit(
                     Some(&owner),
                     crate::sdk::diagnostics::Level::Error,
                     &format!("Unable to synchronize contributions: {error}"),
                 );
-                self.registration_errors.insert(owner, error);
+                self.contributions
+                    .registration_errors
+                    .insert(owner, error.clone());
             }
-            return;
+            return Err(error);
         }
 
         let previous: Vec<_> = self
@@ -61,22 +106,25 @@ impl ExtensionManager {
             if next.get(&id).is_none() {
                 removed.push(id.clone());
                 self.stop_contribution(index, &id);
-                self.contribution_failures.remove(&id);
-                self.contribution_preferences.remove(&id);
+                self.contributions.failures.remove(&id);
+                self.contributions.preferences.remove(&id);
             }
             self.owners.remove(&id);
-            self.widget_cache.invalidate(&id);
+            self.presentation.widgets.invalidate(&id);
         }
         for entry in next.dynamic_entries(&owner) {
             self.owners.insert(entry.id.clone(), index);
-            self.widget_cache.invalidate(&entry.id);
+            self.presentation.widgets.invalidate(&entry.id);
         }
-        self.capsule_cache.invalidate(&index);
+        self.presentation.capsules.invalidate(&index);
         self.registry = next;
-        self.registration_errors.remove(&owner);
-        self.settings_errors
+        self.registry_revision = self.registry_revision.wrapping_add(1);
+        self.contribution_revision = self.contribution_revision.wrapping_add(1);
+        self.contributions.registration_errors.remove(&owner);
+        self.configuration
+            .errors
             .retain(|id, _| self.registry.owner(id).is_some());
-        if let Err(error) = self.contribution_settings.remove(&removed) {
+        if let Err(error) = self.configuration.contributions.remove(&removed) {
             crate::sdk::diagnostics::emit(
                 Some(&owner),
                 crate::sdk::diagnostics::Level::Error,
@@ -84,17 +132,18 @@ impl ExtensionManager {
             );
         }
         self.load_contribution_settings(index);
+        Ok(())
     }
 
     pub(super) fn load_contribution_settings(&mut self, index: usize) {
         for entry in &self.registry.extensions()[index].contributions {
             if !entry.settings.is_empty() {
-                match self.contribution_settings.load(entry) {
+                match self.configuration.contributions.load(entry) {
                     Ok(_) => {
-                        self.settings_errors.remove(&entry.id);
+                        self.configuration.errors.remove(&entry.id);
                     }
                     Err(error) => {
-                        self.settings_errors.insert(entry.id.clone(), error);
+                        self.configuration.errors.insert(entry.id.clone(), error);
                     }
                 }
             }
@@ -102,10 +151,12 @@ impl ExtensionManager {
     }
 
     pub fn configured_contribution_settings(&self, id: &ExtensionId) -> Option<&Settings> {
-        if self.settings_errors.contains_key(id) {
+        if self.configuration.errors.contains_key(id) {
             return None;
         }
-        self.contribution_settings.values(self.registry.get(id)?)
+        self.configuration
+            .contributions
+            .values(self.registry.get(id)?)
     }
 
     pub fn update_contribution_settings(
@@ -113,14 +164,20 @@ impl ExtensionManager {
         id: &ExtensionId,
         values: Settings,
     ) -> Result<(), String> {
-        if let Some(error) = self.settings_errors.get(id) {
+        if let Some(error) = self.configuration.errors.get(id) {
             return Err(error.clone());
         }
         let descriptor = self
             .registry
             .get(id)
             .ok_or("contribution is not registered")?;
-        self.contribution_settings.update(descriptor, values)?;
+        let changed = self
+            .configuration
+            .contributions
+            .update(descriptor, values)?;
+        if !changed.is_empty() {
+            self.contribution_revision = self.contribution_revision.wrapping_add(1);
+        }
         if let Some(&owner) = self.owners.get(id) {
             self.reconcile_contributions(owner);
         }
@@ -128,10 +185,11 @@ impl ExtensionManager {
     }
 
     pub fn apply_contribution_preferences(&mut self, preferences: BTreeMap<ExtensionId, bool>) {
-        if self.contribution_preferences != preferences {
-            self.contribution_failures
-                .retain(|id, _| self.contribution_preferences.get(id) == preferences.get(id));
-            self.contribution_preferences = preferences;
+        if self.contributions.preferences != preferences {
+            self.contributions
+                .failures
+                .retain(|id, _| self.contributions.preferences.get(id) == preferences.get(id));
+            self.contributions.preferences = preferences;
             for owner in 0..self.instances.len() {
                 self.reconcile_contributions(owner);
             }
@@ -151,14 +209,15 @@ impl ExtensionManager {
                         | ContributionKind::Widget
                         | ContributionKind::Notification
                 ) && self
-                    .contribution_preferences
+                    .contributions
+                    .preferences
                     .get(&entry.id)
                     .copied()
                     .unwrap_or(entry.default_enabled)
-                    && !self.settings_errors.contains_key(&entry.id)
-                    && !self.contribution_failures.contains_key(&entry.id)
+                    && !self.configuration.errors.contains_key(&entry.id)
+                    && !self.contributions.failures.contains_key(&entry.id)
                     && (!entry.requires_setup || {
-                        let values = self.contribution_settings.values(*entry);
+                        let values = self.configuration.contributions.values(*entry);
                         if entry
                             .settings
                             .iter()
@@ -233,9 +292,9 @@ impl ExtensionManager {
         let previous = &mut instance.active_contributions;
         if *previous != next {
             for id in previous.keys().chain(next.keys()) {
-                self.widget_cache.invalidate(id);
+                self.presentation.widgets.invalidate(id);
             }
-            self.capsule_cache.invalidate(&owner);
+            self.presentation.capsules.invalidate(&owner);
             *previous = next;
             instance.runtime.on_contribution_state(
                 &self.context.scoped_at(&extension_id, instance.generation),
@@ -245,30 +304,31 @@ impl ExtensionManager {
     }
 
     fn start_contribution(&mut self, owner: usize, id: &ExtensionId) -> bool {
-        if self.contribution_runs.contains_key(id) {
+        if self.contributions.runs.contains_key(id) {
             return true;
         }
-        if !self.context.can_start_tasks(id) || self.contribution_failures.contains_key(id) {
+        if !self.context.can_start_tasks(id) || self.contributions.failures.contains_key(id) {
             return false;
         }
-        self.contribution_generation += 1;
+        self.contributions.generation += 1;
         let context = self.context.scoped_contribution(
             &self.registry.extensions()[owner].id,
             id,
-            self.contribution_generation,
+            self.contributions.generation,
         );
         match self.instances[owner]
             .runtime
             .on_contribution_start(&context, id)
         {
             Ok(()) => {
-                self.contribution_runs.insert(
+                self.contributions.runs.insert(
                     id.clone(),
                     ContributionRun {
                         context,
                         last_update: None,
                     },
                 );
+                self.contribution_revision = self.contribution_revision.wrapping_add(1);
                 true
             }
             Err(error) => {
@@ -277,16 +337,17 @@ impl ExtensionManager {
                     .runtime
                     .on_contribution_stop(&context, id);
                 self.context.shutdown_tasks(&context);
-                self.contribution_failures.insert(id.clone(), error);
+                self.contributions.failures.insert(id.clone(), error);
                 false
             }
         }
     }
 
     pub(super) fn stop_contribution(&mut self, owner: usize, id: &ExtensionId) {
-        let Some(run) = self.contribution_runs.remove(id) else {
+        let Some(run) = self.contributions.runs.remove(id) else {
             return;
         };
+        self.contribution_revision = self.contribution_revision.wrapping_add(1);
         let prefix = format!("{id}::{}::", run.context.generation());
         let mut canceled = Vec::new();
         self.instances[owner].owned_tasks.retain(|key| {
@@ -308,10 +369,11 @@ impl ExtensionManager {
             .runtime
             .on_contribution_stop(&run.context, id);
         if !self.context.shutdown_tasks(&run.context) {
-            self.contribution_failures
+            self.contributions
+                .failures
                 .insert(id.clone(), "后台任务未在停止时限内退出".into());
         } else if let Err(error) = stopped {
-            self.contribution_failures.insert(id.clone(), error);
+            self.contributions.failures.insert(id.clone(), error);
         }
     }
 
@@ -327,7 +389,7 @@ impl ExtensionManager {
     }
 
     pub fn contribution_running(&self, id: &ExtensionId) -> bool {
-        self.contribution_runs.contains_key(id)
+        self.contributions.runs.contains_key(id)
     }
 
     pub fn accepts_notification(&self, id: &ExtensionId) -> bool {

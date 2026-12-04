@@ -55,7 +55,7 @@ fn settings_width_uses_available_viewport_not_double_monitor_limit() {
     let ctx = egui::Context::default();
     let prefs = AppPreferences::default();
     for width in [480.0, 600.0, 800.0, 1280.0] {
-        ctx.run(
+        let _ = ctx.run(
             RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(width, 800.0))),
                 ..Default::default()
@@ -88,7 +88,7 @@ fn settings_columns_and_font_height_are_stable_at_multiple_dpi_scales() {
             crate::ui::typography::TextScale::ExtraLarge,
         );
         let prefs = AppPreferences::default();
-        ctx.run(
+        let _ = ctx.run(
             RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(600.0, 750.0))),
                 ..Default::default()
