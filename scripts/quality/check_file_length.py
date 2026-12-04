@@ -22,7 +22,7 @@ def line_count(path: Path) -> int:
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root)
     files = [Path(os.fsdecode(name)) for name in tracked.split(b"\0") if name]
     violations = []

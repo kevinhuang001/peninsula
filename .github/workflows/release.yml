@@ -176,11 +176,11 @@ jobs:
 
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target\release\island-lab.exe dist\island-lab.exe
-          Copy-Item assets\icons\app.ico dist\app.ico
+          Copy-Item assets\branding\app.ico dist\app.ico
           & $makensis "/DAPP_VERSION=$version" "/DAPP_VERSION_QUAD=$quad" `
             "/DAPP_EXE_PATH=$PWD\dist\island-lab.exe" `
-            "/DICON_PATH=$PWD\assets\icons\app.ico" `
-            "/DOUT_DIR=$PWD\dist" scripts\installer.nsi
+            "/DICON_PATH=$PWD\assets\branding\app.ico" `
+            "/DOUT_DIR=$PWD\dist" scripts\install\installer.nsi
           if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
 
           & $env:SIGNTOOL sign /f $env:SIGNING_P12 /p $env:SIGNING_P12_PASSWORD /fd SHA256 `

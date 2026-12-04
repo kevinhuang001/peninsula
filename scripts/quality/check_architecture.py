@@ -104,7 +104,7 @@ def check_builtin_imports(root):
 
 
 def main():
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     metadata = json.loads(subprocess.check_output(
         ["cargo", "metadata", "--format-version", "1", "--all-features", "--locked"],
         cwd=root,

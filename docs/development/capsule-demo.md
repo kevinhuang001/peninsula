@@ -19,7 +19,7 @@ and fixture on the same private bus. In that shell:
 cargo build --locked --features demo-power
 export PENINSULA_DEMO_POWER_FILE="$PWD/work/demo-power.json"
 mkdir -p work
-python scripts/demo-capsule.py --power-file "$PENINSULA_DEMO_POWER_FILE" \
+python scripts/demo/demo-capsule.py --power-file "$PENINSULA_DEMO_POWER_FILE" \
   --start-file "$PWD/work/start-recording" &
 target/debug/island-lab
 ```

@@ -6,14 +6,14 @@ if [ "$(uname -s)" != "Darwin" ]; then
     exit 1
 fi
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 APP="$HOME/Applications/灵动岛.app"
 STAGE="$ROOT/target/macos-app-stage.app"
 
 cd "$ROOT"
-"$ROOT/scripts/setup-macos-signing.sh"
+"$ROOT/scripts/release/setup-macos-signing.sh"
 cargo build --locked --release -p peninsula
-"$ROOT/scripts/sign-macos.sh" target/release/island-lab
+"$ROOT/scripts/release/sign-macos.sh" target/release/island-lab
 rm -rf "$STAGE"
 mkdir -p "$STAGE/Contents/MacOS" "$STAGE/Contents/Resources/Licenses" "$HOME/Applications"
 cp target/release/island-lab "$STAGE/Contents/MacOS/island-lab"
@@ -34,7 +34,7 @@ cat > "$STAGE/Contents/Info.plist" <<'PLIST'
 </dict>
 </dict></plist>
 PLIST
-"$ROOT/scripts/sign-macos.sh" "$STAGE"
+"$ROOT/scripts/release/sign-macos.sh" "$STAGE"
 rm -rf "$APP"
 mv "$STAGE" "$APP"
 open -n "$APP"

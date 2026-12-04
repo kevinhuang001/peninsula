@@ -1,5 +1,5 @@
 ﻿; 灵动岛 (island-lab) — per-user Windows installer.
-; Build from the repository root: makensis /DAPP_VERSION=0.1.0 scripts/installer.nsi
+; Build from the repository root: makensis /DAPP_VERSION=0.1.0 scripts/install/installer.nsi
 ; The CI workflow passes absolute paths so the script also works from anywhere.
 
 Unicode true
@@ -19,10 +19,10 @@ SetCompressor /SOLID lzma
   !define APP_VERSION_QUAD "0.1.0.0"
 !endif
 !ifndef APP_EXE_PATH
-  !define APP_EXE_PATH "..\target\release\island-lab.exe"
+  !define APP_EXE_PATH "..\..\target\release\island-lab.exe"
 !endif
 !ifndef ICON_PATH
-  !define ICON_PATH "..\assets\icons\app.ico"
+  !define ICON_PATH "..\..\assets\branding\app.ico"
 !endif
 !ifndef OUT_DIR
   !define OUT_DIR "..\dist"

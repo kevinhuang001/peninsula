@@ -8,4 +8,4 @@
 - Keep one owner for each piece of mutable state. Give each extension its lifecycle, generation and tasks in one instance. Advance revisions and schedule work only when the relevant state changes.
 - Keep the existing settings formats, identifiers, signing paths and application behavior. Remove superseded implementations and retain compatibility code only when required for valid existing data.
 - Add targeted regression coverage when changing state transitions, persistence, scheduling or UI interaction. Address lint findings at their source.
-- Run `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --locked --all-targets -- -D warnings`, `python3 scripts/check_file_length.py`, and `python3 scripts/check_architecture.py` before delivery.
+- Run `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --locked --all-targets -- -D warnings`, `python3 scripts/quality/check_file_length.py`, and `python3 scripts/quality/check_architecture.py` before delivery.
