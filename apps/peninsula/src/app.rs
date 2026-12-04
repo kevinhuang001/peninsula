@@ -2,36 +2,24 @@ use eframe::egui::{self, Vec2};
 use peninsula_contracts::{ExtensionId, NotificationKey, WidgetView};
 use std::{sync::Arc, time::Instant};
 
-mod animation;
 mod capsule;
-mod capsule_layout;
-mod dashboard;
-mod datasource;
 mod fonts;
 mod frame;
-mod host;
 use peninsula_ui::icons;
 #[cfg(test)]
 mod mascot_rendering_tests;
-mod notification;
-mod platform;
-mod preference_sync;
 #[cfg(test)]
 mod reader_rendering_tests;
 mod runtime;
+mod surfaces;
 use runtime::ApplicationRuntime;
-mod settings;
-mod state;
-mod trackpad;
-mod unlock;
-mod widget_layout;
 mod widgets;
 mod window;
 
+use capsule::state::IslandState;
 use icons::Icons;
-use settings::{AppPreferences, SettingsView};
-use state::IslandState;
-use widget_layout::FittedMeasure;
+use surfaces::settings::{AppPreferences, SettingsView};
+use widgets::layout::FittedMeasure;
 use window::widget_limit;
 
 const INITIAL_WINDOW_SIZE: [f32; 2] = [720.0, 372.0];
@@ -42,36 +30,36 @@ struct CapsuleState {
     last_expanded_width: Option<f32>,
     page_switch_from: Option<egui::Rect>,
     active_widget: ExtensionId,
-    widget_height: animation::Spring,
+    widget_height: capsule::animation::Spring,
     page_edge_grace: Option<(egui::Rect, Instant)>,
 }
 
 struct WindowState {
-    window_drag: platform::WindowDrag,
-    hover_focus: platform::HoverFocus,
-    trackpad_swipe: trackpad::TrackpadSwipe,
+    window_drag: window::native::WindowDrag,
+    hover_focus: window::native::HoverFocus,
+    trackpad_swipe: window::trackpad::TrackpadSwipe,
     #[cfg(target_os = "macos")]
-    scroll_monitor: Option<platform::ScrollMonitor>,
+    scroll_monitor: Option<window::native::ScrollMonitor>,
     last_platform_check: Option<Instant>,
     window_size: Vec2,
     monitor_size: Option<Vec2>,
 }
 
 struct Surfaces {
-    datasource_view: datasource::DataSourceView,
+    datasource_view: surfaces::datasource::DataSourceView,
     datasource_open: bool,
     settings_view: SettingsView,
     settings_open: bool,
     dashboard_open: bool,
     notification_center_page: usize,
     center_view: Option<((u64, usize), Arc<WidgetView>)>,
-    alert_surface: Option<(NotificationKey, notification::AlertSurface)>,
+    alert_surface: Option<(NotificationKey, surfaces::notifications::AlertSurface)>,
     quiet_bypassed: bool,
 }
 
 struct IslandApp {
-    datasource_icons: datasource::icons::DataSourceIcons,
-    unlock: unlock::UnlockView,
+    datasource_icons: surfaces::datasource::icons::DataSourceIcons,
+    unlock: surfaces::unlock::UnlockView,
     icons: Icons,
     preferences: AppPreferences,
     settings_revision: u64,
@@ -84,7 +72,11 @@ struct IslandApp {
 impl IslandApp {
     fn new(context: &egui::Context) -> Self {
         let mut preferences = AppPreferences::load();
-        settings::theme::install(context, preferences.accent_color, preferences.text_scale);
+        surfaces::settings::theme::install(
+            context,
+            preferences.accent_color,
+            preferences.text_scale,
+        );
         let runtime = ApplicationRuntime::open(&preferences);
         let extensions = &runtime.extensions;
         preferences.read_extension_settings(extensions);
@@ -120,13 +112,13 @@ impl IslandApp {
                 last_expanded_width: None,
                 page_switch_from: None,
                 active_widget: active_widget.clone(),
-                widget_height: animation::Spring::new(initial_widget_height),
+                widget_height: capsule::animation::Spring::new(initial_widget_height),
                 page_edge_grace: None,
             },
             window_state: WindowState {
-                window_drag: platform::WindowDrag::default(),
-                hover_focus: platform::HoverFocus::default(),
-                trackpad_swipe: trackpad::TrackpadSwipe::default(),
+                window_drag: window::native::WindowDrag::default(),
+                hover_focus: window::native::HoverFocus::default(),
+                trackpad_swipe: window::trackpad::TrackpadSwipe::default(),
                 #[cfg(target_os = "macos")]
                 scroll_monitor: None,
                 last_platform_check: None,
@@ -134,7 +126,7 @@ impl IslandApp {
                 monitor_size: None,
             },
             surfaces: Surfaces {
-                datasource_view: datasource::DataSourceView::default(),
+                datasource_view: surfaces::datasource::DataSourceView::default(),
                 datasource_open: false,
                 settings_view,
                 settings_open: false,

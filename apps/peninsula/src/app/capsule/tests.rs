@@ -1,5 +1,5 @@
 use super::{capsule_height, corner_radius, drag_handle_bounds, show, CapsuleWidgets};
-use crate::app::settings::{AppPreferences, SettingsView};
+use crate::app::surfaces::settings::{AppPreferences, SettingsView};
 use eframe::egui::{self, Pos2, Rect, Vec2};
 
 #[test]

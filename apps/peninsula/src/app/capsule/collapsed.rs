@@ -1,8 +1,6 @@
-use crate::app::{
-    capsule_layout::{fitted_widths, CapsuleItem, CHIP_HEIGHT, ITEM_GAP},
-    settings::AppPreferences,
-    unlock::{self, UnlockHandoff},
-};
+use crate::app::capsule::layout::{fitted_widths, CapsuleItem, CHIP_HEIGHT, ITEM_GAP};
+use crate::app::surfaces::settings::AppPreferences;
+use crate::app::surfaces::unlock::{self, UnlockHandoff};
 use eframe::egui::{self, Pos2, Rect, Sense, Vec2};
 use peninsula_contracts::{ActionInvocation, Prompt};
 use peninsula_ui::icons::Icons;

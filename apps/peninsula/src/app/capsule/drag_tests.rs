@@ -1,5 +1,5 @@
 use super::{show, CapsuleWidgets};
-use crate::app::settings::{AppPreferences, SettingsView};
+use crate::app::surfaces::settings::{AppPreferences, SettingsView};
 use eframe::egui::{self, pos2, vec2, Event, Modifiers, PointerButton, RawInput, Rect};
 
 #[test]

@@ -1,3 +1,5 @@
+pub(super) mod layout;
+
 use peninsula_contracts::ExtensionId;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
