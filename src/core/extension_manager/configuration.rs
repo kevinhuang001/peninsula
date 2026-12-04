@@ -16,7 +16,7 @@ impl ExtensionManager {
                 "扩展未注册。",
             )];
         };
-        let mut checks = vec![match self.states[owner] {
+        let mut checks = vec![match self.instances[owner].state {
             LifecycleState::Running => {
                 DiagnosticCheck::passed("extension-runtime", "扩展运行状态", "扩展正在运行。")
             }
@@ -68,7 +68,7 @@ impl ExtensionManager {
                 ));
             }
         }
-        checks.extend(self.extensions[owner].doctor());
+        checks.extend(self.instances[owner].runtime.doctor());
         checks
     }
 
@@ -101,10 +101,11 @@ impl ExtensionManager {
                 .remove(&(id.clone(), setting_key.to_owned()));
             return Ok(());
         }
-        let task = self.extensions[owner]
+        let task = self.instances[owner]
+            .runtime
             .setting_search(&search.provider, query)
             .ok_or_else(|| format!("search provider {} is unavailable", search.provider))?;
-        if self.states[owner] != LifecycleState::Running {
+        if self.instances[owner].state != LifecycleState::Running {
             return Err("扩展已停用".into());
         }
         let key = (id.clone(), setting_key.to_owned());
@@ -113,7 +114,7 @@ impl ExtensionManager {
         let cancel = cancellation.clone();
         let (sender, receiver) = mpsc::channel();
         self.context
-            .scoped_at(id, self.generations[owner])
+            .scoped_at(id, self.instances[owner].generation)
             .tasks()
             .spawn(format!("settings-search-{id}"), move |scope| {
                 if !scope.is_cancelled() {
@@ -207,16 +208,22 @@ impl ExtensionManager {
             return Ok(ExtensionOutput::default());
         };
         let effective = effective.clone();
-        if policy == ReloadPolicy::Reload && self.states[owner] == LifecycleState::Running {
-            let ids: Vec<_> = self.active_contributions[owner].keys().cloned().collect();
+        if policy == ReloadPolicy::Reload && self.instances[owner].state == LifecycleState::Running
+        {
+            let ids: Vec<_> = self.instances[owner]
+                .active_contributions
+                .keys()
+                .cloned()
+                .collect();
             for active_id in ids {
                 self.stop_contribution(owner, &active_id);
                 self.contribution_failures.remove(&active_id);
             }
         }
-        let mut output = if self.states[owner] == LifecycleState::Running {
-            self.extensions[owner].on_settings_changed(
-                &self.context.scoped_at(id, self.generations[owner]),
+        let mut output = if self.instances[owner].state == LifecycleState::Running {
+            let instance = &mut self.instances[owner];
+            instance.runtime.on_settings_changed(
+                &self.context.scoped_at(id, instance.generation),
                 id,
                 &effective,
                 policy,

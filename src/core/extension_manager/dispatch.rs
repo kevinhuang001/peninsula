@@ -10,26 +10,16 @@ impl ExtensionManager {
         let mut wake = active_widget.and_then(|id| self.widget_cache.refresh_at(id));
         wake = wake
             .into_iter()
-            .chain(
-                self.active_prompt
-                    .as_ref()
-                    .and_then(|active| active.deadline),
-            )
-            .chain(
-                (self.prompt_visible
-                    && self.active_prompt.is_none()
-                    && !self.prompt_queue.is_empty())
-                .then_some(now),
-            )
+            .chain(self.prompts.next_wake(now))
             .chain((!self.setting_searches.is_empty()).then_some(now + Duration::from_millis(100)))
             .min();
-        for owner in 0..self.extensions.len() {
-            if self.states[owner] != LifecycleState::Running {
+        for owner in 0..self.instances.len() {
+            if self.instances[owner].state != LifecycleState::Running {
                 continue;
             }
             let due = match self.registry.extensions()[owner].execution_policy {
                 crate::contracts::ExecutionPolicy::Interval(interval) => {
-                    Some(self.last_updates[owner].unwrap_or(now) + interval)
+                    Some(self.instances[owner].last_update.unwrap_or(now) + interval)
                 }
                 crate::contracts::ExecutionPolicy::WhenVisible if self.visible => {
                     Some(now + Duration::from_secs(1))
@@ -63,7 +53,7 @@ impl ExtensionManager {
         output: ExtensionOutput,
     ) -> ExtensionOutput {
         let id = self.registry.extensions()[owner].id.clone();
-        self.track_scoped_output(owner, &id, self.generations[owner], output)
+        self.track_scoped_output(owner, &id, self.instances[owner].generation, output)
     }
 
     pub(super) fn track_scoped_output(
@@ -74,7 +64,7 @@ impl ExtensionManager {
         mut output: ExtensionOutput,
     ) -> ExtensionOutput {
         let id = self.registry.extensions()[owner].id.clone();
-        if self.states[owner] == LifecycleState::Running {
+        if self.instances[owner].state == LifecycleState::Running {
             self.sync_dynamic_contributions(owner);
             self.reconcile_contributions(owner);
         }
@@ -88,11 +78,13 @@ impl ExtensionManager {
         }
         for task in &mut output.schedule {
             task.task_id = format!("{source}::{generation}::{}", task.task_id);
-            self.owned_tasks[owner].insert(task.task_id.clone());
+            self.instances[owner]
+                .owned_tasks
+                .insert(task.task_id.clone());
         }
         for task in &mut output.cancel_tasks {
             *task = format!("{source}::{generation}::{task}");
-            self.owned_tasks[owner].remove(task);
+            self.instances[owner].owned_tasks.remove(task);
         }
         output.notifications.retain(|n| {
             self.accepts_notification(&n.source_id)
@@ -100,7 +92,9 @@ impl ExtensionManager {
                     .registry
                     .owner(&n.source_id)
                     .is_some_and(|d| d.id == id)
-                && self.extensions[owner].handles_notification(&n.source_id)
+                && self.instances[owner]
+                    .runtime
+                    .handles_notification(&n.source_id)
         });
         output.resolved_notifications.retain(|key| {
             self.registry
@@ -127,7 +121,7 @@ impl ExtensionManager {
         let prompts = std::mem::take(&mut output.prompts);
         for prompt in prompts {
             output.invalidated.push(prompt.contribution_id.clone());
-            self.prompt_queue.push_back(prompt);
+            self.prompts.push(prompt);
         }
         output
     }
@@ -135,20 +129,23 @@ impl ExtensionManager {
     pub fn update(&mut self, now: Instant) -> Vec<ExtensionOutput> {
         self.context.reap_tasks();
         let mut outputs = std::mem::take(&mut self.startup_output);
-        for owner in 0..self.extensions.len() {
-            if self.states[owner] != LifecycleState::Running {
+        for owner in 0..self.instances.len() {
+            if self.instances[owner].state != LifecycleState::Running {
                 continue;
             }
             let due = match self.registry.extensions()[owner].execution_policy {
                 crate::contracts::ExecutionPolicy::EventDriven => false,
                 crate::contracts::ExecutionPolicy::WhenVisible => self.visible,
-                crate::contracts::ExecutionPolicy::OnEnable => self.last_updates[owner].is_none(),
-                crate::contracts::ExecutionPolicy::Interval(d) => self.last_updates[owner]
+                crate::contracts::ExecutionPolicy::OnEnable => {
+                    self.instances[owner].last_update.is_none()
+                }
+                crate::contracts::ExecutionPolicy::Interval(d) => self.instances[owner]
+                    .last_update
                     .is_none_or(|last| now.saturating_duration_since(last) >= d),
             };
             if due {
-                let output = self.extensions[owner].update(now);
-                self.last_updates[owner] = Some(now);
+                let output = self.instances[owner].runtime.update(now);
+                self.instances[owner].last_update = Some(now);
                 outputs.push(self.track_output(owner, output));
             }
         }
@@ -178,7 +175,9 @@ impl ExtensionManager {
                 .get(&id)
                 .is_some_and(|run| run.context.generation() == context.generation())
             {
-                let output = self.extensions[owner].on_contribution_update(&context, &id, now);
+                let output = self.instances[owner]
+                    .runtime
+                    .on_contribution_update(&context, &id, now);
                 outputs.push(self.track_scoped_output(owner, &id, context.generation(), output));
             }
         }
@@ -196,16 +195,16 @@ impl ExtensionManager {
                 let Some(&owner) = self.owners.get(&id) else {
                     return Vec::new();
                 };
-                if self.states[owner] != LifecycleState::Running
-                    || !self.owned_tasks[owner].remove(task)
+                if self.instances[owner].state != LifecycleState::Running
+                    || !self.instances[owner].owned_tasks.remove(task)
                 {
                     return Vec::new();
                 }
                 let local = Event::Custom(local.into());
                 if self.registry.extensions()[owner].id == id
-                    && self.generations[owner] == generation
+                    && self.instances[owner].generation == generation
                 {
-                    let output = self.extensions[owner].on_event(&local, now);
+                    let output = self.instances[owner].runtime.on_event(&local, now);
                     return vec![self.track_output(owner, output)];
                 }
                 return self
@@ -229,8 +228,8 @@ impl ExtensionManager {
         for id in subscribers {
             outputs.extend(self.contribution_event(&id, None, event, now));
         }
-        for owner in 0..self.extensions.len() {
-            if self.states[owner] == LifecycleState::Running
+        for owner in 0..self.instances.len() {
+            if self.instances[owner].state == LifecycleState::Running
                 && self.registry.extensions()[owner]
                     .contributions
                     .iter()
@@ -238,7 +237,7 @@ impl ExtensionManager {
                         entry.kind == ContributionKind::EventHandler && entry.events.is_empty()
                     })
             {
-                let output = self.extensions[owner].on_event(event, now);
+                let output = self.instances[owner].runtime.on_event(event, now);
                 outputs.push(self.track_output(owner, output));
             }
         }
@@ -257,7 +256,9 @@ impl ExtensionManager {
         if expected_generation.is_some_and(|expected| expected != context.generation()) {
             return None;
         }
-        let output = self.extensions[owner].on_contribution_event(&context, id, event, now);
+        let output = self.instances[owner]
+            .runtime
+            .on_contribution_event(&context, id, event, now);
         Some(self.track_scoped_output(owner, id, context.generation(), output))
     }
 
@@ -268,7 +269,7 @@ impl ExtensionManager {
         now: Instant,
     ) -> Result<ExtensionOutput, String> {
         let owner = *self.owners.get(source_id).ok_or("unknown action source")?;
-        if self.states[owner] != LifecycleState::Running {
+        if self.instances[owner].state != LifecycleState::Running {
             return Err("extension stopped".into());
         }
         if self.registry.get(source_id).is_some_and(|entry| {
@@ -282,11 +283,12 @@ impl ExtensionManager {
         }
         if let Some(run) = self.contribution_runs.get(source_id) {
             let context = run.context.clone();
-            let output =
-                self.extensions[owner].on_contribution_action(&context, source_id, action, now);
+            let output = self.instances[owner]
+                .runtime
+                .on_contribution_action(&context, source_id, action, now);
             return Ok(self.track_scoped_output(owner, source_id, context.generation(), output));
         }
-        let output = self.extensions[owner].on_action(action, now);
+        let output = self.instances[owner].runtime.on_action(action, now);
         Ok(self.track_output(owner, output))
     }
 
@@ -294,7 +296,7 @@ impl ExtensionManager {
         let (scheduled, mut canceled) = self.context.drain_tasks();
         for key in &canceled {
             if let Some(owner) = task_owner(key).and_then(|(id, _, _)| self.owners.get(&id)) {
-                self.owned_tasks[*owner].remove(key);
+                self.instances[*owner].owned_tasks.remove(key);
             }
         }
         let schedule = scheduled
@@ -303,14 +305,14 @@ impl ExtensionManager {
                 let (id, generation, _) = task_owner(&task_id)?;
                 let owner = *self.owners.get(&id)?;
                 let active = if self.registry.extensions()[owner].id == id {
-                    self.generations[owner] == generation
+                    self.instances[owner].generation == generation
                 } else {
                     self.contribution_runs
                         .get(&id)
                         .is_some_and(|run| run.context.generation() == generation)
                 };
-                if self.states[owner] == LifecycleState::Running && active {
-                    self.owned_tasks[owner].insert(task_id.clone());
+                if self.instances[owner].state == LifecycleState::Running && active {
+                    self.instances[owner].owned_tasks.insert(task_id.clone());
                     Some(crate::contracts::ScheduledTask { task_id, deadline })
                 } else {
                     canceled.push(task_id);

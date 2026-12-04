@@ -2,8 +2,12 @@ mod dispatch;
 
 mod configuration;
 mod contributions;
+mod instance;
 mod lifecycle;
+use instance::{ExtensionInstance, LifecycleState};
 mod presentation;
+mod prompts;
+use prompts::PromptQueue;
 
 use crate::{
     contracts::{
@@ -14,7 +18,7 @@ use crate::{
     extension::{ExtensionContext, ExtensionRegistry, LifecycleManager, RuntimeExtension},
 };
 use std::{
-    collections::{BTreeMap, HashMap, VecDeque},
+    collections::{BTreeMap, HashMap},
     path::PathBuf,
     sync::{mpsc, Arc},
     time::{Duration, Instant},
@@ -32,28 +36,11 @@ impl Drop for SettingSearchJob {
     }
 }
 
-struct ActivePrompt {
-    prompt: Prompt,
-    remaining: Duration,
-    deadline: Option<Instant>,
-}
-
 pub struct SettingSearchResult {
     pub extension_id: ExtensionId,
     pub setting_key: String,
     pub query: String,
     pub result: Result<Vec<SearchOption>, String>,
-}
-/// All feature implementations are registered through this host collection.
-/// It routes by extension IDs and keeps feature logic out of App and Capsule.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum LifecycleState {
-    Registered,
-    Starting,
-    Running,
-    Stopping,
-    Stopped,
-    Failed,
 }
 struct ContributionRun {
     context: ExtensionContext,
@@ -67,17 +54,12 @@ pub struct ExtensionManager {
     settings_errors: HashMap<ExtensionId, String>,
     contribution_settings: SettingsStore,
     contribution_preferences: BTreeMap<ExtensionId, bool>,
-    active_contributions: Vec<BTreeMap<ExtensionId, Settings>>,
     contribution_runs: HashMap<ExtensionId, ContributionRun>,
     contribution_failures: HashMap<ExtensionId, String>,
     contribution_generation: u64,
-    states: Vec<LifecycleState>,
-    generations: Vec<u64>,
-    last_updates: Vec<Option<Instant>>,
-    owned_tasks: Vec<std::collections::HashSet<String>>,
     visible: bool,
     motion_policy: crate::contracts::mascot::MotionPolicy,
-    extensions: Vec<Box<dyn RuntimeExtension>>,
+    instances: Vec<ExtensionInstance>,
     lifecycle: LifecycleManager,
     context: ExtensionContext,
     owners: HashMap<ExtensionId, usize>,
@@ -87,9 +69,7 @@ pub struct ExtensionManager {
     widget_cache: ViewCache<ExtensionId, Option<Arc<WidgetView>>>,
     capsule_cache: ViewCache<usize, Vec<Arc<crate::contracts::CapsuleView>>>,
     setting_searches: HashMap<(ExtensionId, String), SettingSearchJob>,
-    prompt_queue: VecDeque<Prompt>,
-    active_prompt: Option<ActivePrompt>,
-    prompt_visible: bool,
+    prompts: PromptQueue,
 }
 
 impl ExtensionManager {
@@ -116,11 +96,17 @@ impl ExtensionManager {
         contribution_preferences: BTreeMap<ExtensionId, bool>,
     ) -> Self {
         let mut registry = ExtensionRegistry::default();
-        for runtime in &extensions {
-            registry
-                .register(runtime.registration_descriptor())
-                .expect("valid extension descriptor");
-        }
+        let instances = extensions
+            .into_iter()
+            .map(|runtime| {
+                let descriptor = runtime.registration_descriptor();
+                let id = descriptor.id.clone();
+                registry
+                    .register(descriptor)
+                    .expect("valid extension descriptor");
+                ExtensionInstance::new(id, runtime)
+            })
+            .collect();
         let catalog_path = lifecycle_path
             .as_ref()
             .map(|_| context.config_dir().join("contribution-catalog.json"));
@@ -134,17 +120,12 @@ impl ExtensionManager {
                 context.config_dir().join("contribution-settings.json"),
             ),
             contribution_preferences,
-            active_contributions: vec![BTreeMap::new(); extensions.len()],
             contribution_runs: HashMap::new(),
             contribution_failures: HashMap::new(),
             contribution_generation: 0,
-            states: vec![LifecycleState::Registered; extensions.len()],
-            generations: vec![0; extensions.len()],
-            last_updates: vec![None; extensions.len()],
-            owned_tasks: vec![Default::default(); extensions.len()],
             visible: true,
             motion_policy: Default::default(),
-            extensions,
+            instances,
             lifecycle: LifecycleManager::load(lifecycle_path),
             settings: SettingsStore::open(context.config_dir().join("extension-settings.json")),
             context,
@@ -154,9 +135,7 @@ impl ExtensionManager {
             widget_cache: ViewCache::default(),
             capsule_cache: ViewCache::default(),
             setting_searches: HashMap::new(),
-            prompt_queue: VecDeque::new(),
-            active_prompt: None,
-            prompt_visible: false,
+            prompts: PromptQueue::default(),
         };
         for (index, descriptor) in host.registry.extensions().iter().enumerate() {
             for entry in &descriptor.contributions {
@@ -176,7 +155,7 @@ impl ExtensionManager {
                 }
             }
         }
-        for index in 0..host.extensions.len() {
+        for index in 0..host.instances.len() {
             host.load_contribution_settings(index);
         }
         host.start_enabled_extensions();
@@ -188,28 +167,10 @@ impl ExtensionManager {
     }
 
     pub fn active_prompt(&mut self, now: Instant, visible: bool) -> Option<Prompt> {
-        self.prompt_visible = visible;
-        let expired = self
-            .active_prompt
-            .as_ref()
-            .and_then(|active| active.deadline)
-            .is_some_and(|deadline| now >= deadline);
-        if expired {
-            self.active_prompt = None;
-        } else if let Some(active) = &mut self.active_prompt {
-            if let Some(deadline) = active.deadline.filter(|_| !visible) {
-                active.remaining = deadline.saturating_duration_since(now);
-                active.deadline = None;
-            } else if active.deadline.is_none() && visible {
-                active.deadline = Some(now + active.remaining);
-            }
-        }
-        while self.active_prompt.is_none() && visible {
-            let prompt = self.prompt_queue.pop_front()?;
-            let valid = self
-                .owners
+        self.prompts.update(now, visible, |prompt| {
+            self.owners
                 .get(&prompt.source_extension_id)
-                .is_some_and(|owner| self.states[*owner] == LifecycleState::Running)
+                .is_some_and(|&owner| self.instances[owner].state == LifecycleState::Running)
                 && self
                     .registry
                     .get(&prompt.contribution_id)
@@ -217,20 +178,10 @@ impl ExtensionManager {
                 && self
                     .registry
                     .owner(&prompt.contribution_id)
-                    .is_some_and(|owner| owner.id == prompt.source_extension_id);
-            if valid {
-                let duration = prompt.duration.max(Duration::from_millis(250));
-                self.active_prompt = Some(ActivePrompt {
-                    prompt,
-                    remaining: duration,
-                    deadline: Some(now + duration),
-                });
-            }
-        }
-        self.active_prompt
-            .as_ref()
-            .map(|active| active.prompt.clone())
+                    .is_some_and(|owner| owner.id == prompt.source_extension_id)
+        })
     }
+
     pub fn invalidate_views(&mut self, id: &ExtensionId) {
         self.widget_cache.invalidate(id);
         if let Some(owner) = self.owners.get(id) {
@@ -239,17 +190,16 @@ impl ExtensionManager {
     }
 
     pub fn mascot_sources(&self) -> Vec<crate::core::mascot::MascotSource> {
-        self.extensions
+        self.instances
             .iter()
-            .enumerate()
-            .filter(|(i, _)| self.states[*i] == LifecycleState::Running)
-            .filter_map(|(owner, e)| {
-                let expressions = e.mascot_expressions();
+            .filter(|instance| instance.state == LifecycleState::Running)
+            .filter_map(|instance| {
+                let expressions = instance.runtime.mascot_expressions();
                 (!expressions.is_empty()).then(|| {
                     (
-                        self.registry.extensions()[owner].id.clone(),
+                        instance.id.clone(),
                         expressions,
-                        e.mascot_state(),
+                        instance.runtime.mascot_state(),
                     )
                 })
             })
@@ -260,11 +210,10 @@ impl ExtensionManager {
     }
 
     pub fn on_notifications_committed(&mut self, notifications: &[Notification]) {
-        for (i, extension) in self.extensions.iter_mut().enumerate() {
-            if self.states[i] != LifecycleState::Running {
-                continue;
+        for instance in &mut self.instances {
+            if instance.state == LifecycleState::Running {
+                instance.runtime.on_notifications_committed(notifications);
             }
-            extension.on_notifications_committed(notifications);
         }
     }
 
@@ -272,11 +221,10 @@ impl ExtensionManager {
         &self,
         notification: &Notification,
     ) -> NotificationPresentation {
-        self.extensions
+        self.instances
             .iter()
-            .enumerate()
-            .filter(|(i, _)| self.states[*i] == LifecycleState::Running)
-            .map(|(_, e)| e)
+            .filter(|instance| instance.state == LifecycleState::Running)
+            .map(|instance| &instance.runtime)
             .find(|extension| extension.handles_notification(&notification.source_id))
             .map_or_else(
                 || NotificationPresentation::from_notification(notification),
@@ -293,13 +241,15 @@ impl ExtensionManager {
         action: &NotificationAction,
     ) -> Result<(), String> {
         let Some(owner) = self
-            .extensions
+            .instances
             .iter()
             .enumerate()
-            .filter(|(i, _)| self.states[*i] == LifecycleState::Running)
-            .find_map(|(owner, extension)| {
+            .filter(|(_, instance)| instance.state == LifecycleState::Running)
+            .find_map(|(owner, instance)| {
                 (self.registry.get(&notification.source_id).is_some()
-                    && extension.handles_notification(&notification.source_id))
+                    && instance
+                        .runtime
+                        .handles_notification(&notification.source_id))
                 .then_some(owner)
             })
         else {
@@ -308,7 +258,9 @@ impl ExtensionManager {
                 notification.source_id
             ));
         };
-        let result = self.extensions[owner].on_notification_action(notification, action);
+        let result = self.instances[owner]
+            .runtime
+            .on_notification_action(notification, action);
         for contribution in &self.registry.extensions()[owner].contributions {
             self.widget_cache.invalidate(&contribution.id);
         }
@@ -320,16 +272,17 @@ impl ExtensionManager {
 impl Drop for ExtensionManager {
     fn drop(&mut self) {
         self.setting_searches.clear();
-        for owner in 0..self.extensions.len() {
-            if self.states[owner] != LifecycleState::Running {
+        for owner in 0..self.instances.len() {
+            if self.instances[owner].state != LifecycleState::Running {
                 continue;
             }
-            self.states[owner] = LifecycleState::Stopping;
+            self.instances[owner].state = LifecycleState::Stopping;
             self.reconcile_contributions(owner);
-            let id = &self.registry.extensions()[owner].id;
-            let context = self.context.scoped_at(id, self.generations[owner]);
+            let instance = &mut self.instances[owner];
+            let id = &instance.id;
+            let context = self.context.scoped_at(id, instance.generation);
             context.tasks().cancel();
-            if let Err(error) = self.extensions[owner].on_stop(&context) {
+            if let Err(error) = instance.runtime.on_stop(&context) {
                 context.log(id, &format!("Extension on_stop failed: {error}"));
             }
             if !context.shutdown_tasks() {

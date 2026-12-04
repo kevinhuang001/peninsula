@@ -3,7 +3,9 @@ use crate::extension::ExtensionLifecycleRecord;
 
 impl ExtensionManager {
     pub fn state(&self, id: &ExtensionId) -> Option<LifecycleState> {
-        self.owners.get(id).map(|&owner| self.states[owner])
+        self.owners
+            .get(id)
+            .map(|&owner| self.instances[owner].state)
     }
     pub fn desired_enabled(&self, id: &ExtensionId) -> bool {
         self.lifecycle
@@ -19,7 +21,7 @@ impl ExtensionManager {
     pub fn running(&self, id: &ExtensionId) -> bool {
         self.owners
             .get(id)
-            .is_some_and(|&owner| self.states[owner] == LifecycleState::Running)
+            .is_some_and(|&owner| self.instances[owner].state == LifecycleState::Running)
     }
     pub fn status(&self, id: &ExtensionId) -> String {
         if let Some(failure) = self
@@ -33,7 +35,7 @@ impl ExtensionManager {
             if let Some(message) = self
                 .owners
                 .get(id)
-                .and_then(|&owner| self.extensions[owner].status_message())
+                .and_then(|&owner| self.instances[owner].runtime.status_message())
             {
                 return message;
             }
@@ -50,8 +52,8 @@ impl ExtensionManager {
     pub fn set_motion_policy(&mut self, policy: crate::contracts::mascot::MotionPolicy) {
         if self.motion_policy != policy {
             self.motion_policy = policy;
-            for (owner, runtime) in self.extensions.iter_mut().enumerate() {
-                runtime.set_motion_policy(policy);
+            for (owner, instance) in self.instances.iter_mut().enumerate() {
+                instance.runtime.set_motion_policy(policy);
                 self.capsule_cache.invalidate(&owner);
             }
             for c in self.registry.by_kind(ContributionKind::Widget) {
@@ -89,11 +91,13 @@ impl ExtensionManager {
             for entry in &descriptor.contributions {
                 self.contribution_failures.remove(&entry.id);
             }
-            self.generations[owner] += 1;
+            self.instances[owner].generation += 1;
         }
-        let context = self.context.scoped_at(&id, self.generations[owner]);
+        let context = self
+            .context
+            .scoped_at(&id, self.instances[owner].generation);
         let previous = self.lifecycle.record(&id).cloned();
-        self.states[owner] = if enabled {
+        self.instances[owner].state = if enabled {
             LifecycleState::Starting
         } else {
             LifecycleState::Stopping
@@ -103,7 +107,7 @@ impl ExtensionManager {
                 .retain(|(search_owner, _), _| search_owner != &id);
             self.reconcile_contributions(owner);
         }
-        let extension = &mut self.extensions[owner];
+        let extension = &mut self.instances[owner].runtime;
         let mut configured = None;
         let mut result = if enabled {
             if let Some(settings) = self.effective_settings.get(&id) {
@@ -131,28 +135,19 @@ impl ExtensionManager {
         if (!enabled || result.is_err()) && !context.shutdown_tasks() {
             result = Err("扩展后台任务未在停止时限内退出".into());
         }
-        self.states[owner] = if result.is_err() {
+        self.instances[owner].state = if result.is_err() {
             LifecycleState::Failed
         } else if enabled {
             LifecycleState::Running
         } else {
             LifecycleState::Stopped
         };
-        if self.states[owner] != LifecycleState::Running {
-            let owner_id = id.clone();
-            self.prompt_queue
-                .retain(|prompt| prompt.source_extension_id != owner_id);
-            if self
-                .active_prompt
-                .as_ref()
-                .is_some_and(|active| active.prompt.source_extension_id == owner_id)
-            {
-                self.active_prompt = None;
-            }
+        if self.instances[owner].state != LifecycleState::Running {
+            self.prompts.cancel_owner(&id);
             self.setting_searches
-                .retain(|(search_owner, _), _| search_owner != &owner_id);
+                .retain(|(search_owner, _), _| search_owner != &id);
         }
-        if self.states[owner] == LifecycleState::Running {
+        if self.instances[owner].state == LifecycleState::Running {
             self.sync_dynamic_contributions(owner);
             self.reconcile_contributions(owner);
             if let Some(output) = configured {
@@ -160,10 +155,10 @@ impl ExtensionManager {
                 self.startup_output.push(output);
             }
         }
-        self.last_updates[owner] = None;
-        if self.states[owner] != LifecycleState::Running {
+        self.instances[owner].last_update = None;
+        if self.instances[owner].state != LifecycleState::Running {
             self.startup_output.push(ExtensionOutput {
-                cancel_tasks: self.owned_tasks[owner].drain().collect(),
+                cancel_tasks: self.instances[owner].owned_tasks.drain().collect(),
                 ..Default::default()
             });
         }

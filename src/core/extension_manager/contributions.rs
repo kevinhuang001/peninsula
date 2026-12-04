@@ -2,7 +2,7 @@ use super::*;
 
 impl ExtensionManager {
     pub(super) fn sync_dynamic_contributions(&mut self, index: usize) {
-        let Some(snapshot) = self.extensions[index].dynamic_contributions() else {
+        let Some(snapshot) = self.instances[index].runtime.dynamic_contributions() else {
             return;
         };
         self.replace_dynamic_snapshot(index, snapshot);
@@ -130,7 +130,7 @@ impl ExtensionManager {
             self.contribution_failures
                 .retain(|id, _| self.contribution_preferences.get(id) == preferences.get(id));
             self.contribution_preferences = preferences;
-            for owner in 0..self.extensions.len() {
+            for owner in 0..self.instances.len() {
                 self.reconcile_contributions(owner);
             }
         }
@@ -141,7 +141,7 @@ impl ExtensionManager {
         let extension_id = descriptor.id.clone();
         let mut consumers = BTreeMap::new();
         let mut resources = std::collections::BTreeSet::new();
-        if self.states[owner] == LifecycleState::Running {
+        if self.instances[owner].state == LifecycleState::Running {
             for entry in descriptor.contributions.iter().filter(|entry| {
                 matches!(
                     entry.kind,
@@ -170,7 +170,7 @@ impl ExtensionManager {
                                         .is_some_and(|value| field.activation_ready(value))
                             })
                         } else {
-                            self.extensions[owner].contribution_setup_complete(
+                            self.instances[owner].runtime.contribution_setup_complete(
                                 &entry.id,
                                 values.unwrap_or(&Settings::new()),
                             )
@@ -181,7 +181,8 @@ impl ExtensionManager {
                 resources.extend(entry.dependencies.iter().cloned());
             }
         }
-        let mut removed: Vec<_> = self.active_contributions[owner]
+        let mut removed: Vec<_> = self.instances[owner]
+            .active_contributions
             .keys()
             .filter(|id| !consumers.contains_key(*id) && !resources.contains(*id))
             .cloned()
@@ -226,17 +227,16 @@ impl ExtensionManager {
             self.stop_contribution(owner, &id);
             next.remove(&id);
         }
-        let previous = &mut self.active_contributions[owner];
+        let instance = &mut self.instances[owner];
+        let previous = &mut instance.active_contributions;
         if *previous != next {
             for id in previous.keys().chain(next.keys()) {
                 self.widget_cache.invalidate(id);
             }
             self.capsule_cache.invalidate(&owner);
             *previous = next;
-            self.extensions[owner].on_contribution_state(
-                &self
-                    .context
-                    .scoped_at(&extension_id, self.generations[owner]),
+            instance.runtime.on_contribution_state(
+                &self.context.scoped_at(&extension_id, instance.generation),
                 previous,
             );
         }
@@ -255,7 +255,10 @@ impl ExtensionManager {
             id,
             self.contribution_generation,
         );
-        match self.extensions[owner].on_contribution_start(&context, id) {
+        match self.instances[owner]
+            .runtime
+            .on_contribution_start(&context, id)
+        {
             Ok(()) => {
                 self.contribution_runs.insert(
                     id.clone(),
@@ -268,7 +271,9 @@ impl ExtensionManager {
             }
             Err(error) => {
                 context.tasks().cancel();
-                let _ = self.extensions[owner].on_contribution_stop(&context, id);
+                let _ = self.instances[owner]
+                    .runtime
+                    .on_contribution_stop(&context, id);
                 context.shutdown_tasks();
                 self.contribution_failures.insert(id.clone(), error);
                 false
@@ -282,7 +287,7 @@ impl ExtensionManager {
         };
         let prefix = format!("{id}::{}::", run.context.generation());
         let mut canceled = Vec::new();
-        self.owned_tasks[owner].retain(|key| {
+        self.instances[owner].owned_tasks.retain(|key| {
             if key.starts_with(&prefix) {
                 canceled.push(key.clone());
                 false
@@ -297,7 +302,9 @@ impl ExtensionManager {
             });
         }
         run.context.tasks().cancel();
-        let stopped = self.extensions[owner].on_contribution_stop(&run.context, id);
+        let stopped = self.instances[owner]
+            .runtime
+            .on_contribution_stop(&run.context, id);
         if !run.context.shutdown_tasks() {
             self.contribution_failures
                 .insert(id.clone(), "后台任务未在停止时限内退出".into());

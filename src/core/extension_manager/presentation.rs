@@ -15,7 +15,7 @@ impl ExtensionManager {
                     .filter(|d| {
                         self.owners.get(&d.id).is_some_and(|&owner| {
                             self.contribution_running(&d.id)
-                                && self.extensions[owner].widget_visibility(&d.id)
+                                && self.instances[owner].runtime.widget_visibility(&d.id)
                                     == WidgetVisibility::Visible
                         })
                     })
@@ -89,7 +89,7 @@ impl ExtensionManager {
         if !self.contribution_running(id) {
             return None;
         }
-        let extension = self.extensions.get(owner)?;
+        let extension = &self.instances.get(owner)?.runtime;
         self.widget_cache
             .get_or_build(id.clone(), now, || {
                 let view = extension.widget_view(id).map(|mut view| {
@@ -116,20 +116,21 @@ impl ExtensionManager {
     }
 
     pub fn capsule_views(&mut self, now: Instant) -> Vec<Arc<crate::contracts::CapsuleView>> {
-        for (index, extension) in self
-            .extensions
+        for (index, instance) in self
+            .instances
             .iter()
             .enumerate()
-            .filter(|(index, _)| self.states[*index] == LifecycleState::Running)
+            .filter(|(_, instance)| instance.state == LifecycleState::Running)
         {
             self.capsule_cache.get_or_build(index, now, || {
                 (
-                    extension
+                    instance
+                        .runtime
                         .capsule_views()
                         .into_iter()
                         .filter(|view| {
                             self.owners.get(&view.id) == Some(&index)
-                                && self.active_contributions[index].contains_key(&view.id)
+                                && instance.active_contributions.contains_key(&view.id)
                                 && self
                                     .registry
                                     .get(&view.id)
@@ -137,14 +138,14 @@ impl ExtensionManager {
                         })
                         .map(Arc::new)
                         .collect(),
-                    extension.capsule_refresh_interval(),
+                    instance.runtime.capsule_refresh_interval(),
                 )
             });
         }
-        self.extensions
+        self.instances
             .iter()
             .enumerate()
-            .filter(|(index, _)| self.states[*index] == LifecycleState::Running)
+            .filter(|(_, instance)| instance.state == LifecycleState::Running)
             .flat_map(|(index, _)| self.capsule_cache.get(&index).into_iter().flatten())
             .filter(|view| view.visibility == crate::contracts::CapsuleVisibility::Visible)
             .cloned()
