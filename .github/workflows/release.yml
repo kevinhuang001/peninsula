@@ -42,7 +42,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "arch=$(uname -m)" >> "$GITHUB_OUTPUT"
       - name: Build
-        run: cargo build --locked --release
+        run: cargo build --locked --release -p island-lab
       - name: Import signing certificate
         env:
           SIGNING_P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
@@ -131,7 +131,7 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
       - name: Build
-        run: cargo build --locked --release
+        run: cargo build --locked --release -p island-lab
       - name: Sign executable
         env:
           SIGNING_P12_BASE64: ${{ secrets.SIGNING_P12_BASE64 }}
@@ -231,7 +231,7 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build
-        run: cargo build --locked --release
+        run: cargo build --locked --release -p island-lab
       - name: Package and sign
         env:
           VERSION: ${{ steps.meta.outputs.version }}
