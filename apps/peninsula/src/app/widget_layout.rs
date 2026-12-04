@@ -69,9 +69,7 @@ impl IslandApp {
             self.capsule_state.active_widget = widget_ids[0].clone();
         }
         self.clamp_notification_center_page();
-        for id in self.runtime.scheduler.take_invalidated() {
-            self.runtime.extensions.invalidate_views(&id);
-        }
+        self.runtime.invalidate_pending_views();
         let widget_view = if self.capsule_state.active_widget.as_str() == NOTIFICATION_CENTER_ID {
             Some(self.notification_center_view())
         } else {

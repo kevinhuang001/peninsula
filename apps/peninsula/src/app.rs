@@ -1,9 +1,5 @@
 use eframe::egui::{self, Vec2};
 use peninsula_contracts::{ExtensionId, NotificationKey, WidgetView};
-use peninsula_core::{
-    actions::ActionDispatcher, datasource::DataSourceManager, extensions::ExtensionManager,
-    notifications::NotificationManager, Scheduler,
-};
 use std::{sync::Arc, time::Instant};
 
 mod animation;
@@ -89,44 +85,24 @@ impl IslandApp {
     fn new(context: &egui::Context) -> Self {
         let mut preferences = AppPreferences::load();
         settings::theme::install(context, preferences.accent_color, preferences.text_scale);
-        let context_paths = runtime::host_context();
-        let lifecycle_path = context_paths.data_dir().join("extension-lifecycle.tsv");
-        let mut extensions = ExtensionManager::open(
-            runtime::runtimes(),
-            context_paths,
-            Some(lifecycle_path),
-            preferences.contribution_preferences(),
-        );
-        preferences.read_extension_settings(&extensions);
+        let runtime = ApplicationRuntime::open(&preferences);
+        let extensions = &runtime.extensions;
+        preferences.read_extension_settings(extensions);
         let active_widget = extensions.widget_ids()[0].clone();
         let window_size = Vec2::from(INITIAL_WINDOW_SIZE);
         let initial_widget_height =
             extensions.widget_size(&active_widget, None, widget_limit(window_size), [None; 2])[1];
-        let notifications =
-            NotificationManager::open(extensions.data_dir().join("notifications.json"));
-        let mut datasources = DataSourceManager::open(extensions.data_dir());
-        if let Err(error) =
-            datasources.reconcile_alert_history(&notifications.datasource_alert_history())
-        {
-            eprintln!("Unable to reconcile data-source alert history: {error}");
-        }
-        let mut sources = runtime::SourceSynchronization::default();
-        sources.sync(&mut datasources, &mut extensions, Instant::now());
         if preferences.sync_contributions(extensions.registry()) {
             let _ = preferences.save();
         }
-        preferences.read_contribution_settings(&extensions);
+        preferences.read_contribution_settings(extensions);
         let secret_index_path = extensions.data_dir().join("secret-keys.json");
         let secret_keys = std::fs::read(&secret_index_path)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Vec<String>>(&bytes).ok())
             .unwrap_or_default();
-        let secret_store = peninsula_sdk::secrets::SecretStore::new(
-            extensions.data_dir().join("secrets.json"),
-            extensions.data_dir().to_owned(),
-        );
         let settings_view = SettingsView::default().with_secret_store(
-            secret_store.clone(),
+            runtime.secret_store.clone(),
             secret_index_path,
             &secret_keys,
         );
@@ -140,16 +116,7 @@ impl IslandApp {
             unlock: Default::default(),
             icons: Icons::load(context),
             preferences,
-            runtime: ApplicationRuntime {
-                notifications,
-                datasources,
-                secret_store,
-                scheduler: Scheduler::default(),
-                action_dispatcher: ActionDispatcher::default(),
-                extensions,
-                mascot: Default::default(),
-                sources,
-            },
+            runtime,
             capsule_state: CapsuleState {
                 state: IslandState::default(),
                 fitted_measure: None,

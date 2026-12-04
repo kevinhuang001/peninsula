@@ -139,9 +139,6 @@ impl IslandApp {
                 self.runtime.notifications.acknowledge(&key);
             }
             AlertInteraction::RunAction(action) => {
-                self.runtime
-                    .notifications
-                    .record_action(key.clone(), action.clone());
                 if let Err(error) = self
                     .runtime
                     .extensions
@@ -163,38 +160,28 @@ impl IslandApp {
         context: &egui::Context,
     ) {
         let mut opened = false;
-        let (dispatcher, notifications) = (
-            &mut self.runtime.action_dispatcher,
-            &mut self.runtime.notifications,
-        );
-        let result = dispatcher.dispatch(invocation, |action| {
-            match &action.action {
-                Action::Custom(id) if id == CLEAR_ALL_ACTION => {
-                    notifications.acknowledge_all();
-                }
-                Action::Custom(id) if id.starts_with(CENTER_PAGE_ACTION_PREFIX) => {
-                    if let Ok(page) = id[CENTER_PAGE_ACTION_PREFIX.len()..].parse::<usize>() {
-                        self.surfaces.notification_center_page = page;
-                    }
-                }
-                Action::Custom(id) if id.starts_with(ACKNOWLEDGE_ACTION_PREFIX) => {
-                    if let Some(key) =
-                        NotificationKey::from_stable_id(&id[ACKNOWLEDGE_ACTION_PREFIX.len()..])
-                    {
-                        notifications.acknowledge(&key);
-                    }
-                }
-                Action::Select(id) => {
-                    if let Some(key) = NotificationKey::from_stable_id(id) {
-                        opened = notifications.show_again(&key, now);
-                    }
-                }
-                _ => {}
+        match &invocation.action {
+            Action::Custom(id) if id == CLEAR_ALL_ACTION => {
+                self.runtime.notifications.acknowledge_all();
             }
-            Ok(())
-        });
-        if let Err(error) = result {
-            eprintln!("Notification center action failed: {error}");
+            Action::Custom(id) if id.starts_with(CENTER_PAGE_ACTION_PREFIX) => {
+                if let Ok(page) = id[CENTER_PAGE_ACTION_PREFIX.len()..].parse::<usize>() {
+                    self.surfaces.notification_center_page = page;
+                }
+            }
+            Action::Custom(id) if id.starts_with(ACKNOWLEDGE_ACTION_PREFIX) => {
+                if let Some(key) =
+                    NotificationKey::from_stable_id(&id[ACKNOWLEDGE_ACTION_PREFIX.len()..])
+                {
+                    self.runtime.notifications.acknowledge(&key);
+                }
+            }
+            Action::Select(id) => {
+                if let Some(key) = NotificationKey::from_stable_id(id) {
+                    opened = self.runtime.notifications.show_again(&key, now);
+                }
+            }
+            _ => {}
         }
         if opened {
             self.capsule_state.state.show_notification();

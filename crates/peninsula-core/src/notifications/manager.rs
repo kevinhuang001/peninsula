@@ -1,5 +1,5 @@
 use super::{policy::NotificationPolicy, store::NotificationStore};
-use peninsula_contracts::{Notification, NotificationAction, NotificationKey, NotificationStatus};
+use peninsula_contracts::{Notification, NotificationKey, NotificationStatus};
 use std::collections::VecDeque;
 use std::time::Instant;
 
@@ -18,19 +18,12 @@ impl NotificationPresentationState {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct RecordedNotificationAction {
-    pub key: NotificationKey,
-    pub action: NotificationAction,
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct NotificationManager {
     store: NotificationStore,
     alert_queue: VecDeque<NotificationKey>,
     presentation: NotificationPresentationState,
     policy: NotificationPolicy,
-    action_log: Vec<RecordedNotificationAction>,
     revision: u64,
 }
 
@@ -145,7 +138,7 @@ impl NotificationManager {
         self.store.pending_count()
     }
 
-    #[allow(dead_code)] // Exposes the unified Pending/Acknowledged state to host policy.
+    #[cfg(test)]
     pub fn status(&self, key: &NotificationKey) -> Option<NotificationStatus> {
         self.store.get(key).map(|record| record.status)
     }
@@ -190,16 +183,6 @@ impl NotificationManager {
             self.revision = self.revision.wrapping_add(1);
         }
         changed
-    }
-
-    pub fn record_action(&mut self, key: NotificationKey, action: NotificationAction) {
-        self.action_log
-            .push(RecordedNotificationAction { key, action });
-    }
-
-    #[allow(dead_code)] // Keeps an auditable record of extension alert operations.
-    pub fn action_log(&self) -> &[RecordedNotificationAction] {
-        &self.action_log
     }
 
     pub fn keep_alert_visible(&mut self, now: Instant) {

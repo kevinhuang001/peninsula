@@ -94,21 +94,12 @@ fn single_acknowledgement_removes_the_current_alert_and_its_queued_duplicate() {
         Some(NotificationStatus::Pending)
     );
     assert!(manager.update(now, true, false));
-    manager.record_action(
-        first_key.clone(),
-        NotificationAction {
-            id: "open".into(),
-            label: "Open".into(),
-            data: None,
-        },
-    );
     assert!(manager.acknowledge(&first_key));
     assert_eq!(manager.current(), None);
     assert_eq!(
         manager.status(&first_key),
         Some(NotificationStatus::Acknowledged)
     );
-    assert_eq!(manager.action_log().len(), 1);
     assert!(manager.update(now + Duration::from_secs(1), true, false));
     assert_eq!(
         manager

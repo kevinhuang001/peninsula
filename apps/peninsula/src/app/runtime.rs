@@ -1,7 +1,9 @@
+mod tick;
+
 use peninsula_contracts::ExtensionId;
 use peninsula_core::{
-    actions::ActionDispatcher, datasource::DataSourceManager, extensions::ExtensionManager,
-    mascot::MascotHost, notifications::NotificationManager, Scheduler,
+    datasource::DataSourceManager, extensions::ExtensionManager, mascot::MascotHost,
+    notifications::NotificationManager, Scheduler,
 };
 use peninsula_sdk::secrets::SecretStore;
 use std::{
@@ -13,11 +15,10 @@ pub(super) struct ApplicationRuntime {
     pub(super) notifications: NotificationManager,
     pub(super) datasources: DataSourceManager,
     pub(super) secret_store: SecretStore,
-    pub(super) scheduler: Scheduler,
-    pub(super) action_dispatcher: ActionDispatcher,
+    scheduler: Scheduler,
     pub(super) extensions: ExtensionManager,
     pub(super) mascot: MascotHost,
-    pub(super) sources: SourceSynchronization,
+    sources: SourceSynchronization,
 }
 
 #[derive(Default)]
@@ -79,6 +80,36 @@ impl SourceSynchronization {
 }
 
 impl ApplicationRuntime {
+    pub(super) fn open(preferences: &super::settings::AppPreferences) -> Self {
+        let context = host_context();
+        let data = context.data_dir().to_owned();
+        let extensions = ExtensionManager::open(
+            runtimes(),
+            context,
+            Some(data.join("extension-lifecycle.tsv")),
+            preferences.contribution_preferences(),
+        );
+        let notifications = NotificationManager::open(data.join("notifications.json"));
+        let mut datasources = DataSourceManager::open(&data);
+        if let Err(error) =
+            datasources.reconcile_alert_history(&notifications.datasource_alert_history())
+        {
+            eprintln!("Unable to reconcile data-source alert history: {error}");
+        }
+        let secret_store = SecretStore::new(data.join("secrets.json"), data);
+        let mut runtime = Self {
+            notifications,
+            datasources,
+            secret_store,
+            extensions,
+            scheduler: Scheduler::default(),
+            mascot: MascotHost::default(),
+            sources: SourceSynchronization::default(),
+        };
+        runtime.sync_sources(Instant::now());
+        runtime
+    }
+
     pub(super) fn sync_sources(&mut self, now: Instant) {
         self.sources
             .sync(&mut self.datasources, &mut self.extensions, now);
