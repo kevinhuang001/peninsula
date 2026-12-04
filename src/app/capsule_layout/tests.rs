@@ -4,12 +4,11 @@ use super::{
 };
 use crate::{
     app::settings::AppPreferences,
-    builtins,
     contracts::{CapsuleView, ContributionKind, ExtensionId, ViewNode},
 };
 
 fn available_views() -> Vec<CapsuleView> {
-    builtins::registry()
+    crate::app::runtime::registry()
         .by_kind(ContributionKind::Capsule)
         .into_iter()
         .map(|descriptor| CapsuleView {

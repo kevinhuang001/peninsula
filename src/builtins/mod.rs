@@ -15,7 +15,7 @@ mod rss;
 pub mod weather;
 use crate::contracts::view::ViewNode;
 use crate::contracts::Action;
-use crate::extension::{ExtensionRegistry, RuntimeExtension};
+use crate::extension::RuntimeExtension;
 fn capsule_value(text: impl Into<String>, monospace: bool) -> ViewNode {
     use crate::contracts::view::*;
     ViewNode::text(
@@ -76,14 +76,5 @@ pub fn runtimes() -> Vec<Box<dyn RuntimeExtension>> {
         #[cfg(any(target_os = "linux", target_os = "windows"))]
         Box::new(music::MusicExtension::default()),
         Box::new(device::DeviceExtension::default()),
-        Box::new(crate::core::datasource::DataSourceCatalog),
     ]
-}
-pub fn registry() -> ExtensionRegistry {
-    let mut r = ExtensionRegistry::default();
-    for runtime in runtimes() {
-        r.register(runtime.registration_descriptor())
-            .expect("valid builtin");
-    }
-    r
 }

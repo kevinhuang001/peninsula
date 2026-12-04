@@ -1,6 +1,6 @@
 use super::{capsule, IslandApp};
+use crate::contracts::NOTIFICATION_CENTER_ID;
 use crate::contracts::{ExtensionId, WidgetView};
-use crate::extension::NOTIFICATION_CENTER_ID;
 use eframe::egui::{self, Vec2};
 use std::{sync::Arc, time::Instant};
 

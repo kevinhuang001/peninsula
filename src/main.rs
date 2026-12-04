@@ -3,8 +3,8 @@
 mod app;
 mod builtins;
 pub use peninsula_contracts as contracts;
-mod core;
-pub mod extension;
+use peninsula_core as core;
+use peninsula_extension as extension;
 use peninsula_platform as platform;
 pub use peninsula_sdk as sdk;
 pub mod ui;

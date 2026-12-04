@@ -205,3 +205,6 @@ impl IslandApp {
         context.request_repaint();
     }
 }
+
+#[cfg(test)]
+mod rendering_tests;

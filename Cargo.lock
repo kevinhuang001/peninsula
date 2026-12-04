@@ -2107,6 +2107,8 @@ dependencies = [
  "objc2-foundation 0.2.2",
  "objc2-web-kit",
  "peninsula-contracts",
+ "peninsula-core",
+ "peninsula-extension",
  "peninsula-platform",
  "peninsula-sdk",
  "plist",
@@ -3133,6 +3135,33 @@ version = "0.1.4"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "peninsula-core"
+version = "0.1.4"
+dependencies = [
+ "base64 0.22.1",
+ "image",
+ "jsonpath_lib",
+ "peninsula-contracts",
+ "peninsula-extension",
+ "peninsula-sdk",
+ "rand 0.9.5",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "url",
+]
+
+[[package]]
+name = "peninsula-extension"
+version = "0.1.4"
+dependencies = [
+ "peninsula-contracts",
+ "peninsula-sdk",
 ]
 
 [[package]]

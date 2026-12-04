@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     contracts::view::{RefreshHint, WidgetBounds},
     contracts::WidgetVisibility,
-    extension::NOTIFICATION_CENTER_ID,
+    contracts::NOTIFICATION_CENTER_ID,
 };
 
 impl ExtensionManager {

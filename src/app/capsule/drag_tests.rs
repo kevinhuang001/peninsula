@@ -274,13 +274,13 @@ fn widget_fixture() -> (
     Vec<crate::contracts::ExtensionId>,
     crate::contracts::WidgetView,
 ) {
-    let widget_ids = crate::builtins::registry()
+    let widget_ids = crate::app::runtime::registry()
         .by_kind(crate::contracts::ContributionKind::Widget)
         .into_iter()
         .map(|descriptor| descriptor.id.clone())
         .collect::<Vec<_>>();
     let widget_ids = std::iter::once(crate::contracts::ExtensionId::builtin(
-        crate::extension::NOTIFICATION_CENTER_ID,
+        crate::contracts::NOTIFICATION_CENTER_ID,
     ))
     .chain(widget_ids)
     .collect();

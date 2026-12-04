@@ -88,8 +88,12 @@ impl IslandApp {
     fn new(context: &egui::Context) -> Self {
         let mut preferences = AppPreferences::load();
         settings::theme::install(context, preferences.accent_color, preferences.text_scale);
-        let mut extensions = ExtensionManager::new(
-            crate::builtins::runtimes(),
+        let context_paths = runtime::host_context();
+        let lifecycle_path = context_paths.data_dir().join("extension-lifecycle.tsv");
+        let mut extensions = ExtensionManager::open(
+            runtime::runtimes(),
+            context_paths,
+            Some(lifecycle_path),
             preferences.contribution_preferences(),
         );
         preferences.read_extension_settings(&extensions);

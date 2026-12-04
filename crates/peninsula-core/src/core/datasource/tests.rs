@@ -26,7 +26,7 @@ fn string_input_secret_reference_is_resolved_only_for_the_request() {
 
 pub(super) fn definition() -> Definition {
     Definition::parse(include_str!(
-        "../../../examples/datasources/shanghai-temperature.pds.json"
+        "../../../../../examples/datasources/shanghai-temperature.pds.json"
     ))
     .unwrap()
 }

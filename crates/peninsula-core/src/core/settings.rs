@@ -74,16 +74,7 @@ impl SettingsStore {
     }
 
     fn default_values(descriptor: &SettingsSpec<'_>) -> Settings {
-        descriptor
-            .schema
-            .iter()
-            .filter_map(|field| {
-                field
-                    .default
-                    .clone()
-                    .map(|default| (field.key.clone(), default))
-            })
-            .collect()
+        crate::contracts::settings_defaults(descriptor.schema)
     }
 
     pub(crate) fn load<'a>(

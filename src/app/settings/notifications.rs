@@ -116,7 +116,7 @@ pub(super) fn options(
                     let values = prefs
                         .contribution_values
                         .entry(entry.id.clone())
-                        .or_insert_with(|| crate::core::settings::SettingsStore::defaults(&entry));
+                        .or_insert_with(|| crate::contracts::settings_defaults(&entry.settings));
                     for field in &entry.settings {
                         if let Some(default) = &field.default {
                             values

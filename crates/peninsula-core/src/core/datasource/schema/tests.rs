@@ -4,7 +4,7 @@ use std::time::Duration;
 
 fn sample() -> Value {
     serde_json::from_str(include_str!(
-        "../../../../examples/datasources/shanghai-temperature.pds.json"
+        "../../../../../../examples/datasources/shanghai-temperature.pds.json"
     ))
     .unwrap()
 }
@@ -12,7 +12,7 @@ fn sample() -> Value {
 #[test]
 fn current_sample_has_no_runtime_refresh_setting() {
     let definition = Definition::parse(include_str!(
-        "../../../../examples/datasources/shanghai-temperature.pds.json"
+        "../../../../../../examples/datasources/shanghai-temperature.pds.json"
     ))
     .unwrap();
     assert!(!serde_json::to_value(definition).unwrap()["request"]

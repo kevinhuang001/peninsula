@@ -37,7 +37,7 @@ pub(super) fn key_direction(input: &eframe::egui::InputState) -> Option<Directio
 }
 
 pub fn default_widget_id() -> ExtensionId {
-    ExtensionId::builtin(crate::extension::NOTIFICATION_CENTER_ID)
+    ExtensionId::builtin(crate::contracts::NOTIFICATION_CENTER_ID)
 }
 
 pub(super) fn next_widget(

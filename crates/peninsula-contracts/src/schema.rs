@@ -334,3 +334,15 @@ pub fn validate_schema(schema: &[SettingSchema]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests;
+
+pub fn settings_defaults(schema: &[SettingSchema]) -> Settings {
+    schema
+        .iter()
+        .filter_map(|field| {
+            field
+                .default
+                .clone()
+                .map(|value| (field.key.clone(), value))
+        })
+        .collect()
+}

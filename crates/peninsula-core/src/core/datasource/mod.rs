@@ -25,9 +25,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-pub(crate) use contributions::{
-    capsule_id, metric_capsule_id, metric_notification_id, notification_id,
-};
+pub use contributions::{capsule_id, metric_capsule_id, metric_notification_id, notification_id};
 pub use contributions::{DataSourceCatalog, CATALOG_OWNER};
 pub use presentation::SourceSnapshot;
 pub use schema::{

@@ -8,7 +8,7 @@ impl ExtensionManager {
         self.replace_dynamic_snapshot(index, snapshot);
     }
 
-    pub(crate) fn sync_external_contributions(
+    pub fn sync_external_contributions(
         &mut self,
         owner: &ExtensionId,
         snapshot: Vec<crate::contracts::ContributionDescriptor>,

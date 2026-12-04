@@ -5,8 +5,8 @@ use super::{
 };
 use crate::{
     contracts::view::{Overflow, ScrollAxes},
+    contracts::NOTIFICATION_CENTER_ID,
     contracts::{ActionInvocation, ExtensionId, WidgetView},
-    extension::NOTIFICATION_CENTER_ID,
     ui::renderer,
 };
 use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Sense, Stroke, Vec2};

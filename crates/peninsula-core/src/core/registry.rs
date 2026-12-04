@@ -1,3 +1,4 @@
+use crate::contracts::NOTIFICATION_CENTER_ID;
 use crate::contracts::{
     ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
 };
@@ -221,6 +222,5 @@ fn validate_dependencies(
     Ok(())
 }
 
-pub const NOTIFICATION_CENTER_ID: &str = "builtin.notifications/center";
 #[cfg(test)]
 mod tests;

@@ -42,21 +42,21 @@ fn notification_metric_local(id: &ExtensionId) -> Option<(&str, &str)> {
     (!metric.is_empty()).then_some((source, metric))
 }
 
-pub(crate) fn metric_notification_id(id: &str, metric: &str) -> Result<ExtensionId, String> {
+pub fn metric_notification_id(id: &str, metric: &str) -> Result<ExtensionId, String> {
     ExtensionId::new(format!("datasource/{id}/{metric}/notification"))
         .map_err(|error| error.to_string())
 }
 
-pub(crate) fn notification_id(id: &str) -> Result<ExtensionId, String> {
+pub fn notification_id(id: &str) -> Result<ExtensionId, String> {
     ExtensionId::new(format!("datasource/{id}/notification")).map_err(|error| error.to_string())
 }
 
-pub(crate) fn metric_capsule_id(id: &str, metric: &str) -> Result<ExtensionId, String> {
+pub fn metric_capsule_id(id: &str, metric: &str) -> Result<ExtensionId, String> {
     ExtensionId::new(format!("{DATA_SOURCE_CAPSULE_PREFIX}{id}/{metric}/value"))
         .map_err(|_| "数据源指标 id 无效".to_owned())
 }
 
-pub(crate) fn capsule_id(id: &str) -> Result<ExtensionId, String> {
+pub fn capsule_id(id: &str) -> Result<ExtensionId, String> {
     ExtensionId::new(format!("{DATA_SOURCE_CAPSULE_PREFIX}{id}/value"))
         .map_err(|_| "数据源 id 无效".to_owned())
 }

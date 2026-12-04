@@ -28,10 +28,9 @@ fn device_is_one_extension_with_independent_capsule_and_two_prompts() {
         .iter()
         .any(|c| c.id.as_str() == "builtin.device/usb-prompt"));
     assert_eq!(descriptor.settings.len(), 2);
-    let registry = super::super::registry();
-    assert!(registry.extensions().iter().any(|d| d.id == descriptor.id));
-    assert!(!registry
-        .extensions()
+    let registered: Vec<_> = super::super::runtimes().into_iter().map(|runtime| runtime.registration_descriptor()).collect();
+    assert!(registered.iter().any(|d| d.id == descriptor.id));
+    assert!(!registered
         .iter()
         .any(|d| { d.id.as_str() == "builtin.battery" || d.id.as_str() == "builtin.usb" }));
 }

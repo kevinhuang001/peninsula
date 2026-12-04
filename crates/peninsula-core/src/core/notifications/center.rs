@@ -1,10 +1,10 @@
 use crate::{
     contracts::view::*,
+    contracts::NOTIFICATION_CENTER_ID,
     contracts::{
         Action, ContributionDescriptor, ContributionKind, NotificationCenterItemView,
         NotificationKey,
     },
-    extension::NOTIFICATION_CENTER_ID,
 };
 
 pub const CENTER_PAGE_SIZE: usize = 8;

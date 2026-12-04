@@ -24,9 +24,12 @@ pub use notification::{
 };
 pub use scheduling::{HostScheduler, ScheduledTask};
 pub use schema::{
-    validate_schema, ActivationRule, Constraints, DurationDisplay, EditorHint, ReloadPolicy,
-    SearchOption, SearchSchema, SearchSelection, SettingPresentation, SettingSchema, SettingValue,
-    Settings, ValueType,
+    settings_defaults, validate_schema, ActivationRule, Constraints, DurationDisplay, EditorHint,
+    ReloadPolicy, SearchOption, SearchSchema, SearchSelection, SettingPresentation, SettingSchema,
+    SettingValue, Settings, ValueType,
 };
 pub use surfaces::{CapsuleView, CapsuleVisibility, Prompt, PromptLayer, WidgetVisibility};
 pub use view::{ViewNode, WidgetView};
+
+/// Host-owned notification center contribution.
+pub const NOTIFICATION_CENTER_ID: &str = "builtin.notifications/center";

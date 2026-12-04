@@ -16,8 +16,9 @@ use crate::{
         Action, ContributionKind, ExtensionId, ExtensionOutput, Notification, NotificationAction,
         NotificationPresentation, Prompt, ReloadPolicy, SearchOption, Settings, WidgetView,
     },
+    core::registry::ExtensionRegistry,
     core::{contribution_catalog::ContributionCatalog, settings::SettingsStore, views::ViewCache},
-    extension::{ExtensionRegistry, RuntimeExtension},
+    extension::RuntimeExtension,
     sdk::{ExtensionContext, HostContext},
 };
 use std::{
@@ -76,23 +77,16 @@ pub struct ExtensionManager {
 }
 
 impl ExtensionManager {
-    pub fn new(
-        extensions: Vec<Box<dyn RuntimeExtension>>,
-        preferences: BTreeMap<ExtensionId, bool>,
-    ) -> Self {
-        let context = HostContext::new(user_data_dir(), user_config_dir());
-        Self::initialize(extensions, context, Some(lifecycle_path()), preferences)
-    }
     #[cfg(test)]
     fn with_context(
         extensions: Vec<Box<dyn RuntimeExtension>>,
         context: HostContext,
         lifecycle_path: Option<PathBuf>,
     ) -> Self {
-        Self::initialize(extensions, context, lifecycle_path, BTreeMap::new())
+        Self::open(extensions, context, lifecycle_path, BTreeMap::new())
     }
 
-    fn initialize(
+    pub fn open(
         extensions: Vec<Box<dyn RuntimeExtension>>,
         context: HostContext,
         lifecycle_path: Option<PathBuf>,
@@ -301,72 +295,6 @@ impl Drop for ExtensionManager {
             }
         }
     }
-}
-
-fn user_data_dir() -> PathBuf {
-    #[cfg(target_os = "windows")]
-    {
-        return std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("IslandLab");
-    }
-    #[cfg(target_os = "macos")]
-    {
-        return std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("Library/Application Support/island-lab");
-    }
-    #[cfg(target_os = "linux")]
-    {
-        return std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                std::env::var_os("HOME")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(std::env::temp_dir)
-                    .join(".local/share")
-            })
-            .join("island-lab");
-    }
-    #[allow(unreachable_code)]
-    std::env::temp_dir().join("island-lab")
-}
-
-fn user_config_dir() -> PathBuf {
-    #[cfg(target_os = "windows")]
-    {
-        return std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("IslandLab");
-    }
-    #[cfg(target_os = "macos")]
-    {
-        return std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(std::env::temp_dir)
-            .join("Library/Application Support/island-lab");
-    }
-    #[cfg(target_os = "linux")]
-    {
-        return std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                std::env::var_os("HOME")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(std::env::temp_dir)
-                    .join(".config")
-            })
-            .join("island-lab");
-    }
-    #[allow(unreachable_code)]
-    std::env::temp_dir().join("island-lab")
-}
-
-fn lifecycle_path() -> PathBuf {
-    user_data_dir().join("extension-lifecycle.tsv")
 }
 
 #[cfg(test)]

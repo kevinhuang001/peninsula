@@ -1,0 +1,8 @@
+[package]
+name = "peninsula-extension"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+peninsula-contracts = { path = "../peninsula-contracts" }
+peninsula-sdk = { path = "../peninsula-sdk" }

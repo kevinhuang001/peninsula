@@ -1,6 +1,6 @@
 use super::*;
 use crate::contracts::{ContributionKind, SettingSchema, SettingValue as V};
-use crate::extension::ExtensionRegistry;
+use crate::core::registry::ExtensionRegistry;
 
 fn descriptor(version: u32, key: &str) -> ExtensionDescriptor {
     let contribution = crate::contracts::ContributionDescriptor::builtin(
