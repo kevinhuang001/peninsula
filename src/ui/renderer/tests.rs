@@ -4,7 +4,7 @@ mod painting;
 mod sizing;
 
 use super::*;
-use crate::extension::Action;
+use crate::contracts::Action;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
 use std::cell::Cell;
 

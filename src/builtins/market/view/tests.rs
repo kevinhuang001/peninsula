@@ -1,5 +1,5 @@
 use super::*;
-use crate::{app::icons::Icons, extension::ExtensionId, ui::renderer};
+use crate::{app::icons::Icons, contracts::ExtensionId, ui::renderer};
 use eframe::egui::{self, pos2, vec2, Rect};
 
 #[test]

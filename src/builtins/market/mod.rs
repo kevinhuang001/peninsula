@@ -8,14 +8,14 @@ mod model;
 mod view;
 
 use crate::{
-    extension::{
+    contracts::view::{Overflow, ScrollAxes, WidgetBounds},
+    contracts::{
         Action, CapsuleView, ContributionDescriptor, ContributionKind, ExecutionPolicy,
-        ExtensionContext, ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification,
-        NotificationAlertView, NotificationCenterItemView, NotificationPresentationProvider,
-        NotificationPriority, ReloadPolicy, RuntimeExtension, SettingSchema, SettingValue,
-        Settings,
+        ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification, NotificationAlertView,
+        NotificationCenterItemView, NotificationPriority, ReloadPolicy, SettingSchema,
+        SettingValue, Settings,
     },
-    ui::declarative::{Overflow, ScrollAxes, WidgetBounds},
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
 };
 use model::{Asset, MarketKind, MarketQuote};
 use serde::{Deserialize, Serialize};

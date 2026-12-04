@@ -4,12 +4,12 @@ mod feed;
 pub(crate) mod reader;
 mod view;
 
-use crate::extension::{
-    Action, ContributionDescriptor, ContributionKind, ExtensionContext, ExtensionDescriptor,
-    ExtensionId, ExtensionOutput, Notification, NotificationAction, NotificationKey,
-    NotificationPresentationProvider, NotificationPriority, ReloadPolicy, RuntimeExtension,
-    SettingSchema, SettingValue, Settings, WidgetView,
+use crate::contracts::{
+    Action, ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
+    ExtensionOutput, Notification, NotificationAction, NotificationKey, NotificationPriority,
+    ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
 };
+use crate::extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension};
 use crate::sdk::{storage::StorageArea, tasks::TaskScope};
 use feed::{Article, Feed};
 use serde::{Deserialize, Serialize};

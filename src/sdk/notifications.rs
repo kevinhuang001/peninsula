@@ -1,6 +1,6 @@
 //! Notification publication and presentation DTOs.
-pub use crate::extension::{
+pub use crate::contracts::{
     AlertInteraction, Notification, NotificationAction, NotificationAlertView,
-    NotificationCenterItemView, NotificationKey, NotificationPresentation,
-    NotificationPresentationProvider, NotificationPriority, NotificationStatus,
+    NotificationCenterItemView, NotificationKey, NotificationPresentation, NotificationPriority,
+    NotificationStatus,
 };

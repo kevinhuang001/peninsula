@@ -4,7 +4,7 @@ fn process_sort_is_independent_of_worker_lifecycle() {
     let mut e = PerformanceExtension::default();
     assert!(e.snapshots.is_none());
     let output = e.on_action(
-        crate::extension::Action::Select("process-memory".into()),
+        crate::contracts::Action::Select("process-memory".into()),
         std::time::Instant::now(),
     );
     assert!(e.sort_memory);

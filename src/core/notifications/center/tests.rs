@@ -1,5 +1,5 @@
 use super::*;
-use crate::extension::ExtensionId;
+use crate::contracts::ExtensionId;
 
 fn entry(number: usize) -> NotificationCenterEntry {
     NotificationCenterEntry {

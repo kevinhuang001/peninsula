@@ -5,7 +5,7 @@ use eframe::egui::{self, pos2, vec2, Event, Modifiers, PointerButton, RawInput, 
 #[test]
 fn dragging_the_page_right_reveals_the_previous_widget_on_release() {
     let ctx = egui::Context::default();
-    let mut tab = crate::extension::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
     let icons = crate::app::icons::Icons::load(&ctx);
@@ -67,7 +67,7 @@ fn dragging_the_page_right_reveals_the_previous_widget_on_release() {
 #[test]
 fn clicking_widget_body_does_not_change_the_page() {
     let ctx = egui::Context::default();
-    let mut tab = crate::extension::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
     let icons = crate::app::icons::Icons::load(&ctx);
@@ -124,14 +124,14 @@ fn clicking_widget_body_does_not_change_the_page() {
     frame(vec![button(false)]);
     assert_eq!(
         tab,
-        crate::extension::ExtensionId::builtin("builtin.system-monitor/overview")
+        crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview")
     );
 }
 
 #[test]
 fn dashboard_button_to_the_left_of_pin_acts_independently() {
     let ctx = egui::Context::default();
-    let mut tab = crate::extension::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
     let icons = crate::app::icons::Icons::load(&ctx);
@@ -206,7 +206,7 @@ fn dashboard_button_to_the_left_of_pin_acts_independently() {
 #[test]
 fn moon_button_emits_quiet_mode_toggle_without_changing_the_widget() {
     let ctx = egui::Context::default();
-    let mut tab = crate::extension::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
     let icons = crate::app::icons::Icons::load(&ctx);
@@ -266,26 +266,26 @@ fn moon_button_emits_quiet_mode_toggle_without_changing_the_widget() {
     assert!(toggled);
     assert_eq!(
         tab,
-        crate::extension::ExtensionId::builtin("builtin.system-monitor/overview")
+        crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview")
     );
 }
 
 fn widget_fixture() -> (
-    Vec<crate::extension::ExtensionId>,
-    crate::extension::WidgetView,
+    Vec<crate::contracts::ExtensionId>,
+    crate::contracts::WidgetView,
 ) {
     let widget_ids = crate::builtins::registry()
-        .by_kind(crate::extension::ContributionKind::Widget)
+        .by_kind(crate::contracts::ContributionKind::Widget)
         .into_iter()
         .map(|descriptor| descriptor.id.clone())
         .collect::<Vec<_>>();
-    let widget_ids = std::iter::once(crate::extension::ExtensionId::builtin(
+    let widget_ids = std::iter::once(crate::contracts::ExtensionId::builtin(
         crate::extension::NOTIFICATION_CENTER_ID,
     ))
     .chain(widget_ids)
     .collect();
-    let widget_view = crate::extension::WidgetView::new(
-        crate::extension::ViewNode::text("测试", Default::default()),
+    let widget_view = crate::contracts::WidgetView::new(
+        crate::contracts::ViewNode::text("测试", Default::default()),
         [300.0, 76.0],
     );
 

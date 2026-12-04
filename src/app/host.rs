@@ -1,10 +1,8 @@
 use super::IslandApp;
 use crate::{
+    contracts::{ActionInvocation, Event, ExtensionId, ExtensionOutput, HostScheduler},
     core::datasource::CATALOG_OWNER,
-    extension::{
-        ActionInvocation, Event, ExtensionId, ExtensionOutput, HostScheduler,
-        NOTIFICATION_CENTER_ID,
-    },
+    extension::NOTIFICATION_CENTER_ID,
 };
 use eframe::egui;
 use std::time::{Duration, Instant};

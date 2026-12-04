@@ -5,8 +5,8 @@ use super::{
 };
 use super::{timestamp_ms, InputDefinition, DEFAULT_MIN_ALERT_INTERVAL_MS};
 use crate::{
-    extension::{CapsuleView, ExtensionId, ViewNode},
-    ui::declarative::{CapsuleLayout, ColorSpec, FontSize, FontWeight, TextStyle},
+    contracts::view::{CapsuleLayout, ColorSpec, FontSize, FontWeight, TextStyle},
+    contracts::{CapsuleView, ExtensionId, ViewNode},
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use eframe::egui;
@@ -269,7 +269,7 @@ fn capsule_view_for(
         icon_hash(source.definition.icon.as_ref())
     );
     let leading = if source.definition.icon.is_some() && source.icon_warning.is_none() {
-        ViewNode::new(crate::ui::declarative::Node::Image { asset: icon_key })
+        ViewNode::new(crate::contracts::view::Node::Image { asset: icon_key })
     } else {
         ViewNode::icon("chart", 18.0)
     };
@@ -298,7 +298,7 @@ fn capsule_view_for(
                 .color(ColorSpec::SecondaryText),
                 text,
             ],
-            crate::ui::declarative::Flow {
+            crate::contracts::view::Flow {
                 gap: Some(0.0),
                 ..Default::default()
             },
@@ -312,8 +312,8 @@ fn capsule_view_for(
         CapsuleLayout {
             leading_size: [18.0, 18.0],
             gap: 5.0,
-            content_size: crate::ui::declarative::SizeSpec {
-                width: crate::ui::declarative::Size::Auto,
+            content_size: crate::contracts::view::SizeSpec {
+                width: crate::contracts::view::Size::Auto,
                 ..Default::default()
             },
             ..Default::default()

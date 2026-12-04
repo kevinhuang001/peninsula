@@ -1,5 +1,5 @@
 //! Typed settings contracts shared by the host and built-in extensions.
-pub use crate::extension::{
+pub use crate::contracts::{
     validate_schema, Constraints, ReloadPolicy, SearchOption, SearchSchema, SearchSelection,
     SettingSchema, SettingValue, Settings, ValueType,
 };

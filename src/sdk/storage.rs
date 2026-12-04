@@ -1,4 +1,5 @@
-use crate::extension::{ExtensionContext, ExtensionId};
+use crate::contracts::ExtensionId;
+use crate::extension::ExtensionContext;
 use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
 use std::{

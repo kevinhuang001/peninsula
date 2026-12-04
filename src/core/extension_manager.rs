@@ -6,13 +6,12 @@ mod lifecycle;
 mod presentation;
 
 use crate::{
-    core::{contribution_catalog::ContributionCatalog, settings::SettingsStore, views::ViewCache},
-    extension::{
-        Action, ContributionKind, ExtensionContext, ExtensionId, ExtensionOutput,
-        ExtensionRegistry, LifecycleManager, Notification, NotificationAction,
-        NotificationPresentation, Prompt, ReloadPolicy, RuntimeExtension, SearchOption, Settings,
-        WidgetView,
+    contracts::{
+        Action, ContributionKind, ExtensionId, ExtensionOutput, Notification, NotificationAction,
+        NotificationPresentation, Prompt, ReloadPolicy, SearchOption, Settings, WidgetView,
     },
+    core::{contribution_catalog::ContributionCatalog, settings::SettingsStore, views::ViewCache},
+    extension::{ExtensionContext, ExtensionRegistry, LifecycleManager, RuntimeExtension},
 };
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
@@ -77,7 +76,7 @@ pub struct ExtensionManager {
     last_updates: Vec<Option<Instant>>,
     owned_tasks: Vec<std::collections::HashSet<String>>,
     visible: bool,
-    motion_policy: crate::core::mascot::MotionPolicy,
+    motion_policy: crate::contracts::mascot::MotionPolicy,
     extensions: Vec<Box<dyn RuntimeExtension>>,
     lifecycle: LifecycleManager,
     context: ExtensionContext,
@@ -86,7 +85,7 @@ pub struct ExtensionManager {
     effective_settings: HashMap<ExtensionId, Settings>,
     startup_output: Vec<ExtensionOutput>,
     widget_cache: ViewCache<ExtensionId, Option<Arc<WidgetView>>>,
-    capsule_cache: ViewCache<usize, Vec<Arc<crate::extension::CapsuleView>>>,
+    capsule_cache: ViewCache<usize, Vec<Arc<crate::contracts::CapsuleView>>>,
     setting_searches: HashMap<(ExtensionId, String), SettingSearchJob>,
     prompt_queue: VecDeque<Prompt>,
     active_prompt: Option<ActivePrompt>,

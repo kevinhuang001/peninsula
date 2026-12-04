@@ -2,6 +2,7 @@
 
 mod app;
 mod builtins;
+pub use peninsula_contracts as contracts;
 mod core;
 pub mod extension;
 pub mod sdk;

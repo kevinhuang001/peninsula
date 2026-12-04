@@ -3,7 +3,7 @@ use super::{
     poller::{Platform, SyncError, PLUGIN_INSTALL},
     Source,
 };
-use crate::ui::declarative::*;
+use crate::contracts::view::*;
 
 pub(super) fn build(sources: &[Source; 2], refreshing: bool) -> WidgetView {
     let mut parcels: Vec<_> = sources

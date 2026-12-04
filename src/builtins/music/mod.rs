@@ -7,12 +7,12 @@ mod platform;
 mod view;
 
 use crate::{
-    extension::{
+    contracts::view::{Overflow, ScrollAxes, WidgetBounds, WidgetView, MAX_CONTENT_WIDTH},
+    contracts::{
         Action, Capability, CapsuleView, CapsuleVisibility, ContributionDescriptor,
-        ContributionKind, ExtensionContext, ExtensionId, ExtensionOutput,
-        NotificationPresentationProvider, RuntimeExtension, WidgetVisibility,
+        ContributionKind, ExtensionId, ExtensionOutput, WidgetVisibility,
     },
-    ui::declarative::{Overflow, ScrollAxes, WidgetBounds, WidgetView, MAX_CONTENT_WIDTH},
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
 };
 use lyrics::Lyrics;
 use platform::{Backend, Command, Playback, Track};
@@ -64,7 +64,7 @@ pub(super) fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
@@ -108,14 +108,14 @@ pub(super) struct MusicExtension {
 impl NotificationPresentationProvider for MusicExtension {}
 
 impl RuntimeExtension for MusicExtension {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        let mut descriptor = crate::extension::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
             "builtin.music",
             "音乐",
             "播放控制与同步歌词",
             descriptors(),
         );
-        descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
 
@@ -129,12 +129,12 @@ impl RuntimeExtension for MusicExtension {
         )]
         .into()
     }
-    fn mascot_expressions(&self) -> Vec<crate::core::mascot::MascotExpression> {
-        vec![crate::core::mascot::MascotExpression::state(
+    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
+        vec![crate::contracts::mascot::MascotExpression::state(
             "listening",
             "playing",
             "true",
-            crate::core::mascot::MascotMotion::Listening,
+            crate::contracts::mascot::MascotMotion::Listening,
         )]
     }
     fn on_contribution_start(
@@ -284,11 +284,11 @@ impl RuntimeExtension for MusicExtension {
         &mut self,
         _: &ExtensionContext,
         id: &ExtensionId,
-        event: &crate::extension::Event,
+        event: &crate::contracts::Event,
         now: Instant,
     ) -> ExtensionOutput {
         if id.as_str() == SERVICE_ID
-            && matches!(event, crate::extension::Event::Custom(task) if task == "music-lyric-boundary")
+            && matches!(event, crate::contracts::Event::Custom(task) if task == "music-lyric-boundary")
         {
             self.poll(now)
         } else {

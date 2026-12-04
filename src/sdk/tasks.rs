@@ -1,4 +1,4 @@
-use crate::extension::ExtensionId;
+use crate::contracts::ExtensionId;
 use std::{
     collections::HashMap,
     fmt, io,

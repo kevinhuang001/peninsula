@@ -1,7 +1,7 @@
 use super::{row, toggle};
 use crate::{
     app::settings::theme::{SECONDARY_TEXT, TEXT},
-    extension::{DurationDisplay, EditorHint, ExtensionId, SettingSchema, SettingValue},
+    contracts::{DurationDisplay, EditorHint, ExtensionId, SettingSchema, SettingValue},
 };
 use eframe::egui;
 use std::collections::HashMap;
@@ -95,12 +95,12 @@ pub(in crate::app::settings) fn parse_number_text(
 ) -> Option<SettingValue> {
     let input = draft.trim();
     let value = match field.value_type {
-        crate::extension::ValueType::Float => SettingValue::Float(if input.is_empty() {
+        crate::contracts::ValueType::Float => SettingValue::Float(if input.is_empty() {
             0.0
         } else {
             input.parse().ok()?
         }),
-        crate::extension::ValueType::Integer => SettingValue::Integer(if input.is_empty() {
+        crate::contracts::ValueType::Integer => SettingValue::Integer(if input.is_empty() {
             0
         } else {
             input.parse().ok()?

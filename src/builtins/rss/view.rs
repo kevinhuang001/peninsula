@@ -1,5 +1,5 @@
 use super::RssExtension;
-use crate::{extension::Action, ui::declarative::*};
+use crate::{contracts::view::*, contracts::Action};
 
 fn text(value: impl Into<String>, size: f32, color: ColorSpec) -> ViewNode {
     ViewNode::text(

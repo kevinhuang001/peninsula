@@ -1,4 +1,4 @@
-use crate::extension::{Event, ExtensionId, HostScheduler};
+use crate::contracts::{Event, ExtensionId, HostScheduler};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     time::Instant,

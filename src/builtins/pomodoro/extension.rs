@@ -1,14 +1,14 @@
 mod runtime;
 
 use super::timer::{Phase, Pomodoro};
-use crate::extension::{
+use crate::contracts::view::*;
+use crate::contracts::{
     Action, CapsuleView, CapsuleVisibility, ContributionDescriptor, ContributionKind, Event,
     ExtensionId, ExtensionOutput, Notification, NotificationAction, NotificationAlertView,
-    NotificationCenterItemView, NotificationPresentationProvider, NotificationPriority,
-    ReloadPolicy, RuntimeExtension, ScheduledTask, SettingSchema, SettingValue, Settings, ViewNode,
-    WidgetView,
+    NotificationCenterItemView, NotificationPriority, ReloadPolicy, ScheduledTask, SettingSchema,
+    SettingValue, Settings, ViewNode, WidgetView,
 };
-use crate::ui::declarative::*;
+use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
 use std::time::{Instant, SystemTime};
 
 pub const WIDGET_ID: &str = "builtin.pomodoro/timer";
@@ -40,10 +40,10 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
         .with_dependency(ExtensionId::builtin(SERVICE_ID))
         .with_size_hint(300.0, 126.0)
         .with_capabilities(vec![
-            crate::extension::Capability::View,
-            crate::extension::Capability::Action,
-            crate::extension::Capability::Schedule,
-            crate::extension::Capability::Event,
+            crate::contracts::Capability::View,
+            crate::contracts::Capability::Action,
+            crate::contracts::Capability::Schedule,
+            crate::contracts::Capability::Event,
         ]),
         ContributionDescriptor::builtin(
             NOTIFICATION_ID,
@@ -54,8 +54,8 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             1,
         )
         .with_capabilities(vec![
-            crate::extension::Capability::Event,
-            crate::extension::Capability::Action,
+            crate::contracts::Capability::Event,
+            crate::contracts::Capability::Action,
         ])
         .with_dependency(ExtensionId::builtin(SERVICE_ID)),
         ContributionDescriptor::builtin(

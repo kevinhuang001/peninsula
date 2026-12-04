@@ -1,5 +1,5 @@
 use super::Theme;
-use crate::ui::declarative::{ImageFit, SvgStyle};
+use crate::contracts::view::{ImageFit, SvgStyle};
 use eframe::egui::{self, pos2, Color32, Id, Rect, TextureHandle, Ui, Vec2};
 
 pub(super) fn image_id(asset: &str) -> Id {

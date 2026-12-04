@@ -1,4 +1,4 @@
-use crate::extension::{SettingValue, Settings};
+use crate::contracts::{SettingValue, Settings};
 use chrono::{Datelike, NaiveDate, Utc};
 use chrono_tz::Tz;
 

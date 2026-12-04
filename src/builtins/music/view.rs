@@ -1,5 +1,5 @@
 use super::{lyrics::Lyrics, platform::Playback, LyricsResult, WIDGET_SIZE};
-use crate::{extension::Action, ui::declarative::*};
+use crate::{contracts::view::*, contracts::Action};
 use std::time::Instant;
 
 pub(super) fn capsule(

@@ -1,6 +1,6 @@
 use super::{icons::Icons, settings::AppPreferences};
-use crate::extension::{CapsuleView, Prompt};
-use crate::ui::{declarative::MAX_CONTENT_WIDTH, renderer};
+use crate::contracts::{CapsuleView, Prompt};
+use crate::{contracts::view::MAX_CONTENT_WIDTH, ui::renderer};
 use eframe::egui;
 
 pub(super) const CAPSULE_HEIGHT: f32 = 44.0;

@@ -1,5 +1,5 @@
 use super::*;
-use crate::{extension::ExtensionId, ui::declarative::*};
+use crate::{contracts::view::*, contracts::ExtensionId};
 
 #[test]
 fn long_lyric_measures_with_fonts_and_exceeds_old_capsule_limit() {

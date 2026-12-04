@@ -1,4 +1,4 @@
-use crate::ui::declarative::RasterImage;
+use crate::contracts::view::RasterImage;
 use std::{
     io::Cursor,
     sync::Arc,

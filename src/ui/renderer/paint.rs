@@ -20,10 +20,7 @@ use super::{
     assets::{self, image},
     layout, point, Renderer, MAX_DEPTH,
 };
-use crate::{
-    app::icons::Icon,
-    ui::{declarative::*, typography::Typography},
-};
+use crate::{app::icons::Icon, contracts::view::*, ui::typography::Typography};
 use eframe::egui::{
     self, pos2, vec2, Color32, FontFamily, FontId, Id, Rect, Sense, Stroke, StrokeKind, Ui,
     UiBuilder, Vec2,

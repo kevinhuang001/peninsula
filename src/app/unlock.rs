@@ -1,6 +1,7 @@
 use super::{capsule, capsule_layout, IslandApp, WINDOW_TOP_PADDING};
 use crate::{
-    core::mascot::{MascotMotion, MotionPolicy, UnlockMascotState},
+    contracts::mascot::{MascotMotion, MotionPolicy},
+    core::mascot::UnlockMascotState,
     sdk::secrets::{SecretStore, SecretsError},
 };
 use eframe::egui;
@@ -260,7 +261,7 @@ impl IslandApp {
                         let _ = crate::ui::renderer::show_capsule(
                             ui,
                             mascot_rect(rect),
-                            &crate::extension::ExtensionId::builtin(
+                            &crate::contracts::ExtensionId::builtin(
                                 crate::core::mascot::MASCOT_SLOT_ID,
                             ),
                             &self.mascot.node(),

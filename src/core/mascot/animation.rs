@@ -1,34 +1,5 @@
-use super::{MascotMotion, MotionPolicy};
+use super::{MascotMotion, MascotPose, MotionPolicy};
 use std::f32::consts::TAU;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct MascotPose {
-    pub(crate) lift: f32,
-    pub(crate) drift: f32,
-    pub(crate) tilt: f32,
-    pub(crate) squash: f32,
-    pub(crate) eyes: [f32; 2],
-    pub(crate) gaze: [f32; 2],
-    pub(crate) spacing: f32,
-    pub(crate) smile: f32,
-    pub(crate) mouth: f32,
-}
-
-impl Default for MascotPose {
-    fn default() -> Self {
-        Self {
-            lift: 0.0,
-            drift: 0.0,
-            tilt: 0.0,
-            squash: 0.0,
-            eyes: [1.0; 2],
-            gaze: [0.0; 2],
-            spacing: 0.0,
-            smile: 0.64,
-            mouth: 0.0,
-        }
-    }
-}
 
 pub(super) fn blink_amount(phase: f32) -> f32 {
     keyframes(phase, &[0.0, 0.8, 1.0, 0.42, 0.0])
@@ -37,29 +8,6 @@ pub(super) fn blink_amount(phase: f32) -> f32 {
 pub(super) fn ease(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
-}
-
-impl MascotPose {
-    pub(super) fn blend(self, other: Self, t: f32) -> Self {
-        let mix = |a: f32, b: f32| a + (b - a) * t;
-        Self {
-            lift: mix(self.lift, other.lift),
-            drift: mix(self.drift, other.drift),
-            tilt: mix(self.tilt, other.tilt),
-            squash: mix(self.squash, other.squash),
-            eyes: [
-                mix(self.eyes[0], other.eyes[0]),
-                mix(self.eyes[1], other.eyes[1]),
-            ],
-            gaze: [
-                mix(self.gaze[0], other.gaze[0]),
-                mix(self.gaze[1], other.gaze[1]),
-            ],
-            spacing: mix(self.spacing, other.spacing),
-            smile: mix(self.smile, other.smile),
-            mouth: mix(self.mouth, other.mouth),
-        }
-    }
 }
 
 pub(super) fn sample(

@@ -1,8 +1,11 @@
 use super::{power, power::PowerSnapshot};
 use crate::{
-    core::{mascot::MascotExpression, worker::Worker},
-    extension::*,
-    ui::declarative::*,
+    contracts::{
+        mascot::MascotExpression, view::*, CapsuleView, ContributionDescriptor, ContributionKind,
+        ExtensionDescriptor, ExtensionId, ExtensionOutput, Prompt, PromptLayer,
+    },
+    core::worker::Worker,
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
 };
 const ID: &str = "builtin.device/battery";
 const PROMPT_ID: &str = "builtin.device/power-prompt";
@@ -57,7 +60,7 @@ impl RuntimeExtension for BatteryExtension {
                 self.snapshot = snapshot;
                 self.sampled = true;
                 let prompts = if was_sampled && !was_connected && connected {
-                    vec![crate::extension::Prompt::new(
+                    vec![crate::contracts::Prompt::new(
                         ExtensionId::builtin("builtin.device"),
                         ExtensionId::builtin(PROMPT_ID),
                         battery_prompt(&self.snapshot),
@@ -99,7 +102,7 @@ impl RuntimeExtension for BatteryExtension {
             "charging",
             "charging",
             "true",
-            crate::core::mascot::MascotMotion::Charging,
+            crate::contracts::mascot::MascotMotion::Charging,
         )]
     }
 }

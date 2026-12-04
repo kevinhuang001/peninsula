@@ -6,7 +6,7 @@ use std::{
     time::Instant,
 };
 
-use super::ExtensionId;
+use crate::contracts::ExtensionId;
 
 /// Host services available to in-process extension lifecycle hooks. This is an
 /// application convenience API, not a permission boundary.

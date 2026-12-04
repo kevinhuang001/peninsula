@@ -1,5 +1,5 @@
 use super::NotificationManager;
-use crate::extension::{
+use crate::contracts::{
     ExtensionId, Notification, NotificationAction, NotificationPriority, NotificationStatus,
 };
 use std::time::{Duration, Instant, SystemTime};

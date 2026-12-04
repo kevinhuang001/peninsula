@@ -170,7 +170,7 @@ fn account_form(mail: &MailExtension) -> ViewNode {
                 vec![button("连接账号", "save-account"), button("取消", "cancel")],
                 Flow {
                     gap: Some(7.0),
-                    justify: crate::ui::declarative::Justify::End,
+                    justify: crate::contracts::view::Justify::End,
                     ..Default::default()
                 },
             )

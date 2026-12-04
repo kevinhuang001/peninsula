@@ -1,4 +1,4 @@
-use crate::ui::declarative::RasterImage;
+use crate::contracts::view::RasterImage;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},

@@ -1,4 +1,6 @@
-use super::{ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId};
+use crate::contracts::{
+    ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
+};
 use std::{
     collections::{BTreeMap, HashSet},
     fmt,
@@ -60,7 +62,7 @@ impl ExtensionRegistry {
                 "unsupported schema version".into(),
             ));
         }
-        super::validate_schema(&descriptor.settings)
+        crate::contracts::validate_schema(&descriptor.settings)
             .map_err(|e| RegistrationError::InvalidSchema(descriptor.id.clone(), e))?;
         for contribution in &descriptor.contributions {
             validate_contribution(contribution)?;
@@ -195,7 +197,7 @@ fn validate_contribution(entry: &ContributionDescriptor) -> Result<(), Registrat
     if entry.title.trim().is_empty() {
         return Err(invalid("contribution title is empty".into()));
     }
-    super::validate_schema(&entry.settings).map_err(invalid)
+    crate::contracts::validate_schema(&entry.settings).map_err(invalid)
 }
 
 fn validate_dependencies(

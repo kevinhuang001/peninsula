@@ -8,18 +8,18 @@ mod view;
 
 use crate::{
     builtins::rss::reader,
-    extension::{
-        Action, ContributionDescriptor, ContributionKind, ExtensionContext, ExtensionDescriptor,
-        ExtensionId, ExtensionOutput, Notification, NotificationAction,
-        NotificationPresentationProvider, NotificationPriority, ReloadPolicy, RuntimeExtension,
+    contracts::view::WidgetBounds,
+    contracts::{
+        Action, ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
+        ExtensionOutput, Notification, NotificationAction, NotificationPriority, ReloadPolicy,
         SettingSchema, SettingValue, Settings, WidgetView,
     },
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
     sdk::{
         secrets::{SecretBackend, SecretStore},
         storage::ExtensionStorage,
         tasks::{CancellationToken, TaskScope},
     },
-    ui::declarative::WidgetBounds,
 };
 use serde::{Deserialize, Serialize};
 use std::{

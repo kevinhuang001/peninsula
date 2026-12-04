@@ -1,4 +1,4 @@
-use crate::extension::ExtensionId;
+use crate::contracts::ExtensionId;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Direction {

@@ -1,5 +1,5 @@
 use super::ActionDispatcher;
-use crate::extension::{Action, ActionInvocation, ExtensionId};
+use crate::contracts::{Action, ActionInvocation, ExtensionId};
 
 #[test]
 fn action_is_recorded_before_dispatch_even_when_it_fails() {

@@ -1,5 +1,6 @@
 //! Durable snapshots let settings show dynamic contributions without starting their owner.
-use crate::extension::{ContributionDescriptor, ExtensionId, ExtensionRegistry};
+use crate::contracts::{ContributionDescriptor, ExtensionId};
+use crate::extension::ExtensionRegistry;
 use std::{
     collections::BTreeMap,
     fs,

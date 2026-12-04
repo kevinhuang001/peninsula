@@ -1,15 +1,15 @@
 //! USB arrival and removal prompts. Enumeration runs off the UI thread.
 use crate::{
-    core::worker::Worker,
-    extension::{
-        ContributionDescriptor, ContributionKind, ExtensionContext, ExtensionDescriptor,
-        ExtensionId, ExtensionOutput, NotificationPresentationProvider, Prompt, PromptLayer,
-        RuntimeExtension,
-    },
-    ui::declarative::{
+    contracts::view::{
         ColorSpec, Easing, FontSize, FontWeight, Motion, MotionProperty, MotionTrack, TextStyle,
         ViewNode,
     },
+    contracts::{
+        ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
+        ExtensionOutput, Prompt, PromptLayer,
+    },
+    core::worker::Worker,
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
 };
 #[cfg(any(target_os = "linux", test))]
 use std::path::Path;

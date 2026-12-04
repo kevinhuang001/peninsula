@@ -5,7 +5,7 @@ use grid::distribute;
 mod table;
 
 use super::{point, Renderer, MAX_DEPTH};
-use crate::ui::declarative::*;
+use crate::contracts::view::*;
 use eframe::egui::{pos2, vec2, Pos2, Rect, Ui, Vec2};
 
 const MAX_TRACKS: usize = 128;

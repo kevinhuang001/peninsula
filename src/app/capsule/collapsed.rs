@@ -5,7 +5,7 @@ use crate::{
         settings::AppPreferences,
         unlock::{self, UnlockHandoff},
     },
-    extension::{ActionInvocation, Prompt},
+    contracts::{ActionInvocation, Prompt},
     ui::renderer,
 };
 use eframe::egui::{self, Pos2, Rect, Sense, Vec2};
@@ -14,8 +14,8 @@ use super::draw_capsule_chip;
 
 #[derive(Clone)]
 struct PromptEntrance {
-    id: crate::extension::ExtensionId,
-    content: crate::extension::ViewNode,
+    id: crate::contracts::ExtensionId,
+    content: crate::contracts::ViewNode,
     started: f64,
 }
 

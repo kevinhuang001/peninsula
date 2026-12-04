@@ -1,7 +1,7 @@
 use super::{
     capsule, platform, widget_layout::WidgetFrame, widgets, IslandApp, WINDOW_TOP_PADDING,
 };
-use crate::extension::{ExtensionId, WidgetView};
+use crate::contracts::{ExtensionId, WidgetView};
 use eframe::egui::{self, Vec2};
 use std::time::{Duration, Instant};
 

@@ -5,7 +5,7 @@ use super::{
     theme::{BORDER, SECONDARY_TEXT},
     AppPreferences,
 };
-use crate::extension::{
+use crate::contracts::{
     ActivationRule, ContributionDescriptor, ContributionKind, ExtensionId, SettingSchema,
 };
 use eframe::egui::{self, Stroke};

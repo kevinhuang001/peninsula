@@ -1,5 +1,5 @@
 use super::*;
-use crate::extension::{ExtensionId, NotificationPriority};
+use crate::contracts::{ExtensionId, NotificationPriority};
 #[test]
 fn stored_notifications_survive_source_shutdown_restart_and_acknowledgement() {
     let root = tempfile::tempdir().unwrap();

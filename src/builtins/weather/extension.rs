@@ -15,12 +15,13 @@ use super::{
     preferences::WeatherPreferences,
 };
 use crate::{
-    extension::{
-        Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionContext,
-        ExtensionId, ExtensionOutput, Notification, NotificationAlertView,
-        NotificationCenterItemView, NotificationPriority, RuntimeExtension,
+    contracts::view::*,
+    contracts::{
+        Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId,
+        ExtensionOutput, Notification, NotificationAlertView, NotificationCenterItemView,
+        NotificationPriority,
     },
-    ui::declarative::*,
+    extension::{ExtensionContext, RuntimeExtension},
 };
 use std::{
     collections::HashMap,
@@ -58,9 +59,9 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             ..WidgetBounds::default()
         })
         .with_capabilities(vec![
-            crate::extension::Capability::View,
-            crate::extension::Capability::Action,
-            crate::extension::Capability::Event,
+            crate::contracts::Capability::View,
+            crate::contracts::Capability::Action,
+            crate::contracts::Capability::Event,
         ]),
         ContributionDescriptor::builtin(
             CAPSULE_ID,
@@ -81,8 +82,8 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             2,
         )
         .with_capabilities(vec![
-            crate::extension::Capability::Event,
-            crate::extension::Capability::Action,
+            crate::contracts::Capability::Event,
+            crate::contracts::Capability::Action,
         ])
         .with_dependency(ExtensionId::builtin(SERVICE_ID)),
         ContributionDescriptor::builtin(
@@ -93,7 +94,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]

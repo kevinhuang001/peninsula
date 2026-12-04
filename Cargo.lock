@@ -2106,6 +2106,7 @@ dependencies = [
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "objc2-web-kit",
+ "peninsula-contracts",
  "plist",
  "rand 0.9.5",
  "raw-window-handle",
@@ -3123,6 +3124,14 @@ name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
+
+[[package]]
+name = "peninsula-contracts"
+version = "0.1.4"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "percent-encoding"

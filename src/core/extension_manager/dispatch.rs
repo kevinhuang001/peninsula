@@ -28,10 +28,10 @@ impl ExtensionManager {
                 continue;
             }
             let due = match self.registry.extensions()[owner].execution_policy {
-                crate::extension::ExecutionPolicy::Interval(interval) => {
+                crate::contracts::ExecutionPolicy::Interval(interval) => {
                     Some(self.last_updates[owner].unwrap_or(now) + interval)
                 }
-                crate::extension::ExecutionPolicy::WhenVisible if self.visible => {
+                crate::contracts::ExecutionPolicy::WhenVisible if self.visible => {
                     Some(now + Duration::from_secs(1))
                 }
                 _ => None,
@@ -45,7 +45,7 @@ impl ExtensionManager {
             }
         }
         for (id, run) in &self.contribution_runs {
-            use crate::extension::ExecutionPolicy::*;
+            use crate::contracts::ExecutionPolicy::*;
             let due = match self.registry.get(id).map(|entry| entry.execution_policy) {
                 Some(Interval(interval)) => Some(run.last_update.unwrap_or(now) + interval),
                 Some(WhenVisible) if self.visible => Some(now + Duration::from_secs(1)),
@@ -140,10 +140,10 @@ impl ExtensionManager {
                 continue;
             }
             let due = match self.registry.extensions()[owner].execution_policy {
-                crate::extension::ExecutionPolicy::EventDriven => false,
-                crate::extension::ExecutionPolicy::WhenVisible => self.visible,
-                crate::extension::ExecutionPolicy::OnEnable => self.last_updates[owner].is_none(),
-                crate::extension::ExecutionPolicy::Interval(d) => self.last_updates[owner]
+                crate::contracts::ExecutionPolicy::EventDriven => false,
+                crate::contracts::ExecutionPolicy::WhenVisible => self.visible,
+                crate::contracts::ExecutionPolicy::OnEnable => self.last_updates[owner].is_none(),
+                crate::contracts::ExecutionPolicy::Interval(d) => self.last_updates[owner]
                     .is_none_or(|last| now.saturating_duration_since(last) >= d),
             };
             if due {
@@ -156,7 +156,7 @@ impl ExtensionManager {
             .contribution_runs
             .iter_mut()
             .filter_map(|(id, run)| {
-                use crate::extension::ExecutionPolicy::*;
+                use crate::contracts::ExecutionPolicy::*;
                 let due = match self.registry.get(id)?.execution_policy {
                     EventDriven => false,
                     WhenVisible => self.visible,
@@ -187,10 +187,10 @@ impl ExtensionManager {
 
     pub fn on_event(
         &mut self,
-        event: &crate::extension::Event,
+        event: &crate::contracts::Event,
         now: Instant,
     ) -> Vec<ExtensionOutput> {
-        use crate::extension::Event;
+        use crate::contracts::Event;
         if let Event::Custom(task) = event {
             if let Some((id, generation, local)) = task_owner(task) {
                 let Some(&owner) = self.owners.get(&id) else {
@@ -249,7 +249,7 @@ impl ExtensionManager {
         &mut self,
         id: &ExtensionId,
         expected_generation: Option<u64>,
-        event: &crate::extension::Event,
+        event: &crate::contracts::Event,
         now: Instant,
     ) -> Option<ExtensionOutput> {
         let &owner = self.owners.get(id)?;
@@ -311,7 +311,7 @@ impl ExtensionManager {
                 };
                 if self.states[owner] == LifecycleState::Running && active {
                     self.owned_tasks[owner].insert(task_id.clone());
-                    Some(crate::extension::ScheduledTask { task_id, deadline })
+                    Some(crate::contracts::ScheduledTask { task_id, deadline })
                 } else {
                     canceled.push(task_id);
                     None

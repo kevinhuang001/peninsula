@@ -4,13 +4,13 @@ mod model;
 mod view;
 
 use crate::{
-    extension::{
+    contracts::view::{CapsuleLayout, ColorSpec, ViewNode},
+    contracts::{
         Action, Capability, CapsuleView, ContributionDescriptor, ContributionKind, Event,
-        ExecutionPolicy, ExtensionContext, ExtensionDescriptor, ExtensionId, ExtensionOutput,
-        Notification, NotificationPresentationProvider, NotificationPriority, ReloadPolicy,
-        RuntimeExtension, SettingSchema, SettingValue, Settings, WidgetView,
+        ExecutionPolicy, ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification,
+        NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
     },
-    ui::declarative::{CapsuleLayout, ColorSpec, ViewNode},
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
 };
 use chrono::{Datelike, NaiveDate, Timelike, Utc};
 use model::CalendarSettings;
@@ -166,7 +166,7 @@ impl RuntimeExtension for CalendarExtension {
             4,
         )
         .with_size_hint(800.0, 320.0)
-        .with_widget_bounds(crate::ui::declarative::WidgetBounds {
+        .with_widget_bounds(crate::contracts::view::WidgetBounds {
             min: [420.0, 280.0],
             max: [Some(1050.0), None],
             fit_height: true,

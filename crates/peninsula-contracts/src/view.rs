@@ -1,10 +1,10 @@
-//! Serializable extension UI contract. All dimensions are in egui points.
+//! Serializable extension UI contract. All dimensions are in logical points.
 mod layout;
 pub use layout::*;
 mod style;
 pub use style::*;
 
-use crate::extension::Action;
+use crate::Action;
 use serde::{Deserialize, Serialize};
 
 mod animation;
@@ -12,7 +12,7 @@ mod capsule;
 pub use animation::*;
 pub use capsule::*;
 
-/// Generous host width for content-fitted, single-line surfaces (egui points).
+/// Generous host width for content-fitted, single-line surfaces (logical points).
 pub const MAX_CONTENT_WIDTH: f32 = 4096.0;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -97,7 +97,7 @@ pub struct ViewNode {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Node {
     #[serde(skip)]
-    CoreMascot(crate::core::mascot::MascotPose),
+    CoreMascot(crate::mascot::MascotPose),
     Capsule(Box<Capsule>),
     Motion {
         motion: Box<Motion>,

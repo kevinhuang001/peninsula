@@ -15,7 +15,7 @@ use self::{
     refresh::{restored_next_refresh, InFlightRequest, RequestQueue},
     storage::read_json,
 };
-use crate::extension::Notification;
+use crate::contracts::Notification;
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

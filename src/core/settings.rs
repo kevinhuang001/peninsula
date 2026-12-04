@@ -1,5 +1,5 @@
 //! Versioned, atomic host storage for ordinary extension settings.
-use crate::extension::{
+use crate::contracts::{
     ContributionDescriptor, ExtensionDescriptor, ExtensionId, ReloadPolicy, SettingSchema, Settings,
 };
 use serde::{Deserialize, Serialize};

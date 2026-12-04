@@ -131,7 +131,7 @@ impl RuntimeExtension for MarketExtension {
         }
     }
 
-    fn widget_view(&self, widget_id: &ExtensionId) -> Option<crate::extension::WidgetView> {
+    fn widget_view(&self, widget_id: &ExtensionId) -> Option<crate::contracts::WidgetView> {
         (widget_id.as_str() == WIDGET_ID).then(|| view::build(self))
     }
 
@@ -185,7 +185,7 @@ impl RuntimeExtension for MarketExtension {
                                 )
                             },
                             SettingSchema {
-                                constraints: crate::extension::Constraints {
+                                constraints: crate::contracts::Constraints {
                                     min: Some(0.0),
                                     ..Default::default()
                                 },

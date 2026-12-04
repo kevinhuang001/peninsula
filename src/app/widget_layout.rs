@@ -1,5 +1,6 @@
 use super::{capsule, IslandApp};
-use crate::extension::{ExtensionId, WidgetView, NOTIFICATION_CENTER_ID};
+use crate::contracts::{ExtensionId, WidgetView};
+use crate::extension::NOTIFICATION_CENTER_ID;
 use eframe::egui::{self, Vec2};
 use std::{sync::Arc, time::Instant};
 
@@ -181,7 +182,7 @@ impl IslandApp {
 }
 
 pub(super) fn empty_widget_view() -> WidgetView {
-    use crate::ui::declarative::*;
+    use crate::contracts::view::*;
     let mut view = WidgetView::new(
         ViewNode::text("扩展当前没有内容", TextStyle::default()).color(ColorSpec::MutedText),
         [300.0, 76.0],

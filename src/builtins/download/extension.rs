@@ -1,10 +1,11 @@
 use super::monitor::{self, Download, DownloadState, Snapshot};
-use crate::extension::{
+use crate::contracts::view::*;
+use crate::contracts::{
     CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
     Notification, NotificationAction, NotificationAlertView, NotificationCenterItemView,
-    NotificationPresentationProvider, NotificationPriority, RuntimeExtension, ViewNode,
+    NotificationPriority, ViewNode,
 };
-use crate::ui::declarative::*;
+use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
 use std::{
     path::Path,
     time::{Duration, Instant, SystemTime},
@@ -37,8 +38,8 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             0,
         )
         .with_capabilities(vec![
-            crate::extension::Capability::Event,
-            crate::extension::Capability::Action,
+            crate::contracts::Capability::Event,
+            crate::contracts::Capability::Action,
         ])
         .with_dependency(ExtensionId::builtin(SERVICE_ID)),
         ContributionDescriptor::builtin(
@@ -49,7 +50,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
@@ -84,22 +85,22 @@ impl Default for DownloadExtension {
 }
 
 impl RuntimeExtension for DownloadExtension {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        let mut descriptor = crate::extension::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
             "builtin.downloads",
             "下载",
             "Chromium、Firefox、Safari 下载检测",
             descriptors(),
         );
-        descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
 
-    fn mascot_expressions(&self) -> Vec<crate::core::mascot::MascotExpression> {
-        vec![crate::core::mascot::MascotExpression::event(
+    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
+        vec![crate::contracts::mascot::MascotExpression::event(
             "happy",
             "download.completed",
-            crate::core::mascot::MascotMotion::Celebrate,
+            crate::contracts::mascot::MascotMotion::Celebrate,
         )]
     }
     fn on_contribution_start(
@@ -129,7 +130,7 @@ impl RuntimeExtension for DownloadExtension {
     fn on_contribution_state(
         &mut self,
         _: &crate::extension::ExtensionContext,
-        active: &std::collections::BTreeMap<ExtensionId, crate::extension::Settings>,
+        active: &std::collections::BTreeMap<ExtensionId, crate::contracts::Settings>,
     ) {
         self.notification_enabled = active.contains_key(&ExtensionId::builtin(NOTIFICATION_ID));
         self.capsule_enabled = active.contains_key(&ExtensionId::builtin(CAPSULE_ID));

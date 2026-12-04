@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     builtins::registry,
-    extension::{ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings},
+    contracts::{ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings},
     ui::typography::TextScale,
 };
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
@@ -124,7 +124,7 @@ impl AppPreferences {
 
     pub fn contribution_enabled(
         &self,
-        descriptor: &crate::extension::ContributionDescriptor,
+        descriptor: &crate::contracts::ContributionDescriptor,
     ) -> bool {
         self.contribution_enabled
             .get(&descriptor.id)

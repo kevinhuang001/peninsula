@@ -1,4 +1,4 @@
-use crate::extension::ActionInvocation;
+use crate::contracts::ActionInvocation;
 
 /// Records every user action before forwarding it to the owning extension.
 #[derive(Clone, Debug, Default)]

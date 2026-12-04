@@ -1,7 +1,7 @@
 //! Shared relative typography for native egui and declarative extensions.
 //! The OS handles physical pixel density; only the monitor size in logical points
 //! is used for small, bounded responsive adjustments.
-use crate::ui::declarative::FontSize;
+use crate::contracts::view::FontSize;
 use eframe::egui::{self, FontFamily, FontId};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

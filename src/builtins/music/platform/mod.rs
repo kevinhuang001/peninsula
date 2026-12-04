@@ -1,4 +1,4 @@
-use crate::ui::declarative::RasterImage;
+use crate::contracts::view::RasterImage;
 use std::{path::PathBuf, sync::Arc, time::Instant};
 
 mod artwork;

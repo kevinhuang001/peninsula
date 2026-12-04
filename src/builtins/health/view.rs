@@ -1,5 +1,5 @@
 use super::{HealthExtension, STAND, WATER};
-use crate::{extension::Action, ui::declarative::*};
+use crate::{contracts::view::*, contracts::Action};
 use std::time::{Duration, SystemTime};
 
 const WATER_COLOR: ColorSpec = ColorSpec::Cyan;

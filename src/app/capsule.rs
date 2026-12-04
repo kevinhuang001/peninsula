@@ -1,6 +1,6 @@
 use crate::{
     app::settings::{AppPreferences, SettingsView},
-    extension::{ActionInvocation, AlertInteraction, ExtensionId, Notification, WidgetView},
+    contracts::{ActionInvocation, AlertInteraction, ExtensionId, Notification, WidgetView},
 };
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
 

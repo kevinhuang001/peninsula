@@ -1,5 +1,5 @@
 use super::{AppPreferences, SettingsView, BORDER, ROW, SECONDARY_TEXT, TEXT};
-use crate::extension::{ExtensionId, SearchOption, SettingSchema, SettingValue};
+use crate::contracts::{ExtensionId, SearchOption, SettingSchema, SettingValue};
 use eframe::egui::{self, Color32, Stroke};
 use std::time::{Duration, Instant};
 

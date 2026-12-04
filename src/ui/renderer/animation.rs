@@ -3,7 +3,7 @@ mod sprites;
 mod transform;
 
 use super::Renderer;
-use crate::ui::declarative::*;
+use crate::contracts::view::*;
 use eframe::egui::{self, Color32, Id, Rect, Ui, Vec2};
 use std::{collections::HashMap, time::Duration};
 
@@ -170,7 +170,7 @@ impl State {
     }
 
     fn transition(&mut self, spec: ValueTransition, delta: f64, playback: Playback) -> (f32, bool) {
-        let target = finite(spec.value, spec.property.rest());
+        let target = finite(spec.value, rest_value(spec.property));
         let duration = seconds(spec.duration_ms);
         let mut current = self
             .transition
@@ -241,12 +241,10 @@ pub(crate) fn reduced_motion(ctx: &egui::Context) -> bool {
     })
 }
 
-impl MotionProperty {
-    fn rest(self) -> f32 {
-        match self {
-            Self::Opacity | Self::Scale => 1.0,
-            _ => 0.0,
-        }
+fn rest_value(property: MotionProperty) -> f32 {
+    match property {
+        MotionProperty::Opacity | MotionProperty::Scale => 1.0,
+        _ => 0.0,
     }
 }
 
@@ -276,7 +274,7 @@ impl Default for Effects {
 impl Effects {
     fn set(&mut self, property: MotionProperty, value: f32) {
         use MotionProperty::*;
-        let value = finite(value, property.rest());
+        let value = finite(value, rest_value(property));
         match property {
             TranslateX => self.translation.x = value.clamp(-256.0, 256.0),
             TranslateY => self.translation.y = value.clamp(-256.0, 256.0),
@@ -363,7 +361,7 @@ impl Renderer<'_> {
             for track in tracks() {
                 if let Some((a, b, t)) = keyframes(&track.frames, at, spec.easing) {
                     let value = mix(a, b, t);
-                    let rest = track.property.rest();
+                    let rest = rest_value(track.property);
                     effects.set(
                         track.property,
                         rest + (value - rest) * track.amplitude.map_or(1.0, mapping),

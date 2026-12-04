@@ -12,10 +12,11 @@ pub mod performance;
 pub mod pomodoro;
 mod rss;
 pub mod weather;
-use crate::extension::{Action, ExtensionRegistry, RuntimeExtension};
-use crate::ui::declarative::ViewNode;
+use crate::contracts::view::ViewNode;
+use crate::contracts::Action;
+use crate::extension::{ExtensionRegistry, RuntimeExtension};
 fn capsule_value(text: impl Into<String>, monospace: bool) -> ViewNode {
-    use crate::ui::declarative::*;
+    use crate::contracts::view::*;
     ViewNode::text(
         text,
         TextStyle {
@@ -29,7 +30,7 @@ fn capsule_value(text: impl Into<String>, monospace: bool) -> ViewNode {
 }
 
 fn capsule_detail(text: impl Into<String>) -> ViewNode {
-    use crate::ui::declarative::*;
+    use crate::contracts::view::*;
     ViewNode::text(
         text,
         TextStyle {
@@ -42,7 +43,7 @@ fn capsule_detail(text: impl Into<String>) -> ViewNode {
 }
 
 fn refresh_button(refreshing: bool) -> ViewNode {
-    use crate::ui::declarative::{Node, Size};
+    use crate::contracts::view::{Node, Size};
     let label = if refreshing {
         "刷新中…"
     } else {

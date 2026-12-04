@@ -1,5 +1,6 @@
 use crate::{
-    extension::{ExtensionContext, ExtensionId, Settings},
+    contracts::{ExtensionId, Settings},
+    extension::ExtensionContext,
     sdk::{
         auth::AuthTokens, cache::ExtensionCache, http::HttpClient, process::ProcessExecutor,
         secrets::SecretStore, settings::SettingsApi, storage::ExtensionStorage, tasks::TaskScope,

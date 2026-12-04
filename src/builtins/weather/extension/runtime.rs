@@ -1,8 +1,8 @@
 use super::*;
 
 impl RuntimeExtension for WeatherExtension {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        let mut d = crate::extension::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        let mut d = crate::contracts::ExtensionDescriptor::builtin(
             "builtin.weather",
             "天气",
             "天气、预报和预警",
@@ -10,7 +10,7 @@ impl RuntimeExtension for WeatherExtension {
         );
         d.settings = WeatherPreferences::schema();
         d.settings_version = 3;
-        d.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        d.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         d
     }
 
@@ -32,7 +32,7 @@ impl RuntimeExtension for WeatherExtension {
                         .into_iter()
                         .map(|city| {
                             let detail = city.detail();
-                            crate::extension::SearchOption {
+                            crate::contracts::SearchOption {
                                 id: format!("{:.5},{:.5}", city.latitude, city.longitude),
                                 label: city.name,
                                 detail,
@@ -48,8 +48,8 @@ impl RuntimeExtension for WeatherExtension {
         }))
     }
 
-    fn doctor(&self) -> Vec<crate::extension::DiagnosticCheck> {
-        use crate::extension::{DiagnosticCheck as Check, DiagnosticStatus as Status};
+    fn doctor(&self) -> Vec<crate::contracts::DiagnosticCheck> {
+        use crate::contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
         let location = if self.preferences.auto_locate {
             Check::passed("weather-location", "城市位置", "已开启网络位置自动定位。")
         } else if self.preferences.location.is_some() {
@@ -83,8 +83,8 @@ impl RuntimeExtension for WeatherExtension {
         &mut self,
         _: &ExtensionContext,
         _: &ExtensionId,
-        values: &crate::extension::Settings,
-        _: crate::extension::ReloadPolicy,
+        values: &crate::contracts::Settings,
+        _: crate::contracts::ReloadPolicy,
     ) -> ExtensionOutput {
         self.set_preferences(&WeatherPreferences::from_settings(values));
         ExtensionOutput {
@@ -121,7 +121,7 @@ impl RuntimeExtension for WeatherExtension {
     fn on_contribution_state(
         &mut self,
         _: &ExtensionContext,
-        active: &std::collections::BTreeMap<ExtensionId, crate::extension::Settings>,
+        active: &std::collections::BTreeMap<ExtensionId, crate::contracts::Settings>,
     ) {
         let enabled = active.contains_key(&ExtensionId::builtin(ALERTS_ID));
         if enabled && !self.alerts_enabled {

@@ -1,8 +1,9 @@
 use super::*;
-use crate::extension::{
+use crate::contracts::{
     Capability, ContributionDescriptor as C, ExecutionPolicy, ExtensionDescriptor as D,
-    ScheduledTask, SettingSchema, SettingValue, NOTIFICATION_CENTER_ID,
+    ScheduledTask, SettingSchema, SettingValue,
 };
+use crate::extension::NOTIFICATION_CENTER_ID;
 use std::sync::{Arc, Mutex};
 #[derive(Default)]
 struct Observations {
@@ -74,16 +75,16 @@ impl RuntimeExtension for Probe {
         self.observations.lock().unwrap().updates += 1;
         Default::default()
     }
-    fn on_event(&mut self, _: &crate::extension::Event, _: Instant) -> ExtensionOutput {
+    fn on_event(&mut self, _: &crate::contracts::Event, _: Instant) -> ExtensionOutput {
         self.observations.lock().unwrap().events += 1;
         Default::default()
     }
-    fn capsule_views(&self) -> Vec<crate::extension::CapsuleView> {
+    fn capsule_views(&self) -> Vec<crate::contracts::CapsuleView> {
         ["test.module/capsule.a", "test.module/capsule.b"]
-            .map(|id| crate::extension::CapsuleView {
+            .map(|id| crate::contracts::CapsuleView {
                 id: ExtensionId::builtin(id),
                 source_extension_id: ExtensionId::builtin("test.module"),
-                content: crate::extension::ViewNode::text("", Default::default()),
+                content: crate::contracts::ViewNode::text("", Default::default()),
                 visibility: Default::default(),
                 min_width: 10.0,
                 preferred_width: 10.0,
@@ -123,8 +124,8 @@ fn host(root: &std::path::Path, probe: Probe) -> ExtensionManager {
 struct DynamicProbe;
 impl crate::extension::NotificationPresentationProvider for DynamicProbe {}
 impl RuntimeExtension for DynamicProbe {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        use crate::extension::{ContributionDescriptor, ExecutionPolicy, ExtensionDescriptor};
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        use crate::contracts::{ContributionDescriptor, ExecutionPolicy, ExtensionDescriptor};
         let service = ContributionDescriptor::builtin(
             "test.dynamic/service",
             ContributionKind::BackgroundService,
@@ -141,8 +142,8 @@ impl RuntimeExtension for DynamicProbe {
         descriptor
     }
 
-    fn dynamic_contributions(&self) -> Option<Vec<crate::extension::ContributionDescriptor>> {
-        use crate::extension::{ContributionDescriptor, SettingSchema, SettingValue};
+    fn dynamic_contributions(&self) -> Option<Vec<crate::contracts::ContributionDescriptor>> {
+        use crate::contracts::{ContributionDescriptor, SettingSchema, SettingValue};
         let service = ExtensionId::builtin("test.dynamic/service");
         Some(vec![
             ContributionDescriptor::builtin(
@@ -189,7 +190,7 @@ impl RuntimeExtension for DynamicProbe {
         &mut self,
         _: &ExtensionContext,
         id: &ExtensionId,
-        _: &crate::extension::Event,
+        _: &crate::contracts::Event,
         _: Instant,
     ) -> ExtensionOutput {
         ExtensionOutput {
@@ -224,9 +225,9 @@ fn shared_service_survives_one_consumer_and_old_timers_cannot_cross_generations(
     let fresh = host.drain_context_tasks().schedule[0].task_id.clone();
     assert_ne!(previous, fresh);
     assert!(host
-        .on_event(&crate::extension::Event::Custom(previous), Instant::now())
+        .on_event(&crate::contracts::Event::Custom(previous), Instant::now())
         .is_empty());
-    let outputs = host.on_event(&crate::extension::Event::Custom(fresh), Instant::now());
+    let outputs = host.on_event(&crate::contracts::Event::Custom(fresh), Instant::now());
     assert_eq!(outputs[0].invalidated, vec![service]);
 }
 
@@ -363,7 +364,7 @@ fn stop_is_idempotent_and_removes_all_contributions_subscriptions_and_tasks() {
     assert!(h.capsule_views(now).is_empty());
     assert!(h
         .on_event(
-            &crate::extension::Event::Custom("test.module::1::deadline".into()),
+            &crate::contracts::Event::Custom("test.module::1::deadline".into()),
             now
         )
         .is_empty());
@@ -388,11 +389,11 @@ fn stop_is_idempotent_and_removes_all_contributions_subscriptions_and_tasks() {
         .task_id;
     assert!(h
         .on_event(
-            &crate::extension::Event::Custom("test.module::1::deadline".into()),
+            &crate::contracts::Event::Custom("test.module::1::deadline".into()),
             now
         )
         .is_empty());
-    h.on_event(&crate::extension::Event::Custom(fresh), now);
+    h.on_event(&crate::contracts::Event::Custom(fresh), now);
     assert_eq!(log.lock().unwrap().events, 1);
 }
 #[test]

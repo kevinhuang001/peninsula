@@ -1,16 +1,16 @@
 mod animation;
-mod expression;
 mod renderer;
 mod scheduler;
 #[cfg(test)]
 mod tests;
 
-use crate::{
-    extension::{CapsuleView, ExtensionId},
-    ui::declarative::{Node, Size, ViewNode},
+use crate::contracts::mascot::{
+    MascotExpression, MascotMotion, MascotPose, MascotTrigger as Trigger, MotionPolicy,
 };
-pub use animation::MascotPose;
-pub use expression::{MascotExpression, MascotMotion, Trigger};
+use crate::{
+    contracts::view::{Node, Size, ViewNode},
+    contracts::{CapsuleView, ExtensionId},
+};
 use rand::Rng;
 pub(crate) use renderer::paint;
 use std::{
@@ -21,14 +21,6 @@ use std::{
 pub const SLOT_WIDTH: f32 = 38.0;
 pub const MASCOT_SLOT_ID: &str = "core.mascot/slot";
 pub type MascotSource = (ExtensionId, Vec<MascotExpression>, BTreeMap<String, String>);
-
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum MotionPolicy {
-    #[default]
-    Full,
-    Reduced,
-    Off,
-}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum UnlockMascotState {

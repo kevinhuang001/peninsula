@@ -1,5 +1,5 @@
 use super::primitives::ratio;
-use crate::{extension::Action, ui::palette::TextPalette};
+use crate::{contracts::Action, ui::palette::TextPalette};
 use eframe::egui::{self, Id, Rect, Ui, UiBuilder};
 
 pub(super) fn edit_text(

@@ -5,12 +5,12 @@ mod power;
 mod usb;
 
 use crate::{
-    core::mascot::MascotExpression,
-    extension::{
-        CapsuleView, ExtensionContext, ExtensionDescriptor, ExtensionId, ExtensionOutput,
-        NotificationPresentationProvider, ReloadPolicy, RuntimeExtension, SettingSchema,
-        SettingValue, Settings,
+    contracts::mascot::MascotExpression,
+    contracts::{
+        CapsuleView, ExtensionDescriptor, ExtensionId, ExtensionOutput, ReloadPolicy,
+        SettingSchema, SettingValue, Settings,
     },
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
 };
 use std::time::Instant;
 
@@ -51,7 +51,7 @@ impl RuntimeExtension for DeviceExtension {
         // Preserve the two existing monitors' update cadence without polling
         // a dormant extension; the lifecycle host owns start/stop.
         descriptor.execution_policy =
-            crate::extension::ExecutionPolicy::Interval(std::time::Duration::from_millis(250));
+            crate::contracts::ExecutionPolicy::Interval(std::time::Duration::from_millis(250));
         // Consolidation must not make the two independent prompts inseparable.
         // The battery Capsule remains managed by the Components page.
         descriptor.settings = vec![

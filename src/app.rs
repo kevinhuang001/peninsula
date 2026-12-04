@@ -1,9 +1,9 @@
 use crate::{
+    contracts::{ExtensionId, NotificationKey, WidgetView},
     core::{
         actions::ActionDispatcher, datasource::DataSourceManager,
         extension_manager::ExtensionManager, notifications::NotificationManager, Scheduler,
     },
-    extension::{ExtensionId, NotificationKey, WidgetView},
 };
 use eframe::egui::{self, Vec2};
 use std::{sync::Arc, time::Instant};

@@ -4,11 +4,10 @@ use super::{
     IslandApp,
 };
 use crate::{
-    extension::{ActionInvocation, ExtensionId, WidgetView, NOTIFICATION_CENTER_ID},
-    ui::{
-        declarative::{Overflow, ScrollAxes},
-        renderer,
-    },
+    contracts::view::{Overflow, ScrollAxes},
+    contracts::{ActionInvocation, ExtensionId, WidgetView},
+    extension::NOTIFICATION_CENTER_ID,
+    ui::renderer,
 };
 use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Sense, Stroke, Vec2};
 use std::{sync::Arc, time::Instant};

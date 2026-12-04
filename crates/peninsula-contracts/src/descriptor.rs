@@ -1,5 +1,5 @@
 use super::SettingSchema;
-use crate::ui::declarative::{RefreshHint, WidgetBounds};
+use crate::view::{RefreshHint, WidgetBounds};
 use serde::{Deserialize, Serialize};
 use std::{fmt, hash::Hash};
 
@@ -252,7 +252,7 @@ impl ExtensionDescriptor {
         mut self,
         service: bool,
         events: bool,
-        expressions: &[crate::core::mascot::MascotExpression],
+        expressions: &[crate::mascot::MascotExpression],
     ) -> Self {
         let service = service
             && !self

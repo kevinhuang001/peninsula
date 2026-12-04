@@ -1,5 +1,5 @@
 use super::{default_widget_id, key_direction, next_widget, Direction};
-use crate::{builtins, extension::ExtensionId};
+use crate::{builtins, contracts::ExtensionId};
 
 fn widget_ids() -> Vec<ExtensionId> {
     std::iter::once(ExtensionId::builtin(
@@ -7,7 +7,7 @@ fn widget_ids() -> Vec<ExtensionId> {
     ))
     .chain(
         builtins::registry()
-            .by_kind(crate::extension::ContributionKind::Widget)
+            .by_kind(crate::contracts::ContributionKind::Widget)
             .into_iter()
             .map(|descriptor| descriptor.id.clone()),
     )

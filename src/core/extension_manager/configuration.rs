@@ -1,5 +1,5 @@
 use super::*;
-use crate::extension::DiagnosticCheck;
+use crate::contracts::DiagnosticCheck;
 
 impl ExtensionManager {
     pub fn configured_settings(&self, id: &ExtensionId) -> Option<&Settings> {
@@ -23,7 +23,7 @@ impl ExtensionManager {
             LifecycleState::Failed => DiagnosticCheck::new(
                 "extension-runtime",
                 "扩展运行状态",
-                crate::extension::DiagnosticStatus::Failed,
+                crate::contracts::DiagnosticStatus::Failed,
                 self.status(id),
                 Some("检查扩展报错信息，并修复所列依赖或配置。"),
             ),
@@ -40,7 +40,7 @@ impl ExtensionManager {
             checks.push(DiagnosticCheck::new(
                 "contribution-registration",
                 "动态能力注册",
-                crate::extension::DiagnosticStatus::Failed,
+                crate::contracts::DiagnosticStatus::Failed,
                 error.clone(),
                 Some("检查扩展提供的能力 ID、配置结构和目录写入权限。"),
             ));
@@ -53,7 +53,7 @@ impl ExtensionManager {
                 checks.push(DiagnosticCheck::new(
                     &format!("runtime:{id}"),
                     "能力运行状态",
-                    crate::extension::DiagnosticStatus::Failed,
+                    crate::contracts::DiagnosticStatus::Failed,
                     error.clone(),
                     Some("检查后台任务，关闭后重新启用对应能力。"),
                 ));
@@ -62,7 +62,7 @@ impl ExtensionManager {
                 checks.push(DiagnosticCheck::new(
                     &format!("settings:{id}"),
                     "配置读取",
-                    crate::extension::DiagnosticStatus::Failed,
+                    crate::contracts::DiagnosticStatus::Failed,
                     error.clone(),
                     Some("检查配置文件是否完整，以及当前版本是否支持该配置。"),
                 ));

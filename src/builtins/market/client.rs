@@ -1,5 +1,5 @@
 use super::model::{Asset, MarketKind, MarketQuote};
-use crate::ui::declarative::RasterImage;
+use crate::contracts::view::RasterImage;
 use reqwest::{Client, Response};
 use serde_json::Value;
 use std::{collections::HashMap, time::Duration};

@@ -11,7 +11,7 @@ impl ExtensionManager {
     pub(crate) fn sync_external_contributions(
         &mut self,
         owner: &ExtensionId,
-        snapshot: Vec<crate::extension::ContributionDescriptor>,
+        snapshot: Vec<crate::contracts::ContributionDescriptor>,
     ) {
         let Some(&index) = self.owners.get(owner) else {
             return;
@@ -25,7 +25,7 @@ impl ExtensionManager {
     fn replace_dynamic_snapshot(
         &mut self,
         index: usize,
-        snapshot: Vec<crate::extension::ContributionDescriptor>,
+        snapshot: Vec<crate::contracts::ContributionDescriptor>,
     ) {
         let owner = self.registry.extensions()[index].id.clone();
         if self.registry.dynamic_entries(&owner) == snapshot {

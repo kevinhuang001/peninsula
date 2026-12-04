@@ -4,8 +4,8 @@ use super::{
     CalendarExtension,
 };
 use crate::{
-    extension::{Action, WidgetView},
-    ui::declarative::*,
+    contracts::view::*,
+    contracts::{Action, WidgetView},
 };
 use chrono::{Datelike, NaiveDate};
 

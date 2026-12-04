@@ -1,4 +1,4 @@
-use crate::ui::declarative::RasterImage;
+use crate::contracts::view::RasterImage;
 use std::{os::windows::ffi::OsStrExt, path::Path};
 use windows::{
     core::PCWSTR,

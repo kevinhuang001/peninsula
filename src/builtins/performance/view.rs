@@ -1,5 +1,5 @@
 use super::sampler::Snapshot;
-use crate::{extension::Action, ui::declarative::*};
+use crate::{contracts::view::*, contracts::Action};
 
 pub(super) fn memory_percent(s: &Snapshot) -> f32 {
     if s.memory_total == 0 {

@@ -1,11 +1,11 @@
 use super::{source_display_name, DataSourceManager, MetricSwitch, DEFAULT_MIN_ALERT_INTERVAL_MS};
 use crate::{
-    core::extension_manager::ExtensionManager,
-    extension::{
+    contracts::{
         ContributionDescriptor, ContributionKind, ExecutionPolicy, ExtensionDescriptor,
-        ExtensionId, NotificationPresentationProvider, RuntimeExtension, SettingSchema,
-        SettingValue,
+        ExtensionId, SettingSchema, SettingValue,
     },
+    core::extension_manager::ExtensionManager,
+    extension::{NotificationPresentationProvider, RuntimeExtension},
 };
 use std::{collections::BTreeMap, time::Instant};
 

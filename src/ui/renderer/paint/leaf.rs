@@ -12,11 +12,11 @@ use super::{
     primitives::{arc, ratio},
 };
 use crate::{
-    extension::Action,
-    ui::declarative::{
+    contracts::view::{
         Align, ChartKind, ColorSpec, ControlKind, FontSize, ImageFit, Node, RingStyle, TextStyle,
         ViewNode,
     },
+    contracts::Action,
 };
 use eframe::egui::{self, pos2, vec2, Color32, Id, Rect, Stroke, Ui, UiBuilder, Vec2};
 

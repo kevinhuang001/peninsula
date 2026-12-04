@@ -1,10 +1,11 @@
 use super::sampler::{MetricsSampler, Snapshot};
-use crate::core::worker::Worker;
-use crate::extension::{
+use crate::contracts::view::*;
+use crate::contracts::{
     Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
-    ReloadPolicy, RuntimeExtension, SettingSchema, SettingValue, Settings, ViewNode, WidgetView,
+    ReloadPolicy, SettingSchema, SettingValue, Settings, ViewNode, WidgetView,
 };
-use crate::ui::declarative::*;
+use crate::core::worker::Worker;
+use crate::extension::RuntimeExtension;
 
 pub const ID: &str = "builtin.system-monitor/overview";
 const METRICS_SERVICE: &str = "builtin.system-monitor/service.metrics";
@@ -34,9 +35,9 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             overflow: Overflow::Scroll(ScrollAxes::Vertical),
         })
         .with_capabilities(vec![
-            crate::extension::Capability::View,
-            crate::extension::Capability::Action,
-            crate::extension::Capability::Event,
+            crate::contracts::Capability::View,
+            crate::contracts::Capability::Action,
+            crate::contracts::Capability::Event,
         ]),
         capsule_descriptor("builtin.system-monitor/cpu", "CPU", "cpu", false, 2, 56.0),
         capsule_descriptor(GPU_ITEM, "GPU", "gpu", false, 3, 56.0),
@@ -64,7 +65,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
             std::time::Duration::from_millis(250),
         )),
         ContributionDescriptor::builtin(
@@ -75,7 +76,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
             std::time::Duration::from_millis(250),
         )),
     ]
@@ -143,8 +144,8 @@ impl Default for PerformanceExtension {
 }
 
 impl RuntimeExtension for PerformanceExtension {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        let mut descriptor = crate::extension::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
             "builtin.system-monitor",
             "系统监控",
             "CPU、GPU、内存、进程和网络",
@@ -162,7 +163,7 @@ impl RuntimeExtension for PerformanceExtension {
             ..SettingSchema::new("sample_seconds", SettingValue::Integer(1), "采样间隔（秒）")
                 .range(1.0, 60.0)
         });
-        descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
 

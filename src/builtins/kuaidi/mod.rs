@@ -10,14 +10,14 @@ use self::{
     poller::{Platform, SyncError},
 };
 use crate::{
-    extension::{
-        Action, Capability, ContributionDescriptor, ContributionKind, ExtensionContext,
-        ExtensionId, ExtensionOutput, Notification, NotificationPresentationProvider,
-        NotificationPriority, ReloadPolicy, RuntimeExtension, SettingSchema, SettingValue,
-        Settings, WidgetView,
+    contracts::view::{Overflow, ScrollAxes, WidgetBounds},
+    contracts::{
+        Action, Capability, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
+        Notification, NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings,
+        WidgetView,
     },
+    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
     sdk::{storage::StorageArea, tasks::TaskScope},
-    ui::declarative::{Overflow, ScrollAxes, WidgetBounds},
 };
 use std::{
     path::PathBuf,
@@ -77,7 +77,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
@@ -218,8 +218,8 @@ fn invalidated() -> ExtensionOutput {
 }
 
 impl RuntimeExtension for KuaidiExtension {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        let mut descriptor = crate::extension::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
             "builtin.kuaidi",
             "快递",
             "物流状态与取件通知",
@@ -234,7 +234,7 @@ impl RuntimeExtension for KuaidiExtension {
             )
             .range(1.0, f64::from(MAX_REFRESH_MINUTES))],
         );
-        descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         descriptor.settings_version = 2;
         descriptor
     }
@@ -360,8 +360,8 @@ impl RuntimeExtension for KuaidiExtension {
             .then(|| widget::build(&self.sources, self.refresh.is_some()))
     }
 
-    fn doctor(&self) -> Vec<crate::extension::DiagnosticCheck> {
-        use crate::extension::{DiagnosticCheck as Check, DiagnosticStatus as Status};
+    fn doctor(&self) -> Vec<crate::contracts::DiagnosticCheck> {
+        use crate::contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
         let errors: Vec<_> = self
             .sources
             .iter()

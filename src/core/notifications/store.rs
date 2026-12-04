@@ -1,4 +1,4 @@
-use crate::extension::{Notification, NotificationKey, NotificationStatus};
+use crate::contracts::{Notification, NotificationKey, NotificationStatus};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct NotificationRecord {

@@ -25,7 +25,7 @@ pub struct ApplicationSnapshot {
     pub name: String,
     path: Option<PathBuf>,
     processes: Vec<ProcessIdentity>,
-    pub icon: Option<crate::ui::declarative::RasterImage>,
+    pub icon: Option<crate::contracts::view::RasterImage>,
     /// Percentage of the whole machine, matching the overview CPU meter.
     pub cpu_percent: f32,
     pub memory_bytes: u64,

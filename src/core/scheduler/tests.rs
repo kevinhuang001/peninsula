@@ -1,5 +1,5 @@
 use super::Dispatcher;
-use crate::extension::{Event, ExtensionId, HostScheduler};
+use crate::contracts::{Event, ExtensionId, HostScheduler};
 use std::time::{Duration, Instant};
 
 #[test]

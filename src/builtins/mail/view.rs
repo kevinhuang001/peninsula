@@ -4,11 +4,11 @@ use accounts::sidebar;
 
 use super::{Account, EmailMessage, MailExtension, NotificationTarget};
 use crate::{
-    extension::Action,
-    ui::declarative::{
+    contracts::view::{
         Align, ColorSpec, ContextMenuAction, Flow, FontSize, FontWeight, Node, ScrollAxes, Size,
         Style, TextStyle, ViewNode, WidgetBounds, WidgetView,
     },
+    contracts::Action,
 };
 
 fn text(value: impl Into<String>, size: f32, color: ColorSpec) -> ViewNode {

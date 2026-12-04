@@ -94,7 +94,7 @@ fn stopped_extension_forms_are_editable_and_switching_plugins_keeps_values() {
 
 #[test]
 fn market_notification_settings_show_one_shared_interval_and_asset_rules() {
-    use crate::extension::{ContributionDescriptor, SettingSchema};
+    use crate::contracts::{ContributionDescriptor, SettingSchema};
     let ctx = egui::Context::default();
     let mut prefs = AppPreferences::default();
     let id = ExtensionId::builtin("builtin.market/assets/stock/AAPL/price-alert");
@@ -223,7 +223,7 @@ fn market_notification_settings_show_one_shared_interval_and_asset_rules() {
 
 #[test]
 fn generic_number_text_accepts_decimals_and_rejects_invalid_values() {
-    use crate::extension::SettingSchema;
+    use crate::contracts::SettingSchema;
     let schema = SettingSchema::new("value", SettingValue::Float(0.0), "数值")
         .range(0.0, 1_000_000.0)
         .number_text("例如 150.50");
@@ -312,7 +312,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
     let ctx = egui::Context::default();
     let owner = ExtensionId::builtin("builtin.market/assets/stock/AAPL/price-alert");
     let field =
-        crate::extension::SettingSchema::new("threshold", SettingValue::Float(0.0), "目标价格")
+        crate::contracts::SettingSchema::new("threshold", SettingValue::Float(0.0), "目标价格")
             .range(0.0, 1_000_000.0)
             .number_text("例如 150.50")
             .activation_positive();

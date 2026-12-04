@@ -1,7 +1,8 @@
 use super::*;
 use crate::{
-    extension::{WidgetVisibility, NOTIFICATION_CENTER_ID},
-    ui::declarative::{RefreshHint, WidgetBounds},
+    contracts::view::{RefreshHint, WidgetBounds},
+    contracts::WidgetVisibility,
+    extension::NOTIFICATION_CENTER_ID,
 };
 
 impl ExtensionManager {
@@ -94,7 +95,7 @@ impl ExtensionManager {
                 let view = extension.widget_view(id).map(|mut view| {
                     view.bounds.fit_width |= descriptor.widget_bounds.fit_width;
                     view.bounds.fit_height |= descriptor.widget_bounds.fit_height;
-                    if view.bounds.overflow == crate::ui::declarative::Overflow::Clip {
+                    if view.bounds.overflow == crate::contracts::view::Overflow::Clip {
                         view.bounds.overflow = descriptor.widget_bounds.overflow;
                     }
                     Arc::new(view)
@@ -114,7 +115,7 @@ impl ExtensionManager {
             .clone()
     }
 
-    pub fn capsule_views(&mut self, now: Instant) -> Vec<Arc<crate::extension::CapsuleView>> {
+    pub fn capsule_views(&mut self, now: Instant) -> Vec<Arc<crate::contracts::CapsuleView>> {
         for (index, extension) in self
             .extensions
             .iter()
@@ -145,7 +146,7 @@ impl ExtensionManager {
             .enumerate()
             .filter(|(index, _)| self.states[*index] == LifecycleState::Running)
             .flat_map(|(index, _)| self.capsule_cache.get(&index).into_iter().flatten())
-            .filter(|view| view.visibility == crate::extension::CapsuleVisibility::Visible)
+            .filter(|view| view.visibility == crate::contracts::CapsuleVisibility::Visible)
             .cloned()
             .collect()
     }

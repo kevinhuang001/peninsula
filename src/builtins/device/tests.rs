@@ -1,5 +1,5 @@
 use super::*;
-use crate::extension::{ContributionKind, ExtensionId};
+use crate::contracts::{ContributionKind, ExtensionId};
 
 #[test]
 fn device_is_one_extension_with_independent_capsule_and_two_prompts() {

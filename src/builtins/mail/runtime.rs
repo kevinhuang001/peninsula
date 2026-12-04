@@ -26,8 +26,8 @@ impl RuntimeExtension for MailExtension {
             9,
         )
         .with_capabilities(vec![
-            crate::extension::Capability::Event,
-            crate::extension::Capability::Action,
+            crate::contracts::Capability::Event,
+            crate::contracts::Capability::Action,
         ]);
         let mut descriptor = ExtensionDescriptor::builtin(
             ID,
@@ -36,7 +36,7 @@ impl RuntimeExtension for MailExtension {
             vec![
                 widget
                     .with_dependency(ExtensionId::builtin(SERVICE_ID))
-                    .with_execution_policy(crate::extension::ExecutionPolicy::Interval(
+                    .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
                         Duration::from_millis(250),
                     )),
                 notifications.with_dependency(ExtensionId::builtin(SERVICE_ID)),
@@ -49,11 +49,11 @@ impl RuntimeExtension for MailExtension {
                     0,
                 )
                 .with_execution_policy(
-                    crate::extension::ExecutionPolicy::Interval(Duration::from_millis(250)),
+                    crate::contracts::ExecutionPolicy::Interval(Duration::from_millis(250)),
                 ),
             ],
         );
-        descriptor.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         descriptor.settings_version = 2;
         descriptor.settings = vec![SettingSchema::new(
             REFRESH_MINUTES_KEY,

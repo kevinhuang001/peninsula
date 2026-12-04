@@ -1,8 +1,8 @@
 use super::*;
 
 impl RuntimeExtension for PomodoroExtension {
-    fn descriptor(&self) -> crate::extension::ExtensionDescriptor {
-        let mut d = crate::extension::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+        let mut d = crate::contracts::ExtensionDescriptor::builtin(
             "builtin.pomodoro",
             "番茄钟",
             "专注与休息计时",
@@ -22,7 +22,7 @@ impl RuntimeExtension for PomodoroExtension {
             SettingValue::Boolean(true),
             "自动开始下一轮",
         ));
-        d.execution_policy = crate::extension::ExecutionPolicy::EventDriven;
+        d.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         d
     }
     fn on_start(&mut self, context: &crate::extension::ExtensionContext) -> Result<(), String> {
@@ -115,25 +115,25 @@ impl RuntimeExtension for PomodoroExtension {
         )]
         .into()
     }
-    fn mascot_expressions(&self) -> Vec<crate::core::mascot::MascotExpression> {
-        use crate::core::mascot::MascotExpression as E;
+    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
+        use crate::contracts::mascot::MascotExpression as E;
         vec![
             E::state(
                 "focusing",
                 "phase",
                 "focus",
-                crate::core::mascot::MascotMotion::Focused,
+                crate::contracts::mascot::MascotMotion::Focused,
             ),
             E::state(
                 "resting",
                 "phase",
                 "break",
-                crate::core::mascot::MascotMotion::Sleepy,
+                crate::contracts::mascot::MascotMotion::Sleepy,
             ),
             E::event(
                 "celebrating",
                 "timer.completed",
-                crate::core::mascot::MascotMotion::Celebrate,
+                crate::contracts::mascot::MascotMotion::Celebrate,
             ),
         ]
     }

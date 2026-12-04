@@ -1,8 +1,9 @@
 use super::*;
-use crate::extension::{ContributionKind, ExtensionRegistry, SettingSchema, SettingValue as V};
+use crate::contracts::{ContributionKind, SettingSchema, SettingValue as V};
+use crate::extension::ExtensionRegistry;
 
 fn descriptor(version: u32, key: &str) -> ExtensionDescriptor {
-    let contribution = crate::extension::ContributionDescriptor::builtin(
+    let contribution = crate::contracts::ContributionDescriptor::builtin(
         "test.settings/widget",
         ContributionKind::Widget,
         "Test",
@@ -125,7 +126,7 @@ fn unreadable_file_is_never_overwritten_and_bad_defaults_fail_registration() {
 fn first_dynamic_contribution_edit_seeds_a_valid_record_atomically() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("contribution-settings.json");
-    let entry = crate::extension::ContributionDescriptor::builtin(
+    let entry = crate::contracts::ContributionDescriptor::builtin(
         "test.market/assets/stock/TEST/price-alert",
         ContributionKind::Notification,
         "TEST Price Alert",

@@ -7,8 +7,9 @@ use super::{
     IslandApp, WINDOW_TOP_PADDING,
 };
 use crate::{
-    core::mascot::{MotionPolicy, UnlockMascotState, MASCOT_SLOT_ID},
-    extension::{CapsuleView, Prompt, WidgetView},
+    contracts::mascot::MotionPolicy,
+    contracts::{CapsuleView, Prompt, WidgetView},
+    core::mascot::{UnlockMascotState, MASCOT_SLOT_ID},
 };
 use eframe::egui;
 use std::{sync::Arc, time::Instant};

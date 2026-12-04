@@ -1,9 +1,9 @@
 use super::IslandApp;
 use crate::{
-    core::notifications::{self, NotificationCenterEntry},
-    extension::{
+    contracts::{
         Action, ActionInvocation, AlertInteraction, Notification, NotificationKey, WidgetView,
     },
+    core::notifications::{self, NotificationCenterEntry},
 };
 use eframe::egui;
 use std::{sync::Arc, time::Instant};

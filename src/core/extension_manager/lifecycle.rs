@@ -47,7 +47,7 @@ impl ExtensionManager {
         }
         .into()
     }
-    pub fn set_motion_policy(&mut self, policy: crate::core::mascot::MotionPolicy) {
+    pub fn set_motion_policy(&mut self, policy: crate::contracts::mascot::MotionPolicy) {
         if self.motion_policy != policy {
             self.motion_policy = policy;
             for (owner, runtime) in self.extensions.iter_mut().enumerate() {

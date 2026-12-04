@@ -70,7 +70,7 @@ impl MusicExtension {
                 now.checked_add(Duration::try_from_secs_f64((at - position) / p.rate).ok()?)
             });
         if let Some(deadline) = next {
-            output.schedule.push(crate::extension::ScheduledTask {
+            output.schedule.push(crate::contracts::ScheduledTask {
                 task_id: "music-lyric-boundary".into(),
                 deadline,
             });
