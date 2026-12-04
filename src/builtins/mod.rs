@@ -2,6 +2,7 @@ pub mod bilibili;
 mod calendar;
 mod device;
 pub mod download;
+mod format;
 mod health;
 pub mod kuaidi;
 pub mod mail;

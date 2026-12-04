@@ -221,7 +221,7 @@ impl RuntimeExtension for DownloadExtension {
             ("下载完成".into(), download.filename())
         } else {
             (
-                crate::builtins::performance::sampler::format_speed(download.bytes_per_second),
+                crate::builtins::format::format_speed(download.bytes_per_second),
                 format!("下载中 · {size}"),
             )
         };
@@ -335,7 +335,7 @@ fn download_notification(download: super::monitor::Download, sequence: u64) -> N
 fn open_file(path: &Path, reveal: bool) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        let mut command = crate::core::external::process::command("open");
+        let mut command = crate::platform::process::command("open");
         if reveal {
             command.arg("-R");
         }
@@ -353,7 +353,7 @@ fn open_file(path: &Path, reveal: bool) -> Result<(), String> {
         } else {
             path
         };
-        crate::core::external::process::command("xdg-open")
+        crate::platform::process::command("xdg-open")
             .arg(target)
             .spawn()
             .map(|_| ())
@@ -361,7 +361,7 @@ fn open_file(path: &Path, reveal: bool) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        let mut command = crate::core::external::process::command("explorer.exe");
+        let mut command = crate::platform::process::command("explorer.exe");
         if reveal {
             let mut argument = std::ffi::OsString::from("/select,");
             argument.push(path);

@@ -138,14 +138,14 @@ pub(super) fn build(
     if download {
         system.push(tile(
             "下行",
-            super::sampler::format_speed(s.download_bytes_per_second),
+            crate::builtins::format::format_speed(s.download_bytes_per_second),
             ColorSpec::Info,
         ));
     }
     if upload {
         system.push(tile(
             "上行",
-            super::sampler::format_speed(s.upload_bytes_per_second),
+            crate::builtins::format::format_speed(s.upload_bytes_per_second),
             ColorSpec::Info,
         ));
     }

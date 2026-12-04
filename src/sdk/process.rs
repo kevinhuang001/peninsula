@@ -149,7 +149,7 @@ impl ProcessExecutor {
         cancellation: &CancellationToken,
         mut on_output: impl FnMut(Stream, &[u8]),
     ) -> Result<ProcessOutput, ProcessError> {
-        let mut command = crate::core::external::process::command(&spec.program);
+        let mut command = crate::platform::process::command(&spec.program);
         command.args(&spec.args);
         if spec.clear_env {
             command.env_clear();

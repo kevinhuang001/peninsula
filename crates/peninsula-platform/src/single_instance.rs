@@ -7,12 +7,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub(crate) struct InstanceGuard {
+pub struct InstanceGuard {
     _file: File,
 }
 
 impl InstanceGuard {
-    pub(crate) fn acquire() -> io::Result<Option<Self>> {
+    pub fn acquire() -> io::Result<Option<Self>> {
         Self::acquire_at(&instance_path()?)
     }
 

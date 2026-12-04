@@ -105,7 +105,7 @@ fn linux_external_power(root: &std::path::Path) -> Option<bool> {
 
 #[cfg(target_os = "macos")]
 fn mac_external_power() -> Option<bool> {
-    let output = crate::core::external::process::command("pmset")
+    let output = crate::platform::process::command("pmset")
         .args(["-g", "batt"])
         .output()
         .ok()?;

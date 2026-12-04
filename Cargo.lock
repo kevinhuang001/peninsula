@@ -2107,6 +2107,7 @@ dependencies = [
  "objc2-foundation 0.2.2",
  "objc2-web-kit",
  "peninsula-contracts",
+ "peninsula-platform",
  "plist",
  "rand 0.9.5",
  "raw-window-handle",
@@ -3131,6 +3132,20 @@ version = "0.1.4"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "peninsula-platform"
+version = "0.1.4"
+dependencies = [
+ "objc2 0.5.3",
+ "objc2-app-kit 0.2.2",
+ "objc2-foundation 0.2.2",
+ "objc2-web-kit",
+ "tempfile",
+ "url",
+ "webbrowser",
+ "windows 0.58.0",
 ]
 
 [[package]]

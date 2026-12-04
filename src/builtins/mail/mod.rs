@@ -7,7 +7,6 @@ mod otp;
 mod view;
 
 use crate::{
-    builtins::rss::reader,
     contracts::view::WidgetBounds,
     contracts::{
         Action, ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
@@ -15,6 +14,7 @@ use crate::{
         SettingSchema, SettingValue, Settings, WidgetView,
     },
     extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    platform::webview as reader,
     sdk::{
         secrets::{SecretBackend, SecretStore},
         storage::ExtensionStorage,

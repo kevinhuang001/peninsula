@@ -1,14 +1,37 @@
-use super::feed::{article_html, Article};
+//! Native document display on macOS and external-browser display elsewhere.
+
+#[derive(Clone, Copy)]
+pub enum ReaderFile {
+    Article,
+    Email,
+}
+
+#[cfg(not(target_os = "macos"))]
+impl ReaderFile {
+    fn filename(self) -> &'static str {
+        match self {
+            Self::Article => "article.html",
+            Self::Email => "email.html",
+        }
+    }
+
+    fn link_error(self) -> &'static str {
+        match self {
+            Self::Article => "无法创建阅读链接",
+            Self::Email => "无法创建邮件阅读链接",
+        }
+    }
+}
 
 #[cfg(target_os = "macos")]
-pub(crate) struct Reader {
+pub struct Reader {
     window: objc2::rc::Retained<objc2_app_kit::NSWindow>,
     webview: objc2::rc::Retained<objc2_web_kit::WKWebView>,
 }
 
 #[cfg(target_os = "macos")]
 impl Reader {
-    pub(crate) fn new() -> Result<Self, String> {
+    pub fn new(_file_name: ReaderFile) -> Result<Self, String> {
         use objc2_app_kit::{
             NSAutoresizingMaskOptions, NSBackingStoreType, NSStatusWindowLevel, NSView, NSWindow,
             NSWindowStyleMask,
@@ -56,48 +79,37 @@ impl Reader {
         Ok(Self { window, webview })
     }
 
-    pub(crate) fn is_closed(&self) -> bool {
+    pub fn is_closed(&self) -> bool {
         !self.window.isVisible()
     }
 
-    pub(super) fn show(&self, article: &Article, source: &str) -> Result<(), String> {
+    pub fn show_url(&self, title: &str, url: &str) -> Result<(), String> {
         use objc2_foundation::{NSString, NSURLRequest, NSURL};
 
-        self.window.setTitle(&NSString::from_str(&article.title));
+        let url = unsafe { NSURL::URLWithString(&NSString::from_str(url)) }
+            .ok_or("这篇文章没有正文或原文链接")?;
+        self.window.setTitle(&NSString::from_str(title));
         unsafe {
-            let base = article
-                .link
-                .as_ref()
-                .and_then(|url| NSURL::URLWithString(&NSString::from_str(url)));
-            if article.body.trim().is_empty() && base.is_none() {
-                return Err("这篇文章没有正文或原文链接".into());
-            }
             self.window.makeKeyAndOrderFront(None);
             self.webview.layoutSubtreeIfNeeded();
-            if article.body.trim().is_empty() {
-                let url = base.as_ref().ok_or("这篇文章没有正文或原文链接")?;
-                self.webview.loadRequest(&NSURLRequest::requestWithURL(url));
-            } else {
-                self.webview.loadHTMLString_baseURL(
-                    &NSString::from_str(&article_html(article, source)),
-                    base.as_deref(),
-                );
-            }
+            self.webview
+                .loadRequest(&NSURLRequest::requestWithURL(&url));
             self.webview.setNeedsDisplay(true);
             self.window.displayIfNeeded();
         }
         Ok(())
     }
 
-    pub(crate) fn show_html(&self, title: &str, html: &str) -> Result<(), String> {
-        use objc2_foundation::NSString;
+    pub fn show_html(&self, title: &str, html: &str, base: Option<&str>) -> Result<(), String> {
+        use objc2_foundation::{NSString, NSURL};
+        let base = base.and_then(|url| unsafe { NSURL::URLWithString(&NSString::from_str(url)) });
 
         self.window.setTitle(&NSString::from_str(title));
         unsafe {
             self.window.makeKeyAndOrderFront(None);
             self.webview.layoutSubtreeIfNeeded();
             self.webview
-                .loadHTMLString_baseURL(&NSString::from_str(html), None);
+                .loadHTMLString_baseURL(&NSString::from_str(html), base.as_deref());
             self.webview.setNeedsDisplay(true);
             self.window.displayIfNeeded();
         }
@@ -116,42 +128,32 @@ impl Drop for Reader {
 }
 
 #[cfg(not(target_os = "macos"))]
-pub(crate) struct Reader {
+pub struct Reader {
     directory: tempfile::TempDir,
+    file: ReaderFile,
 }
 
 #[cfg(not(target_os = "macos"))]
 impl Reader {
-    pub(crate) fn is_closed(&self) -> bool {
+    pub fn is_closed(&self) -> bool {
         false
     }
 
-    pub(crate) fn new() -> Result<Self, String> {
+    pub fn new(file: ReaderFile) -> Result<Self, String> {
         Ok(Self {
             directory: tempfile::tempdir().map_err(|error| error.to_string())?,
+            file,
         })
     }
 
-    pub(super) fn show(&self, article: &Article, source: &str) -> Result<(), String> {
-        if article.body.trim().is_empty() {
-            return webbrowser::open(
-                article
-                    .link
-                    .as_deref()
-                    .ok_or("这篇文章没有正文或原文链接")?,
-            )
-            .map_err(|error| error.to_string());
-        }
-        let path = self.directory.path().join("article.html");
-        std::fs::write(&path, article_html(article, source)).map_err(|error| error.to_string())?;
-        let url = url::Url::from_file_path(path).map_err(|_| "无法创建阅读链接")?;
-        webbrowser::open(url.as_str()).map_err(|error| error.to_string())
+    pub fn show_url(&self, _title: &str, url: &str) -> Result<(), String> {
+        webbrowser::open(url).map_err(|error| error.to_string())
     }
 
-    pub(crate) fn show_html(&self, _title: &str, html: &str) -> Result<(), String> {
-        let path = self.directory.path().join("email.html");
+    pub fn show_html(&self, _title: &str, html: &str, _base: Option<&str>) -> Result<(), String> {
+        let path = self.directory.path().join(self.file.filename());
         std::fs::write(&path, html).map_err(|error| error.to_string())?;
-        let url = url::Url::from_file_path(path).map_err(|_| "无法创建邮件阅读链接")?;
+        let url = url::Url::from_file_path(path).map_err(|_| self.file.link_error())?;
         webbrowser::open(url.as_str()).map_err(|error| error.to_string())
     }
 }

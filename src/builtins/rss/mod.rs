@@ -1,7 +1,6 @@
 mod runtime;
 
 mod feed;
-pub(crate) mod reader;
 mod view;
 
 use crate::contracts::{
@@ -10,8 +9,9 @@ use crate::contracts::{
     ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
 };
 use crate::extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension};
+use crate::platform::webview as reader;
 use crate::sdk::{storage::StorageArea, tasks::TaskScope};
-use feed::{Article, Feed};
+use feed::{article_html, Article, Feed};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -176,15 +176,23 @@ impl RssExtension {
         // Recreate it on the next open instead of reusing that drawing surface.
         if self.reader.as_ref().is_none_or(reader::Reader::is_closed) {
             self.reader = None;
-            self.reader = Some(reader::Reader::new()?);
+            self.reader = Some(reader::Reader::new(reader::ReaderFile::Article)?);
         }
         let current = self
             .target(&target.url, &target.article.id)
             .unwrap_or_else(|| target.clone());
-        self.reader
-            .as_ref()
-            .unwrap()
-            .show(&current.article, &current.source)?;
+        let reader = self.reader.as_ref().unwrap();
+        let article = &current.article;
+        let link = article.link.as_deref();
+        if article.body.trim().is_empty() {
+            reader.show_url(&article.title, link.ok_or("这篇文章没有正文或原文链接")?)?;
+        } else {
+            reader.show_html(
+                &article.title,
+                &article_html(article, &current.source),
+                link,
+            )?;
+        }
         if self.feeds.iter().any(|feed| feed.url == target.url) {
             self.selected = Some(target.url.clone());
         }

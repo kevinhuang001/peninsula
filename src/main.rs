@@ -6,11 +6,11 @@ pub use peninsula_contracts as contracts;
 mod core;
 pub mod extension;
 pub mod sdk;
-mod single_instance;
+use peninsula_platform as platform;
 pub mod ui;
 
 fn main() -> eframe::Result<()> {
-    let _instance = match single_instance::InstanceGuard::acquire()
+    let _instance = match platform::single_instance::InstanceGuard::acquire()
         .map_err(|error| eframe::Error::AppCreation(Box::new(error)))?
     {
         Some(instance) => instance,

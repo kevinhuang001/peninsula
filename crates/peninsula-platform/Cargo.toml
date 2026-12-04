@@ -1,0 +1,18 @@
+[package]
+name = "peninsula-platform"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+tempfile = "3"
+url = "2"
+webbrowser = "1"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_System_Registry"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.5"
+objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSView", "NSWindow", "NSWorkspace", "block2"] }
+objc2-foundation = { version = "0.2.2", default-features = false, features = ["NSBundle", "NSError", "NSGeometry", "NSString", "std"] }
+objc2-web-kit = { version = "0.2.2", default-features = false, features = ["objc2-app-kit", "WKWebView", "WKWebViewConfiguration", "WKNavigation", "WKPreferences", "WKWebpagePreferences"] }

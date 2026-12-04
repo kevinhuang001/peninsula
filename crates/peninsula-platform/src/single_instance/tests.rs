@@ -27,7 +27,7 @@ fn separate_processes_cannot_overlap_and_exit_does_not_leave_a_stale_lock() {
     let path = root.path().join("instance.lock");
     let first = InstanceGuard::acquire_at(&path).unwrap().unwrap();
     let probe = || {
-        crate::core::external::process::command(env::current_exe().unwrap())
+        crate::process::command(env::current_exe().unwrap())
             .args(["--exact", "single_instance::tests::lock_child_probe"])
             .env("PENINSULA_TEST_INSTANCE_LOCK", &path)
             .output()

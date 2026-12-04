@@ -12,6 +12,7 @@ embed-resource = "3"
 
 [dependencies]
 peninsula-contracts = { path = "crates/peninsula-contracts" }
+peninsula-platform = { path = "crates/peninsula-platform" }
 raw-window-handle = "0.6"
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
 egui_extras = { version = "0.31", features = ["svg"] }
@@ -88,7 +89,7 @@ strip = true
 
 
 [workspace]
-members = ["crates/peninsula-contracts"]
+members = ["crates/peninsula-contracts", "crates/peninsula-platform"]
 resolver = "2"
 
 [workspace.package]
