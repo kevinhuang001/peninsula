@@ -1,5 +1,5 @@
 use peninsula_contracts::{ExtensionId, SettingValue};
-use peninsula_core::extension_manager::ExtensionManager;
+use peninsula_core::extensions::ExtensionManager;
 use peninsula_sdk::HostContext;
 use std::collections::BTreeMap;
 

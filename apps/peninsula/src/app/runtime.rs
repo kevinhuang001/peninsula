@@ -1,6 +1,6 @@
 use peninsula_contracts::ExtensionId;
 use peninsula_core::{
-    actions::ActionDispatcher, datasource::DataSourceManager, extension_manager::ExtensionManager,
+    actions::ActionDispatcher, datasource::DataSourceManager, extensions::ExtensionManager,
     mascot::MascotHost, notifications::NotificationManager, Scheduler,
 };
 use peninsula_sdk::secrets::SecretStore;
@@ -91,8 +91,8 @@ pub(super) fn runtimes() -> Vec<Box<dyn peninsula_extension::RuntimeExtension>> 
     runtimes
 }
 
-pub(super) fn registry() -> peninsula_core::registry::ExtensionRegistry {
-    let mut registry = peninsula_core::registry::ExtensionRegistry::default();
+pub(super) fn registry() -> peninsula_core::extensions::registry::ExtensionRegistry {
+    let mut registry = peninsula_core::extensions::registry::ExtensionRegistry::default();
     for runtime in runtimes() {
         registry
             .register(runtime.registration_descriptor())

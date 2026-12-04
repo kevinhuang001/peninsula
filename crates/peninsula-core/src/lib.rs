@@ -7,8 +7,5 @@ pub mod views;
 
 pub use scheduler::Dispatcher as Scheduler;
 
-mod contribution_catalog;
-pub mod extension_manager;
+pub mod extensions;
 pub mod mascot;
-
-pub mod registry;

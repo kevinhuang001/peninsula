@@ -84,17 +84,14 @@ impl Default for AppPreferences {
     }
 }
 impl AppPreferences {
-    pub fn refresh_status(&mut self, host: &peninsula_core::extension_manager::ExtensionManager) {
+    pub fn refresh_status(&mut self, host: &peninsula_core::extensions::ExtensionManager) {
         for page in &mut self.pages {
             page.running = host.running(&page.descriptor.id);
             page.status = host.status(&page.descriptor.id);
             page.doctor = host.doctor(&page.descriptor.id);
         }
     }
-    pub fn read_extension_settings(
-        &mut self,
-        host: &peninsula_core::extension_manager::ExtensionManager,
-    ) {
+    pub fn read_extension_settings(&mut self, host: &peninsula_core::extensions::ExtensionManager) {
         for page in &mut self.pages {
             if let Some(values) = host.configured_settings(&page.descriptor.id) {
                 page.values = values.clone();
@@ -138,7 +135,7 @@ impl AppPreferences {
 
     pub fn read_contribution_settings(
         &mut self,
-        host: &peninsula_core::extension_manager::ExtensionManager,
+        host: &peninsula_core::extensions::ExtensionManager,
     ) {
         self.contribution_values = host
             .registry()
@@ -161,7 +158,7 @@ impl AppPreferences {
 
     pub fn sync_contributions(
         &mut self,
-        registry: &peninsula_core::registry::ExtensionRegistry,
+        registry: &peninsula_core::extensions::registry::ExtensionRegistry,
     ) -> bool {
         let old_counts = (
             self.capsule_items.len(),

@@ -1,4 +1,6 @@
+mod contribution_catalog;
 mod dispatch;
+pub mod registry;
 
 mod configuration;
 use configuration::ExtensionConfiguration;
@@ -17,16 +19,15 @@ use prompts::PromptQueue;
 pub use search::SettingSearchResult;
 use search::SettingSearches;
 
-use crate::{
-    contribution_catalog::ContributionCatalog, registry::ExtensionRegistry,
-    settings::SettingsStore, views::ViewCache,
-};
+use crate::{settings::SettingsStore, views::ViewCache};
+use contribution_catalog::ContributionCatalog;
 use peninsula_contracts::{
     Action, ContributionKind, ExtensionId, ExtensionOutput, Notification, NotificationAction,
     NotificationPresentation, Prompt, ReloadPolicy, Settings, WidgetView,
 };
 use peninsula_extension::RuntimeExtension;
 use peninsula_sdk::{ExtensionContext, HostContext};
+use registry::ExtensionRegistry;
 use std::{
     collections::{BTreeMap, HashMap},
     path::PathBuf,

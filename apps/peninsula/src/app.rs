@@ -1,7 +1,7 @@
 use eframe::egui::{self, Vec2};
 use peninsula_contracts::{ExtensionId, NotificationKey, WidgetView};
 use peninsula_core::{
-    actions::ActionDispatcher, datasource::DataSourceManager, extension_manager::ExtensionManager,
+    actions::ActionDispatcher, datasource::DataSourceManager, extensions::ExtensionManager,
     notifications::NotificationManager, Scheduler,
 };
 use std::{sync::Arc, time::Instant};

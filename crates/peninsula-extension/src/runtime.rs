@@ -1,7 +1,7 @@
 use crate::NotificationPresentationProvider;
 use peninsula_contracts::{
-    Action, CapsuleView, DiagnosticCheck, Event, ExtensionId, ExtensionOutput, Notification,
-    ReloadPolicy, SearchOption, Settings, WidgetView, WidgetVisibility,
+    Action, CapsuleView, DiagnosticCheck, Event, ExtensionId, ExtensionOutput, ReloadPolicy,
+    SearchOption, Settings, WidgetView, WidgetVisibility,
 };
 
 pub type SettingSearchTask = Box<

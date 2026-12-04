@@ -1,5 +1,5 @@
 use super::*;
-use crate::registry::ExtensionRegistry;
+use crate::extensions::registry::ExtensionRegistry;
 use peninsula_contracts::{ContributionKind, SettingSchema, SettingValue as V};
 
 fn descriptor(version: u32, key: &str) -> ExtensionDescriptor {
