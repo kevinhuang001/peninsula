@@ -1,8 +1,8 @@
-use super::drag::get_window;
 use crate::app::window::trackpad::ScrollPhase;
 use eframe::egui::{vec2, Vec2};
 use objc2::{rc::Retained, runtime::AnyObject};
 use objc2_app_kit::{NSEvent, NSEventMask, NSEventPhase};
+use raw_window_handle::HasWindowHandle;
 use std::{cell::RefCell, ptr::NonNull, rc::Rc};
 
 pub(in crate::app) struct ScrollMonitor {
@@ -12,8 +12,8 @@ pub(in crate::app) struct ScrollMonitor {
 
 impl ScrollMonitor {
     pub fn new(frame: &eframe::Frame) -> Option<Self> {
-        let window = get_window(frame)?;
-        let window_number = unsafe { window.windowNumber() };
+        let window_number =
+            peninsula_platform::window::macos::window_number(frame.window_handle().ok()?)?;
         let samples = Rc::new(RefCell::new(Vec::new()));
         let pending = Rc::clone(&samples);
         let handler = block2::RcBlock::new(move |event: NonNull<NSEvent>| {

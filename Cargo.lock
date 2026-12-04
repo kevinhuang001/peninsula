@@ -3087,7 +3087,6 @@ dependencies = [
  "image",
  "objc2 0.5.3",
  "objc2-app-kit 0.2.2",
- "objc2-foundation 0.2.2",
  "peninsula-builtins",
  "peninsula-contracts",
  "peninsula-core",
@@ -3101,7 +3100,6 @@ dependencies = [
  "tempfile",
  "time",
  "tokio",
- "windows 0.58.0",
 ]
 
 [[package]]
@@ -3194,6 +3192,7 @@ dependencies = [
  "objc2-app-kit 0.2.2",
  "objc2-foundation 0.2.2",
  "objc2-web-kit",
+ "raw-window-handle",
  "tempfile",
  "url",
  "webbrowser",

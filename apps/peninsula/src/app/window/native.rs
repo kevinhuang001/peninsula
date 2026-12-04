@@ -1,30 +1,11 @@
 #[cfg(target_os = "macos")]
-pub(in crate::app) fn configure_floating_window(frame: &eframe::Frame) -> bool {
-    use objc2_app_kit::{NSStatusWindowLevel, NSView, NSWindowCollectionBehavior};
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use peninsula_platform::window::macos;
+#[cfg(target_os = "macos")]
+use raw_window_handle::HasWindowHandle;
 
-    let Ok(handle) = frame.window_handle() else {
-        return false;
-    };
-    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-        return false;
-    };
-    let view = unsafe { &*handle.ns_view.as_ptr().cast::<NSView>() };
-    let Some(window) = view.window() else {
-        return false;
-    };
-    let current = unsafe { window.collectionBehavior() };
-    unsafe {
-        window.setCollectionBehavior(
-            current
-                | NSWindowCollectionBehavior::CanJoinAllSpaces
-                | NSWindowCollectionBehavior::FullScreenAuxiliary
-                | NSWindowCollectionBehavior::Stationary
-                | NSWindowCollectionBehavior::IgnoresCycle,
-        );
-    }
-    window.setLevel(NSStatusWindowLevel);
-    true
+#[cfg(target_os = "macos")]
+pub(in crate::app) fn configure_floating_window(frame: &eframe::Frame) -> bool {
+    frame.window_handle().is_ok_and(macos::configure_floating)
 }
 
 #[cfg(target_os = "macos")]
@@ -34,21 +15,14 @@ pub(in crate::app) fn update_hit_region(
     dragging: bool,
     _pixels_per_point: f32,
 ) {
-    use objc2_app_kit::NSView;
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     let Ok(handle) = frame.window_handle() else {
         return;
     };
-    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-        return;
-    };
-    let view = unsafe { &*handle.ns_view.as_ptr().cast::<NSView>() };
-    let Some(window) = view.window() else { return };
-    let point = unsafe { window.mouseLocationOutsideOfEventStream() };
-    let height = window.frame().size.height;
-    let local = eframe::egui::pos2(point.x as f32, (height - point.y) as f32);
-    let inside = rect.is_some_and(|bounds| bounds.expand(2.0).contains(local));
-    window.setIgnoresMouseEvents(!inside && !dragging);
+    if let Some([x, y]) = macos::local_pointer(handle) {
+        let inside =
+            rect.is_some_and(|bounds| bounds.expand(2.0).contains(eframe::egui::pos2(x, y)));
+        macos::set_mouse_passthrough(handle, !inside && !dragging);
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -58,24 +32,11 @@ pub(in crate::app) fn pointer_inside(
     _pointer: Option<eframe::egui::Pos2>,
     _pixels_per_point: f32,
 ) -> bool {
-    use objc2_app_kit::NSView;
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    let Ok(handle) = frame.window_handle() else {
-        return false;
-    };
-    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
-        return false;
-    };
-    let view = unsafe { &*handle.ns_view.as_ptr().cast::<NSView>() };
-    let Some(window) = view.window() else {
-        return false;
-    };
-    let point = unsafe { window.mouseLocationOutsideOfEventStream() };
-    let local = eframe::egui::pos2(
-        point.x as f32,
-        (window.frame().size.height - point.y) as f32,
-    );
-    rect.is_some_and(|bounds| bounds.contains(local))
+    frame
+        .window_handle()
+        .ok()
+        .and_then(macos::local_pointer)
+        .is_some_and(|[x, y]| rect.is_some_and(|bounds| bounds.contains(eframe::egui::pos2(x, y))))
 }
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]

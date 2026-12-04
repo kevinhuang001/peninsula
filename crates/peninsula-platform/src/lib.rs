@@ -4,3 +4,5 @@ pub mod process;
 pub mod single_instance;
 pub mod startup;
 pub mod webview;
+
+pub mod window;
