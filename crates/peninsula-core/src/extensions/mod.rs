@@ -3,7 +3,9 @@ mod dispatch;
 pub mod registry;
 
 mod configuration;
+pub use crate::settings::SettingsWriteError;
 use configuration::ExtensionConfiguration;
+pub use configuration::SettingsUpdate;
 mod contributions;
 use contributions::ContributionRuntime;
 mod instance;

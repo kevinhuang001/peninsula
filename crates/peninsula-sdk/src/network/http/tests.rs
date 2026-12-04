@@ -57,7 +57,13 @@ fn client_honors_proxy_and_bypass_environment() {
     child
         .args([
             "--exact",
-            "http::tests::client_honors_proxy_and_bypass_environment",
+            concat!(
+                module_path!(),
+                "::client_honors_proxy_and_bypass_environment"
+            )
+            .split_once("::")
+            .unwrap()
+            .1,
         ])
         .env_remove("http_proxy")
         .env_remove("no_proxy")

@@ -163,14 +163,13 @@ impl ExtensionManager {
         &mut self,
         id: &ExtensionId,
         values: Settings,
-    ) -> Result<(), String> {
+    ) -> Result<Option<String>, SettingsWriteError> {
         if let Some(error) = self.configuration.errors.get(id) {
-            return Err(error.clone());
+            return Err(SettingsWriteError::Validation(error.clone()));
         }
-        let descriptor = self
-            .registry
-            .get(id)
-            .ok_or("contribution is not registered")?;
+        let descriptor = self.registry.get(id).ok_or_else(|| {
+            SettingsWriteError::Validation("contribution is not registered".into())
+        })?;
         let changed = self
             .configuration
             .contributions
@@ -181,7 +180,7 @@ impl ExtensionManager {
         if let Some(&owner) = self.owners.get(id) {
             self.reconcile_contributions(owner);
         }
-        Ok(())
+        Ok(self.contributions.failures.get(id).cloned())
     }
 
     pub fn set_contribution_preference(&mut self, id: &ExtensionId, enabled: Option<bool>) {

@@ -42,6 +42,23 @@ impl<'a> From<&'a ContributionDescriptor> for SettingsSpec<'a> {
     }
 }
 
+#[derive(Debug)]
+pub enum SettingsWriteError {
+    Validation(String),
+    Persistence(String),
+}
+
+impl std::fmt::Display for SettingsWriteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Validation(error) => write!(f, "配置校验失败：{error}"),
+            Self::Persistence(error) => write!(f, "配置写入失败：{error}"),
+        }
+    }
+}
+
+impl std::error::Error for SettingsWriteError {}
+
 pub struct SettingsStore {
     path: PathBuf,
     records: BTreeMap<String, Record>,
@@ -110,12 +127,15 @@ impl SettingsStore {
         &mut self,
         descriptor: impl Into<SettingsSpec<'a>>,
         updates: Settings,
-    ) -> Result<Vec<(String, ReloadPolicy)>, String> {
+    ) -> Result<Vec<(String, ReloadPolicy)>, SettingsWriteError> {
         let descriptor = descriptor.into();
-        let current = self.current_values(&descriptor)?;
+        let current = self
+            .current_values(&descriptor)
+            .map_err(SettingsWriteError::Validation)?;
         let mut candidate = current.clone();
         candidate.extend(updates);
-        let candidate = Self::normalized(&descriptor, candidate)?;
+        let candidate =
+            Self::normalized(&descriptor, candidate).map_err(SettingsWriteError::Validation)?;
         let changed: Vec<_> = descriptor
             .schema
             .iter()
@@ -124,7 +144,8 @@ impl SettingsStore {
             .collect();
         // A normalized no-op does not rewrite the settings file.
         if !changed.is_empty() {
-            self.commit(&descriptor, candidate)?;
+            self.commit(&descriptor, candidate)
+                .map_err(SettingsWriteError::Persistence)?;
         }
         Ok(changed)
     }

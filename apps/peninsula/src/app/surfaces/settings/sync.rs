@@ -7,6 +7,7 @@ impl IslandApp {
     pub(in crate::app) fn apply_preferences(&mut self, context: &egui::Context) {
         context.request_repaint();
         let mut save_error = None;
+        let mut apply_notice = None;
         // Save application preferences before publishing changed consumer switches.
         // Failed saves leave pending switch edits available for the next explicit edit.
         let edits = std::mem::take(&mut self.preferences.edits);
@@ -25,8 +26,15 @@ impl IslandApp {
                     let values = page.values.clone();
                     let result = self.runtime.extensions.update_settings(&id, values);
                     let error = match result {
-                        Ok(output) => {
-                            self.apply_extension_output(output, context);
+                        Ok(result) => {
+                            self.apply_extension_output(result.output, context);
+                            if let Some(error) = result.runtime_failure {
+                                apply_notice =
+                                    Some(format!("配置已保存，但运行时应用失败：{error}"));
+                            } else if result.restart_required {
+                                apply_notice
+                                    .get_or_insert_with(|| "配置已保存，重启应用后生效。".into());
+                            }
                             Ok(())
                         }
                         Err(error) => Err(format!("{id}: {error}")),
@@ -48,7 +56,10 @@ impl IslandApp {
                     let result = self.runtime.extensions.set_enabled(&id, enabled);
                     self.preferences
                         .refresh_extension_settings(&self.runtime.extensions, &id);
-                    result.map_err(|error| format!("{id}: {error}"))
+                    if let Err(error) = result {
+                        apply_notice = Some(format!("{id}：无法切换扩展运行状态：{error}"));
+                    }
+                    Ok(())
                 }
                 SettingsEdit::ContributionEnabled(id) => {
                     if app_save.is_ok() {
@@ -81,7 +92,16 @@ impl IslandApp {
                             .contribution_values
                             .insert(id.clone(), values.clone());
                     }
-                    result.map_err(|error| format!("{id}: {error}"))
+                    match result {
+                        Ok(runtime_failure) => {
+                            if let Some(error) = runtime_failure {
+                                apply_notice =
+                                    Some(format!("配置已保存，但运行时应用失败：{error}"));
+                            }
+                            Ok(())
+                        }
+                        Err(error) => Err(format!("{id}: {error}")),
+                    }
                 }
             };
             if let Err(error) = result {
@@ -101,6 +121,7 @@ impl IslandApp {
             }
         }
         self.surfaces.settings_view.set_save_error(save_error);
+        self.surfaces.settings_view.set_apply_notice(apply_notice);
     }
 
     pub(in crate::app) fn finish_settings_frame(&mut self, context: &egui::Context, now: Instant) {

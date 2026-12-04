@@ -101,6 +101,7 @@ pub struct SettingsView {
     /// Persistence failures must remain visible: editing text alone does not
     /// mean the on-disk contribution-settings record was written.
     save_error: Option<String>,
+    apply_notice: Option<String>,
     secret_store: Option<SecretStore>,
     secret_keys: Vec<String>,
     secret_key: String,
@@ -221,6 +222,10 @@ impl SettingsView {
         self.save_error = error;
     }
 
+    pub(in crate::app) fn set_apply_notice(&mut self, message: Option<String>) {
+        self.apply_notice = message;
+    }
+
     pub(in crate::app) fn show(
         &mut self,
         ui: &mut egui::Ui,
@@ -273,6 +278,10 @@ impl SettingsView {
                 content.visuals().error_fg_color,
                 format!("设置未保存：{error}"),
             );
+            content.add_space(6.0);
+        }
+        if let Some(message) = &self.apply_notice {
+            content.colored_label(content.visuals().warn_fg_color, message);
             content.add_space(6.0);
         }
         let mut changed = false;

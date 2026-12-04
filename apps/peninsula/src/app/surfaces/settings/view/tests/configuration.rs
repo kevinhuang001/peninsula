@@ -54,6 +54,10 @@ fn stopped_extension_forms_are_editable_and_switching_plugins_keeps_values() {
     let page = prefs.pages.iter().find(|p| p.descriptor.id == id).unwrap();
     assert!(!page.enabled);
     assert_eq!(page.values["show_lunar"], SettingValue::Boolean(false));
+    assert_eq!(
+        prefs.edits,
+        [crate::app::surfaces::settings::SettingsEdit::ExtensionValues(id.clone())].into()
+    );
     let output = frame(&ctx, &mut view, &mut prefs, vec![]);
     click(
         &ctx,

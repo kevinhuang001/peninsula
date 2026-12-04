@@ -20,6 +20,13 @@ impl ExtensionConfiguration {
 }
 use peninsula_contracts::DiagnosticCheck;
 
+#[derive(Debug, Default)]
+pub struct SettingsUpdate {
+    pub output: ExtensionOutput,
+    pub restart_required: bool,
+    pub runtime_failure: Option<String>,
+}
+
 impl ExtensionManager {
     pub fn configured_settings(&self, id: &ExtensionId) -> Option<&Settings> {
         self.configuration
@@ -97,17 +104,19 @@ impl ExtensionManager {
         &mut self,
         id: &ExtensionId,
         values: Settings,
-    ) -> Result<ExtensionOutput, String> {
+    ) -> Result<SettingsUpdate, SettingsWriteError> {
         let (Some(&owner), Some(descriptor)) = (self.owners.get(id), self.registry.extension(id))
         else {
-            return Err(format!("settings owner {id} is not registered"));
+            return Err(SettingsWriteError::Validation(format!(
+                "settings owner {id} is not registered"
+            )));
         };
         if descriptor.settings.is_empty() && values.is_empty() {
-            return Ok(ExtensionOutput::default());
+            return Ok(SettingsUpdate::default());
         }
         let changed = self.configuration.extensions.update(descriptor, values)?;
         if changed.is_empty() {
-            return Ok(ExtensionOutput::default());
+            return Ok(SettingsUpdate::default());
         }
         self.configuration.errors.remove(id);
         let effective = self.configuration.effective.entry(id.clone()).or_default();
@@ -116,6 +125,9 @@ impl ExtensionManager {
             .extensions
             .values(descriptor)
             .expect("settings just saved");
+        let restart_required = changed
+            .iter()
+            .any(|(_, policy)| *policy == ReloadPolicy::Restart);
         let mut policy = None;
         for (key, reload) in changed {
             if reload != ReloadPolicy::Restart {
@@ -126,7 +138,10 @@ impl ExtensionManager {
             }
         }
         let Some(policy) = policy else {
-            return Ok(ExtensionOutput::default());
+            return Ok(SettingsUpdate {
+                restart_required,
+                ..Default::default()
+            });
         };
         let effective = effective.clone();
         if policy == ReloadPolicy::Reload && self.instances[owner].state == LifecycleState::Running
@@ -153,6 +168,19 @@ impl ExtensionManager {
             ExtensionOutput::default()
         };
         output.invalidated.push(id.clone());
-        Ok(self.track_output(owner, output))
+        let output = self.track_output(owner, output);
+        let runtime_failure = (policy == ReloadPolicy::Reload)
+            .then(|| {
+                self.registry.extensions()[owner]
+                    .contributions
+                    .iter()
+                    .find_map(|entry| self.contributions.failures.get(&entry.id).cloned())
+            })
+            .flatten();
+        Ok(SettingsUpdate {
+            output,
+            restart_required,
+            runtime_failure,
+        })
     }
 }
