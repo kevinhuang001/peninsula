@@ -71,7 +71,7 @@ def resolve(parts, module, aliases):
 
 def unsafe_imports(source, module, extensions):
     source = NON_CODE.sub(lambda match: mask(match[0]), source)
-    if not module or module[0] not in extensions:
+    if not module or module[0] not in extensions | {"shared"}:
         return []
     owner = module[0]
     aliases = {}
@@ -98,7 +98,10 @@ def unsafe_imports(source, module, extensions):
 
 def check_builtin_imports(root):
     base = root / 'crates' / 'peninsula-builtins' / 'src'
-    extensions = {path.name for path in base.iterdir() if (path / 'mod.rs').is_file()}
+    extensions = {
+        path.name for path in base.iterdir()
+        if path.name != "shared" and (path / "mod.rs").is_file()
+    }
     errors = []
     for path in sorted(base.rglob('*.rs')):
         module = path.relative_to(base).with_suffix('').parts
