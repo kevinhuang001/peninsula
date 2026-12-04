@@ -335,7 +335,7 @@ impl ExtensionManager {
                 true
             }
             Err(error) => {
-                context.sdk().tasks().cancel();
+                context.tasks().cancel();
                 let _ = self.instances[owner]
                     .runtime
                     .on_contribution_stop(&context, id);
@@ -367,7 +367,7 @@ impl ExtensionManager {
                 ..Default::default()
             });
         }
-        run.context.sdk().tasks().cancel();
+        run.context.tasks().cancel();
         let stopped = self.instances[owner]
             .runtime
             .on_contribution_stop(&run.context, id);

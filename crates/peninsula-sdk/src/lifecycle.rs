@@ -1,6 +1,7 @@
 use crate::{
-    tasks::{TaskRegistry, TaskScope},
-    SdkContext,
+    execution::tasks::{TaskRegistry, TaskScope},
+    security::secrets::SecretStore,
+    storage::{extension_directory, ExtensionStorage},
 };
 use peninsula_contracts::ExtensionId;
 use std::{
@@ -15,7 +16,10 @@ type TaskCommands = Arc<Mutex<HashMap<String, Option<Instant>>>>;
 /// Services for the current extension or contribution.
 #[derive(Clone, Debug)]
 pub struct ExtensionContext {
-    sdk: SdkContext,
+    extension: Option<ExtensionId>,
+    data_dir: PathBuf,
+    config_dir: PathBuf,
+    tasks: TaskScope,
     owner: Option<ExtensionId>,
     generation: u64,
     task_commands: TaskCommands,
@@ -33,8 +37,28 @@ impl ExtensionContext {
         self.generation
     }
 
-    pub fn sdk(&self) -> &SdkContext {
-        &self.sdk
+    pub fn storage(&self) -> ExtensionStorage {
+        let id = self
+            .extension
+            .clone()
+            .unwrap_or_else(|| ExtensionId::builtin("core.host"));
+        ExtensionStorage::new(&self.config_dir, &self.data_dir, &id)
+    }
+
+    pub fn secrets(&self) -> SecretStore {
+        let directory = self
+            .extension
+            .as_ref()
+            .map_or_else(|| self.data_dir.clone(), |id| self.extension_data_dir(id));
+        SecretStore::new(directory.join("secrets.json"), self.data_dir.clone())
+    }
+
+    pub fn tasks(&self) -> TaskScope {
+        self.tasks.clone()
+    }
+
+    pub fn log(&self, level: crate::diagnostics::Level, message: &str) {
+        crate::diagnostics::emit(self.extension.as_ref(), level, message);
     }
 
     pub fn schedule_at(&self, task_id: impl Into<String>, deadline: Instant) {
@@ -51,7 +75,7 @@ impl ExtensionContext {
 
     /// Existing native extensions use this layout for their persisted data.
     pub fn extension_data_dir(&self, id: &ExtensionId) -> PathBuf {
-        self.sdk.extension_data_dir(id)
+        extension_directory(&self.data_dir, id)
     }
 }
 
@@ -104,12 +128,10 @@ impl HostContext {
         tasks: TaskScope,
     ) -> ExtensionContext {
         ExtensionContext {
-            sdk: SdkContext::new(
-                extension,
-                self.data_dir.clone(),
-                self.config_dir.clone(),
-                tasks,
-            ),
+            extension,
+            data_dir: self.data_dir.clone(),
+            config_dir: self.config_dir.clone(),
+            tasks,
             owner,
             generation,
             task_commands: self.task_commands.clone(),

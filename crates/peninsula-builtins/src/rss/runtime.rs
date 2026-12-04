@@ -61,7 +61,7 @@ impl RuntimeExtension for RssExtension {
     }
 
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
-        let storage = ctx.sdk().storage().data().clone();
+        let storage = ctx.storage().data().clone();
         self.feeds = storage
             .read_json("subscriptions.json")
             .map_err(|error| error.to_string())?
@@ -78,7 +78,7 @@ impl RuntimeExtension for RssExtension {
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
-            self.fetcher = Some(Fetcher::start(ctx.sdk().tasks())?);
+            self.fetcher = Some(Fetcher::start(ctx.tasks())?);
             self.next_refresh = Instant::now();
         }
         Ok(())

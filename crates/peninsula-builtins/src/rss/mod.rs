@@ -12,7 +12,7 @@ use peninsula_contracts::{
 use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
 use peninsula_platform::webview as reader;
 use peninsula_sdk::ExtensionContext;
-use peninsula_sdk::{storage::StorageArea, tasks::TaskScope};
+use peninsula_sdk::{execution::tasks::TaskScope, storage::StorageArea};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -54,12 +54,14 @@ impl Fetcher {
                     if cancelled.is_cancelled() {
                         break;
                     }
-                    let result =
-                        match peninsula_sdk::http::run_cancellable(&cancelled, feed::fetch(&url)) {
-                            Ok(Some(result)) => result,
-                            Ok(None) => break,
-                            Err(error) => Err(error.to_string()),
-                        };
+                    let result = match peninsula_sdk::network::http::run_cancellable(
+                        &cancelled,
+                        feed::fetch(&url),
+                    ) {
+                        Ok(Some(result)) => result,
+                        Ok(None) => break,
+                        Err(error) => Err(error.to_string()),
+                    };
                     if cancelled.is_cancelled() || output.send((url, result)).is_err() {
                         break;
                     }

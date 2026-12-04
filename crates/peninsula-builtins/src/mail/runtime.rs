@@ -65,8 +65,8 @@ impl RuntimeExtension for MailExtension {
     }
 
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
-        let storage = ctx.sdk().storage();
-        let secrets = ctx.sdk().secrets();
+        let storage = ctx.storage();
+        let secrets = ctx.secrets();
         self.load_accounts(storage, secrets)?;
         self.next_refresh = Instant::now();
         Ok(())
@@ -79,12 +79,11 @@ impl RuntimeExtension for MailExtension {
     ) -> Result<(), String> {
         match id.as_str() {
             SERVICE_ID => {
-                self.worker = Some(Worker::start(ctx.sdk().tasks(), self.notify_new.clone())?);
+                self.worker = Some(Worker::start(ctx.tasks(), self.notify_new.clone())?);
                 self.next_refresh = Instant::now();
             }
             WIDGET_ID => {
-                self.widget_worker =
-                    Some(Worker::start(ctx.sdk().tasks(), self.notify_new.clone())?)
+                self.widget_worker = Some(Worker::start(ctx.tasks(), self.notify_new.clone())?)
             }
             _ => {}
         }

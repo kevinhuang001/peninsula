@@ -4,7 +4,9 @@ use super::*;
 fn completion_switches_the_descriptor_then_expires() {
     let (sender, updates) = std::sync::mpsc::channel();
     let mut extension = DownloadExtension {
-        updates: Some(peninsula_sdk::worker::Worker::from_receiver(updates)),
+        updates: Some(peninsula_sdk::execution::worker::Worker::from_receiver(
+            updates,
+        )),
         snapshot: Snapshot::default(),
         notification_sequence: 0,
         notification_enabled: true,

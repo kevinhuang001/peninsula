@@ -5,7 +5,7 @@ use peninsula_contracts::{
     ReloadPolicy, SettingSchema, SettingValue, Settings, ViewNode, WidgetView,
 };
 use peninsula_extension::RuntimeExtension;
-use peninsula_sdk::worker::Worker;
+use peninsula_sdk::execution::worker::Worker;
 
 pub const ID: &str = "builtin.system-monitor/overview";
 const METRICS_SERVICE: &str = "builtin.system-monitor/service.metrics";
@@ -176,7 +176,7 @@ impl RuntimeExtension for PerformanceExtension {
             METRICS_SERVICE => {
                 self.snapshots = Some(
                     MetricsSampler::start(
-                        &ctx.sdk().tasks(),
+                        &ctx.tasks(),
                         self.sample_interval,
                         self.process_details.clone(),
                     )
@@ -185,7 +185,7 @@ impl RuntimeExtension for PerformanceExtension {
             }
             GPU_SERVICE => {
                 self.gpu_updates = Some(
-                    super::sampler::start_gpu(&ctx.sdk().tasks(), self.sample_interval)
+                    super::sampler::start_gpu(&ctx.tasks(), self.sample_interval)
                         .map_err(|error| error.to_string())?,
                 )
             }

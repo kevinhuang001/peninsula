@@ -103,7 +103,7 @@ pub struct WeatherExtension {
     snapshot: Option<Snapshot>,
     alerts: Vec<WeatherAlert>,
     error: Option<String>,
-    request_cancel: Option<peninsula_sdk::tasks::CancellationToken>,
+    request_cancel: Option<peninsula_sdk::execution::tasks::CancellationToken>,
     alerts_enabled: bool,
     pending: Option<Receiver<Result<Snapshot, String>>>,
     auto_location: Option<Location>,
@@ -171,23 +171,20 @@ impl WeatherExtension {
         let (sender, receiver) = mpsc::channel();
         let preferences = self.preferences.clone();
         let cached_auto_location = self.auto_location.clone();
-        let token = peninsula_sdk::tasks::CancellationToken::default();
+        let token = peninsula_sdk::execution::tasks::CancellationToken::default();
         let cancellation = token.clone();
-        let spawn = context
-            .sdk()
-            .tasks()
-            .spawn("weather-forecast", move |scope| {
-                if scope.is_cancelled() {
-                    return;
-                }
-                let result = peninsula_sdk::http::run_cancellable(
-                    &cancellation,
-                    client::fetch(&preferences, cached_auto_location.as_ref()),
-                );
-                if let Ok(Some(snapshot)) = result {
-                    let _ = sender.send(snapshot);
-                }
-            });
+        let spawn = context.tasks().spawn("weather-forecast", move |scope| {
+            if scope.is_cancelled() {
+                return;
+            }
+            let result = peninsula_sdk::network::http::run_cancellable(
+                &cancellation,
+                client::fetch(&preferences, cached_auto_location.as_ref()),
+            );
+            if let Ok(Some(snapshot)) = result {
+                let _ = sender.send(snapshot);
+            }
+        });
         match spawn {
             Ok(()) => {
                 self.pending = Some(receiver);

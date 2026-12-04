@@ -156,8 +156,8 @@ fn same_song(a: &Track, b: &Track) -> bool {
 pub(super) fn watch_media(
     controls: mpsc::Receiver<ControlRequest>,
     output: mpsc::Sender<MediaUpdate>,
-    cancel: peninsula_sdk::tasks::CancellationToken,
-    artwork: Arc<Mutex<Option<peninsula_sdk::tasks::TaskScope>>>,
+    cancel: peninsula_sdk::execution::tasks::CancellationToken,
+    artwork: Arc<Mutex<Option<peninsula_sdk::execution::tasks::TaskScope>>>,
 ) {
     let mut backend = Backend::default();
     let mut session = None::<String>;
@@ -206,15 +206,16 @@ pub(super) fn watch_media(
 pub(super) fn fetch_lyrics(
     requests: mpsc::Receiver<Track>,
     output: mpsc::Sender<(Track, LyricsResult)>,
-    cancel: peninsula_sdk::tasks::CancellationToken,
+    cancel: peninsula_sdk::execution::tasks::CancellationToken,
 ) {
     while let Ok(first) = requests.recv() {
         let track = requests.try_iter().last().unwrap_or(first);
-        let result = match peninsula_sdk::http::run_cancellable(&cancel, lyrics::lookup(&track)) {
-            Ok(Some(result)) => result.map(|lyrics| lyrics.map(Arc::new)),
-            Ok(None) => return,
-            Err(_) => Err(()),
-        };
+        let result =
+            match peninsula_sdk::network::http::run_cancellable(&cancel, lyrics::lookup(&track)) {
+                Ok(Some(result)) => result.map(|lyrics| lyrics.map(Arc::new)),
+                Ok(None) => return,
+                Err(_) => Err(()),
+            };
         if output.send((track, result)).is_err() {
             return;
         }

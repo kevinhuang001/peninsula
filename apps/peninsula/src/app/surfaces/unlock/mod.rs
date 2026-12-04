@@ -5,7 +5,7 @@ use crate::app::WINDOW_TOP_PADDING;
 use eframe::egui;
 use peninsula_contracts::mascot::{MascotMotion, MotionPolicy};
 use peninsula_core::mascot::UnlockMascotState;
-use peninsula_sdk::secrets::{SecretStore, SecretsError};
+use peninsula_sdk::security::secrets::{SecretStore, SecretsError};
 use std::{
     sync::mpsc::{self, Receiver, TryRecvError},
     time::{Duration, Instant},

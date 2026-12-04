@@ -5,8 +5,8 @@ use super::{
     schema, timestamp_ms, DataSourceManager, ManagedSource, PendingAlert, SavedState, SourceConfig,
 };
 use peninsula_sdk::{
-    secrets::SecretStore,
-    tasks::{CancellationToken, TaskScope},
+    execution::tasks::{CancellationToken, TaskScope},
+    security::secrets::SecretStore,
 };
 use std::{
     sync::mpsc,

@@ -147,8 +147,8 @@ impl MarketExtension {
             .filter_map(|(key, quote)| quote.logo.clone().map(|logo| (key.clone(), logo)))
             .collect();
         let (sender, receiver) = mpsc::channel();
-        match context.sdk().tasks().spawn("market-quotes", move |cancel| {
-            if let Ok(Some(quotes)) = peninsula_sdk::http::run_cancellable(
+        match context.tasks().spawn("market-quotes", move |cancel| {
+            if let Ok(Some(quotes)) = peninsula_sdk::network::http::run_cancellable(
                 &cancel,
                 client::fetch_quotes(&assets, &cached_logos),
             ) {

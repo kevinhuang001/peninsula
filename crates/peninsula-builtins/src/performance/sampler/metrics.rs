@@ -72,12 +72,12 @@ impl Default for MetricsSampler {
 
 impl MetricsSampler {
     pub fn start(
-        tasks: &peninsula_sdk::tasks::TaskScope,
+        tasks: &peninsula_sdk::execution::tasks::TaskScope,
         interval: std::time::Duration,
         details: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    ) -> std::io::Result<peninsula_sdk::worker::Worker<Snapshot>> {
+    ) -> std::io::Result<peninsula_sdk::execution::worker::Worker<Snapshot>> {
         let mut sampler = None;
-        peninsula_sdk::worker::Worker::spawn_scoped_latest(
+        peninsula_sdk::execution::worker::Worker::spawn_scoped_latest(
             tasks,
             "system-monitor",
             interval,

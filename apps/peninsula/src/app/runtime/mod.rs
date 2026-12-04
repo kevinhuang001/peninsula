@@ -5,7 +5,7 @@ use peninsula_core::{
     datasource::DataSourceManager, extensions::ExtensionManager, mascot::MascotHost,
     notifications::NotificationManager, Scheduler,
 };
-use peninsula_sdk::secrets::SecretStore;
+use peninsula_sdk::security::secrets::SecretStore;
 use std::{
     path::PathBuf,
     time::{Duration, Instant},

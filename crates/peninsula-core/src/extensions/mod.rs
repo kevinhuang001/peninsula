@@ -257,7 +257,7 @@ impl Drop for ExtensionManager {
             let instance = &mut self.instances[owner];
             let id = &instance.id;
             let context = self.context.scoped_at(id, instance.generation);
-            context.sdk().tasks().cancel();
+            context.tasks().cancel();
             if let Err(error) = instance.runtime.on_stop(&context) {
                 peninsula_sdk::diagnostics::emit(
                     Some(id),

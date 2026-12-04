@@ -17,7 +17,7 @@ use peninsula_contracts::{
 };
 use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
 use peninsula_sdk::ExtensionContext;
-use peninsula_sdk::{storage::StorageArea, tasks::TaskScope};
+use peninsula_sdk::{execution::tasks::TaskScope, storage::StorageArea};
 use std::{
     path::PathBuf,
     sync::mpsc::{self, Receiver, TryRecvError},
@@ -239,7 +239,7 @@ impl RuntimeExtension for KuaidiExtension {
     }
 
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
-        let storage = ctx.sdk().storage().data().clone();
+        let storage = ctx.storage().data().clone();
         for platform in Platform::ALL {
             let name = format!("{}.json", platform.command());
             self.sources[platform as usize].snapshot = storage
@@ -264,7 +264,7 @@ impl RuntimeExtension for KuaidiExtension {
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
-            self.tasks = Some(ctx.sdk().tasks());
+            self.tasks = Some(ctx.tasks());
             self.last_poll = None;
         }
         Ok(())

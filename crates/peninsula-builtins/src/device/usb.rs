@@ -8,7 +8,7 @@ use peninsula_contracts::{
     Prompt, PromptLayer,
 };
 use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
-use peninsula_sdk::worker::Worker;
+use peninsula_sdk::execution::worker::Worker;
 use peninsula_sdk::ExtensionContext;
 #[cfg(any(target_os = "linux", test))]
 use std::path::Path;
@@ -46,13 +46,8 @@ impl RuntimeExtension for UsbExtension {
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
         self.previous = None;
         self.updates = Some(
-            Worker::spawn_scoped_latest(
-                &ctx.sdk().tasks(),
-                "usb",
-                sample_interval(),
-                sample_devices,
-            )
-            .map_err(|error| error.to_string())?,
+            Worker::spawn_scoped_latest(&ctx.tasks(), "usb", sample_interval(), sample_devices)
+                .map_err(|error| error.to_string())?,
         );
         Ok(())
     }
@@ -186,7 +181,7 @@ fn short_name(name: &str) -> String {
     }
 }
 
-fn sample_devices(cancel: &peninsula_sdk::tasks::CancellationToken) -> Option<Devices> {
+fn sample_devices(cancel: &peninsula_sdk::execution::tasks::CancellationToken) -> Option<Devices> {
     if cancel.is_cancelled() {
         return None;
     }
@@ -235,10 +230,10 @@ fn linux_devices(root: &Path) -> Option<Devices> {
 }
 
 #[cfg(target_os = "macos")]
-fn mac_devices(cancel: &peninsula_sdk::tasks::CancellationToken) -> Option<Devices> {
-    let output = peninsula_sdk::process::ProcessExecutor
+fn mac_devices(cancel: &peninsula_sdk::execution::tasks::CancellationToken) -> Option<Devices> {
+    let output = peninsula_sdk::execution::process::ProcessExecutor
         .run_with(
-            peninsula_sdk::process::ProcessSpec::new("system_profiler")
+            peninsula_sdk::execution::process::ProcessSpec::new("system_profiler")
                 .args(["SPUSBDataType", "-json"])
                 .timeout(Duration::from_secs(8)),
             cancel,
@@ -288,11 +283,11 @@ fn collect_mac_devices(value: &serde_json::Value, devices: &mut Devices) {
 }
 
 #[cfg(target_os = "windows")]
-fn windows_devices(cancel: &peninsula_sdk::tasks::CancellationToken) -> Option<Devices> {
+fn windows_devices(cancel: &peninsula_sdk::execution::tasks::CancellationToken) -> Option<Devices> {
     let script = r#"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like 'USB\VID_*' -and $_.InstanceId -notlike '*&MI_*' -and $_.FriendlyName -notmatch 'Hub|Controller' } | Select-Object InstanceId,FriendlyName | ConvertTo-Json -Compress"#;
-    let output = peninsula_sdk::process::ProcessExecutor
+    let output = peninsula_sdk::execution::process::ProcessExecutor
         .run_with(
-            peninsula_sdk::process::ProcessSpec::new("powershell.exe")
+            peninsula_sdk::execution::process::ProcessSpec::new("powershell.exe")
                 .args(["-NoProfile", "-NonInteractive", "-Command", script])
                 .timeout(Duration::from_secs(6)),
             cancel,

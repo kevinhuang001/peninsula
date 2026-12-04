@@ -8,7 +8,7 @@ use peninsula_contracts::{
     ReloadPolicy, SettingSchema, SettingValue, Settings,
 };
 use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
-use peninsula_sdk::process::{ProcessExecutor, ProcessSpec};
+use peninsula_sdk::execution::process::{ProcessExecutor, ProcessSpec};
 use peninsula_sdk::ExtensionContext;
 use std::{
     fs,
@@ -61,7 +61,7 @@ impl BilibiliExtension {
         if self.polling {
             return Ok(());
         }
-        let storage = ctx.sdk().storage();
+        let storage = ctx.storage();
         let state_storage = storage.state().clone();
         let (sender, receiver) = mpsc::channel();
         let program = if self.opencli_path.trim().is_empty() {
@@ -70,8 +70,7 @@ impl BilibiliExtension {
             PathBuf::from(self.opencli_path.trim())
         };
         let poll_interval = self.poll_interval;
-        ctx.sdk()
-            .tasks()
+        ctx.tasks()
             .spawn("bilibili-unread", move |cancel| {
                 let mut state = match SyncState::load_storage(&state_storage) {
                     Ok(state) => state,
@@ -270,13 +269,13 @@ impl RuntimeExtension for BilibiliExtension {
 
     fn on_uninstall(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
         self.on_stop(ctx)?;
-        let storage = ctx.sdk().storage();
+        let storage = ctx.storage();
         let marker = storage.data().root().join("managed-unread-plugin");
         if marker.is_file() {
             let configured = (!self.opencli_path.trim().is_empty())
                 .then(|| PathBuf::from(self.opencli_path.trim()));
             let program = configured.unwrap_or_else(|| PathBuf::from("opencli"));
-            if poller::is_installed(&program, &ctx.sdk().tasks().token())? {
+            if poller::is_installed(&program, &ctx.tasks().token())? {
                 let output = ProcessExecutor
                     .run(
                         ProcessSpec::new(&program)

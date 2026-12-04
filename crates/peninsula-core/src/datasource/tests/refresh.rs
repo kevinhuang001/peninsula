@@ -155,7 +155,7 @@ fn manual_refresh_clears_backoff_and_cancels_the_current_request() {
         source.retry_count = 3;
         source.in_flight = Some(InFlightRequest {
             request_id: 1,
-            cancellation: peninsula_sdk::tasks::CancellationToken::default(),
+            cancellation: peninsula_sdk::execution::tasks::CancellationToken::default(),
         });
         source.generation = 7;
         source.next_refresh = Instant::now() + Duration::from_secs(300);
@@ -215,7 +215,7 @@ fn restored_schedule_respects_refresh_rate_limit_and_retry_after() {
 
 #[test]
 fn cancelled_request_does_not_start_network_work() {
-    let cancellation = peninsula_sdk::tasks::CancellationToken::default();
+    let cancellation = peninsula_sdk::execution::tasks::CancellationToken::default();
     cancellation.cancel();
     let error = run_request(RequestTask {
         active_metrics: BTreeSet::new(),

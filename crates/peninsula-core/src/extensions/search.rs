@@ -1,7 +1,7 @@
 use super::{ExtensionManager, LifecycleState};
 use peninsula_contracts::{ExtensionId, SearchOption};
 use peninsula_extension::SettingSearchTask;
-use peninsula_sdk::tasks::{CancellationToken, TaskScope};
+use peninsula_sdk::execution::tasks::{CancellationToken, TaskScope};
 use std::{
     collections::HashMap,
     panic::{catch_unwind, AssertUnwindSafe},
@@ -131,7 +131,6 @@ impl ExtensionManager {
         let scope = self
             .context
             .scoped_at(id, self.instances[owner].generation)
-            .sdk()
             .tasks();
         self.setting_searches
             .start(key, query.to_owned(), scope, task, wake)

@@ -7,7 +7,7 @@ use std::{
 
 pub struct Worker<T> {
     pub updates: Receiver<T>,
-    latest: Option<crate::latest::LatestReceiver<T>>,
+    latest: Option<super::latest::LatestReceiver<T>>,
     stop: Sender<()>,
     thread: Option<JoinHandle<()>>,
 }
@@ -32,7 +32,7 @@ impl<T: Send + 'static> Worker<T> {
         self.updates.try_recv()
     }
     pub fn spawn_scoped(
-        tasks: &crate::tasks::TaskScope,
+        tasks: &crate::execution::tasks::TaskScope,
         name: &str,
         interval: Duration,
         mut sample: impl FnMut() -> T + Send + 'static,
@@ -55,12 +55,12 @@ impl<T: Send + 'static> Worker<T> {
     }
 
     pub fn spawn_scoped_latest(
-        tasks: &crate::tasks::TaskScope,
+        tasks: &crate::execution::tasks::TaskScope,
         name: &str,
         interval: Duration,
-        mut sample: impl FnMut(&crate::tasks::CancellationToken) -> T + Send + 'static,
+        mut sample: impl FnMut(&crate::execution::tasks::CancellationToken) -> T + Send + 'static,
     ) -> std::io::Result<Self> {
-        let (sender, latest) = crate::latest::channel();
+        let (sender, latest) = super::latest::channel();
         let (_, updates) = mpsc::channel();
         let (stop, stopped) = mpsc::channel();
         tasks.spawn(name, move |cancel| {

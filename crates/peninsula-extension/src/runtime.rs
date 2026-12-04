@@ -5,7 +5,10 @@ use peninsula_contracts::{
 };
 
 pub type SettingSearchTask = Box<
-    dyn FnOnce(peninsula_sdk::tasks::CancellationToken) -> Result<Vec<SearchOption>, String> + Send,
+    dyn FnOnce(
+            peninsula_sdk::execution::tasks::CancellationToken,
+        ) -> Result<Vec<SearchOption>, String>
+        + Send,
 >;
 
 /// In-process extension runtime used by the built-in extensions. Its surface

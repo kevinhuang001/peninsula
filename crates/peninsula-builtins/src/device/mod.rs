@@ -127,7 +127,7 @@ impl RuntimeExtension for DeviceExtension {
             if self.usb_prompt_enabled {
                 match self.usb.on_start(ctx) {
                     Ok(()) => self.usb_started = true,
-                    Err(error) => ctx.sdk().log(
+                    Err(error) => ctx.log(
                         peninsula_sdk::diagnostics::Level::Error,
                         &format!("USB 监测启动失败: {error}"),
                     ),

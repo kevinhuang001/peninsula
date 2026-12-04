@@ -45,7 +45,7 @@ impl Backend {
     pub fn observe(
         &mut self,
         previous: Option<&str>,
-        artwork_scope: Option<&peninsula_sdk::tasks::TaskScope>,
+        artwork_scope: Option<&peninsula_sdk::execution::tasks::TaskScope>,
     ) -> std::result::Result<Option<Playback>, String> {
         if artwork_scope.is_none() {
             self.artwork = artwork::Cache::default();

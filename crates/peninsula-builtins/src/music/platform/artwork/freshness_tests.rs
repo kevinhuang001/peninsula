@@ -2,7 +2,7 @@ use super::*;
 #[test]
 fn slow_artwork_loader_never_blocks_media_observation() {
     let mut cache = Cache::default();
-    let tasks = peninsula_sdk::tasks::TaskScope::default();
+    let tasks = peninsula_sdk::execution::tasks::TaskScope::default();
     let (release, wait) = std::sync::mpsc::channel();
     let start = Instant::now();
     assert!(cache

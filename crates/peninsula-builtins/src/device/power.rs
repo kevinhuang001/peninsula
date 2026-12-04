@@ -1,5 +1,5 @@
 //! Power sampling stays independent of GPU/driver queries and process scans.
-use peninsula_sdk::worker::Worker;
+use peninsula_sdk::execution::worker::Worker;
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -10,7 +10,7 @@ pub(crate) struct PowerSnapshot {
 }
 
 pub(super) fn start(
-    tasks: &peninsula_sdk::tasks::TaskScope,
+    tasks: &peninsula_sdk::execution::tasks::TaskScope,
 ) -> std::io::Result<Worker<PowerSnapshot>> {
     Worker::spawn_scoped_latest(tasks, "battery", Duration::from_millis(250), |_| sample())
 }

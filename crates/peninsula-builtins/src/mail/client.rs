@@ -2,7 +2,7 @@ use super::{Account, EmailMessage, OpenedMessage};
 use imap::{types::Flag, Session};
 use mailparse::{MailHeaderMap, ParsedMail};
 use native_tls::{TlsConnector, TlsStream};
-use peninsula_sdk::tasks::CancellationToken;
+use peninsula_sdk::execution::tasks::CancellationToken;
 use std::{
     collections::{BTreeSet, HashMap},
     io::{self, Read, Write},
@@ -82,7 +82,7 @@ fn connect(
     let tls = TlsConnector::builder()
         .build()
         .map_err(|error| format!("无法初始化 TLS：{error}"))?;
-    let socket = peninsula_sdk::http::run_cancellable(cancellation, async {
+    let socket = peninsula_sdk::network::http::run_cancellable(cancellation, async {
         tokio::time::timeout(
             Duration::from_secs(15),
             tokio::net::TcpStream::connect((account.server.as_str(), account.port)),

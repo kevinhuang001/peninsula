@@ -12,7 +12,7 @@ pub(super) fn opencli_version_supported(version: &str) -> bool {
 pub(super) fn ensure_opencli_plugin(
     program: &Path,
     storage: &peninsula_sdk::storage::StorageArea,
-    cancellation: &peninsula_sdk::tasks::CancellationToken,
+    cancellation: &peninsula_sdk::execution::tasks::CancellationToken,
 ) -> Result<(), String> {
     let version_output = ProcessExecutor
         .run_with(

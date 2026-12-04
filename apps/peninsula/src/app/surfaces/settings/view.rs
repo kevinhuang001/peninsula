@@ -20,7 +20,7 @@ use super::{
 };
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke};
 use peninsula_contracts::{ContributionDescriptor, ContributionKind, ExtensionId};
-use peninsula_sdk::secrets::SecretStore;
+use peninsula_sdk::security::secrets::SecretStore;
 use peninsula_ui::typography::Typography;
 use std::{collections::HashMap, sync::mpsc::Receiver, time::Instant};
 

@@ -38,12 +38,12 @@ pub(super) struct RequestTask {
     pub(super) inputs: BTreeMap<String, Value>,
     pub(super) origin: String,
     pub(super) allow_private_network: bool,
-    pub(super) cancellation: peninsula_sdk::tasks::CancellationToken,
+    pub(super) cancellation: peninsula_sdk::execution::tasks::CancellationToken,
 }
 
 pub(super) fn run_request(task: RequestTask) -> Result<FetchResult, FetchError> {
     let cancellation = task.cancellation.clone();
-    peninsula_sdk::http::run_cancellable(&cancellation, execute_request(task))
+    peninsula_sdk::network::http::run_cancellable(&cancellation, execute_request(task))
         .map_err(|_| fetch_error("无法启动 HTTP 任务"))?
         .ok_or_else(|| fetch_error("请求已取消"))?
 }

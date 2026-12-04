@@ -57,7 +57,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
 }
 
 pub struct DownloadExtension {
-    updates: Option<peninsula_sdk::worker::Worker<Snapshot>>,
+    updates: Option<peninsula_sdk::execution::worker::Worker<Snapshot>>,
     snapshot: Snapshot,
     notification_sequence: u64,
     notification_enabled: bool,
@@ -109,8 +109,7 @@ impl RuntimeExtension for DownloadExtension {
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
-            self.updates =
-                Some(monitor::start(&ctx.sdk().tasks()).map_err(|error| error.to_string())?);
+            self.updates = Some(monitor::start(&ctx.tasks()).map_err(|error| error.to_string())?);
         }
         Ok(())
     }

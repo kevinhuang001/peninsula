@@ -93,7 +93,7 @@ type LyricsResult = Result<Option<Arc<Lyrics>>, ()>;
 
 #[derive(Default)]
 pub(super) struct MusicExtension {
-    artwork_scope: Arc<Mutex<Option<peninsula_sdk::tasks::TaskScope>>>,
+    artwork_scope: Arc<Mutex<Option<peninsula_sdk::execution::tasks::TaskScope>>>,
     playback: Option<Playback>,
     controller: Option<mpsc::Sender<ControlRequest>>,
     media_updates: Option<mpsc::Receiver<MediaUpdate>>,
@@ -147,7 +147,7 @@ impl RuntimeExtension for MusicExtension {
             *self
                 .artwork_scope
                 .lock()
-                .map_err(|error| error.to_string())? = Some(context.sdk().tasks());
+                .map_err(|error| error.to_string())? = Some(context.tasks());
             return Ok(());
         }
         if id.as_str() != SERVICE_ID {
@@ -158,7 +158,7 @@ impl RuntimeExtension for MusicExtension {
         let (media_output, media_updates) = mpsc::channel();
         let (lyric_requests, requests) = mpsc::channel();
         let (lyric_output, lyric_updates) = mpsc::channel();
-        let tasks = context.sdk().tasks();
+        let tasks = context.tasks();
         let artwork = self.artwork_scope.clone();
         tasks
             .spawn("music-session", move |cancel| {

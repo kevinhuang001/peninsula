@@ -24,27 +24,30 @@ impl RuntimeExtension for WeatherExtension {
         }
         let query = query.to_owned();
         Some(Box::new(move |cancellation| {
-            peninsula_sdk::http::run_cancellable(&cancellation, client::search_cities(&query))
-                .map_err(|error| error.to_string())?
-                .ok_or("搜索已取消")?
-                .map(|cities| {
-                    cities
-                        .into_iter()
-                        .map(|city| {
-                            let detail = city.detail();
-                            peninsula_contracts::SearchOption {
-                                id: format!("{:.5},{:.5}", city.latitude, city.longitude),
-                                label: city.name,
-                                detail,
-                                data: [
-                                    ("latitude".into(), city.latitude.to_string()),
-                                    ("longitude".into(), city.longitude.to_string()),
-                                ]
-                                .into(),
-                            }
-                        })
-                        .collect()
-                })
+            peninsula_sdk::network::http::run_cancellable(
+                &cancellation,
+                client::search_cities(&query),
+            )
+            .map_err(|error| error.to_string())?
+            .ok_or("搜索已取消")?
+            .map(|cities| {
+                cities
+                    .into_iter()
+                    .map(|city| {
+                        let detail = city.detail();
+                        peninsula_contracts::SearchOption {
+                            id: format!("{:.5},{:.5}", city.latitude, city.longitude),
+                            label: city.name,
+                            detail,
+                            data: [
+                                ("latitude".into(), city.latitude.to_string()),
+                                ("longitude".into(), city.longitude.to_string()),
+                            ]
+                            .into(),
+                        }
+                    })
+                    .collect()
+            })
         }))
     }
 

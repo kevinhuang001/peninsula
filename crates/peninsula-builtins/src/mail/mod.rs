@@ -16,9 +16,9 @@ use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
 use peninsula_platform::webview as reader;
 use peninsula_sdk::ExtensionContext;
 use peninsula_sdk::{
-    secrets::{SecretBackend, SecretStore},
+    execution::tasks::{CancellationToken, TaskScope},
+    security::secrets::{SecretBackend, SecretStore},
     storage::ExtensionStorage,
-    tasks::{CancellationToken, TaskScope},
 };
 use serde::{Deserialize, Serialize};
 use std::{
