@@ -1,6 +1,6 @@
 use eframe::egui::{self, Color32, FontId, Pos2, Rect, Vec2};
 use peninsula_contracts::ExtensionId;
-use peninsula_ui::icons::{Icon, Icons};
+use peninsula_ui::assets::icons::{Icon, Icons};
 
 pub(super) struct HeaderContent<'a> {
     pub title: &'a str,
@@ -47,9 +47,9 @@ pub(super) fn paint_header(
         let painter = ui.painter().with_clip_rect(title_bounds);
         let galley = painter.layout_no_wrap(
             title.to_owned(),
-            peninsula_ui::typography::Typography::font_id(
+            peninsula_ui::theme::typography::Typography::font_id(
                 ui.ctx(),
-                peninsula_ui::typography::Typography::TITLE,
+                peninsula_ui::theme::typography::Typography::TITLE,
             ),
             text,
         );
@@ -222,9 +222,9 @@ const TAB_PADDING: f32 = 3.0;
 const NAVIGATION_SIDE: f32 = 28.0;
 
 fn navigation_font_size(context: &egui::Context) -> f32 {
-    peninsula_ui::typography::Typography::scaled(
+    peninsula_ui::theme::typography::Typography::scaled(
         context,
-        peninsula_ui::typography::Typography::SMALL,
+        peninsula_ui::theme::typography::Typography::SMALL,
     )
 }
 
@@ -278,7 +278,7 @@ pub(super) fn paint_tabs(
         return;
     }
     let primary = ui.visuals().text_color().linear_multiply(opacity);
-    let muted = peninsula_ui::palette::TextPalette::DEFAULT
+    let muted = peninsula_ui::theme::palette::TextPalette::DEFAULT
         .muted
         .linear_multiply(opacity);
     let active_key = ui.id().with("navigation-active-widget");

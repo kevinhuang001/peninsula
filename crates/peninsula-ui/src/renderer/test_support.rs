@@ -1,5 +1,5 @@
 use super::{layout, Renderer};
-use crate::icons::Icons;
+use crate::assets::icons::Icons;
 use egui::{Rect, Ui, Vec2};
 use peninsula_contracts::ViewNode;
 

@@ -1,6 +1,6 @@
 use super::*;
 use egui::{self, pos2, vec2, RawInput, Rect};
-use peninsula_ui::icons::Icons;
+use peninsula_ui::assets::icons::Icons;
 use peninsula_ui::renderer;
 
 #[test]

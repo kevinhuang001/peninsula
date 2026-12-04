@@ -167,7 +167,7 @@ pub(super) fn show(
         (settings, pin_toggled)
     };
     renderer::context_menu(&capsule, |ui| {
-        let tokens = peninsula_ui::palette::accent_tokens(ui.ctx());
+        let tokens = peninsula_ui::theme::palette::accent_tokens(ui.ctx());
         let clicked = ui
             .add(
                 egui::Button::new(egui::RichText::new("退出灵动岛").color(tokens.on_accent))
@@ -230,14 +230,14 @@ pub(super) fn show_unlock_handoff(
     );
     let status_opacity = handoff.status_opacity();
     if status_opacity > 0.0 {
-        let color = peninsula_ui::palette::TextPalette::DEFAULT.secondary;
+        let color = peninsula_ui::theme::palette::TextPalette::DEFAULT.secondary;
         surface.painter().text(
             shell.center(),
             egui::Align2::CENTER_CENTER,
             "已解锁",
-            peninsula_ui::typography::Typography::font_id(
+            peninsula_ui::theme::typography::Typography::font_id(
                 ui.ctx(),
-                peninsula_ui::typography::Typography::BODY,
+                peninsula_ui::theme::typography::Typography::BODY,
             ),
             color.linear_multiply(status_opacity),
         );

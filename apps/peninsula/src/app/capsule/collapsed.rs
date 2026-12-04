@@ -3,7 +3,7 @@ use crate::app::surfaces::settings::AppPreferences;
 use crate::app::surfaces::unlock::{self, UnlockHandoff};
 use eframe::egui::{self, Pos2, Rect, Sense, Vec2};
 use peninsula_contracts::{ActionInvocation, Prompt};
-use peninsula_ui::icons::Icons;
+use peninsula_ui::assets::icons::Icons;
 use peninsula_ui::renderer;
 
 use super::draw_capsule_chip;

@@ -23,7 +23,7 @@ fn entry(number: usize) -> NotificationCenterEntry {
 fn title_and_body_have_distinct_lines_in_a_full_notification_row() {
     use eframe::egui::{self, pos2, vec2, Rect};
     let ctx = egui::Context::default();
-    let icons = peninsula_ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::assets::icons::Icons::load(&ctx);
     let mut entry = entry(1);
     entry.view.title = "AAPL 价格提醒".into();
     entry.view.body = "AAPL 当前价格 $342.56，已满足价格提醒条件".into();
@@ -77,7 +77,7 @@ fn a_full_page_renders_eight_rows_above_the_footer() {
     let entries: Vec<_> = (1..=9).map(entry).collect();
     let view = widget_view(&entries, 0);
     let ctx = egui::Context::default();
-    let icons = peninsula_ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::assets::icons::Icons::load(&ctx);
     let body = vec2(
         view.preferred_size[0],
         view.preferred_size[1] - CAPSULE_BOTTOM,

@@ -1,5 +1,5 @@
 use super::primitives::ratio;
-use crate::palette::TextPalette;
+use crate::theme::palette::TextPalette;
 use egui::{self, Id, Rect, Ui, UiBuilder};
 use peninsula_contracts::Action;
 

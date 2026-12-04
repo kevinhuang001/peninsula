@@ -91,7 +91,7 @@ fn text_roles_do_not_change_when_accent_changes() {
     let ctx = egui::Context::default();
     let icons = Icons::load(&ctx);
     let read = |accent| {
-        crate::palette::install_accent_tokens(&ctx, accent);
+        crate::theme::palette::install_accent_tokens(&ctx, accent);
         let colors = Cell::new(None);
         let _ = ctx.run(RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {

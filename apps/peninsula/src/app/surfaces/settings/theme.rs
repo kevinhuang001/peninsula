@@ -1,7 +1,7 @@
 use eframe::egui::{self, Color32};
 use peninsula_ui::{
-    palette::{self, TextPalette},
-    typography::{TextScale, Typography},
+    theme::palette::{self, TextPalette},
+    theme::typography::{TextScale, Typography},
 };
 
 pub(super) const TEXT: Color32 = TextPalette::DEFAULT.primary;

@@ -8,7 +8,7 @@ use crate::app::runtime::registry;
 use peninsula_contracts::{
     ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings,
 };
-use peninsula_ui::typography::TextScale;
+use peninsula_ui::theme::typography::TextScale;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs, io,
@@ -72,7 +72,7 @@ impl Default for AppPreferences {
             quiet_hours: QuietHours::default(),
             accent_color: DEFAULT_ACCENT_COLOR,
             text_scale: TextScale::default(),
-            capsule_text_size: peninsula_ui::typography::Typography::CAPSULE_DEFAULT,
+            capsule_text_size: peninsula_ui::theme::typography::Typography::CAPSULE_DEFAULT,
             capsule_text_color: None,
             widget_order: registry
                 .by_kind(ContributionKind::Widget)

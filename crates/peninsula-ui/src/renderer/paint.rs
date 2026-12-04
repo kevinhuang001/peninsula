@@ -20,7 +20,7 @@ use super::{
     assets::{self, image},
     layout, point, Renderer, MAX_DEPTH,
 };
-use crate::{icons::Icon, typography::Typography};
+use crate::{assets::icons::Icon, theme::typography::Typography};
 use egui::{
     self, pos2, vec2, Color32, FontFamily, FontId, Id, Rect, Sense, Stroke, StrokeKind, Ui,
     UiBuilder, Vec2,
@@ -75,7 +75,7 @@ impl Renderer<'_> {
             appearance
                 .color
                 .map_or(primary, |custom| {
-                    crate::palette::ensure_text_contrast(custom, background, primary)
+                    crate::theme::palette::ensure_text_contrast(custom, background, primary)
                 })
                 .linear_multiply(opacity)
         });
@@ -294,10 +294,10 @@ impl Renderer<'_> {
                 |value| self.theme.color(ui, value),
             );
             if is_button && background.a() == 255 {
-                crate::palette::ensure_text_contrast(
+                crate::theme::palette::ensure_text_contrast(
                     candidate,
                     background,
-                    crate::palette::readable_on(background),
+                    crate::theme::palette::readable_on(background),
                 )
             } else {
                 candidate

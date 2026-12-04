@@ -1,6 +1,6 @@
 use eframe::egui::{self, vec2, Pos2, Rect, Ui};
 use peninsula_contracts::{view::Node, ExtensionId};
-use peninsula_ui::{icons::Icons, renderer::test_support};
+use peninsula_ui::{assets::icons::Icons, renderer::test_support};
 
 fn with_ui(test: impl FnOnce(&mut Ui, &Icons)) {
     let context = egui::Context::default();

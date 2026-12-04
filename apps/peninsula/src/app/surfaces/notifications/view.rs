@@ -4,7 +4,7 @@ use peninsula_contracts::{
     Action, AlertInteraction, ExtensionId, NotificationAction, NotificationAlertView,
     NotificationKey,
 };
-use peninsula_ui::icons::Icons;
+use peninsula_ui::assets::icons::Icons;
 use peninsula_ui::renderer;
 
 const ALERT_PADDING: egui::Vec2 = vec2(18.0, 12.0);

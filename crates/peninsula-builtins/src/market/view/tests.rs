@@ -1,7 +1,7 @@
 use super::*;
 use egui::{self, pos2, vec2, Rect};
 use peninsula_contracts::ExtensionId;
-use peninsula_ui::icons::Icons;
+use peninsula_ui::assets::icons::Icons;
 use peninsula_ui::renderer;
 
 #[test]

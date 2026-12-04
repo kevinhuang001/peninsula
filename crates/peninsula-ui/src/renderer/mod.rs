@@ -16,8 +16,8 @@ pub use animation::{reduced_motion, set_reduced_motion};
 pub use assets::register_svg;
 
 use crate::{
-    icons::Icons,
-    palette::{self, TextPalette},
+    assets::icons::Icons,
+    theme::palette::{self, TextPalette},
 };
 use egui::{self, pos2, vec2, Color32, Id, Rect, Ui, UiBuilder, Vec2};
 use peninsula_contracts::view::*;
@@ -299,7 +299,7 @@ struct Renderer<'a> {
 struct Theme {
     gap: f32,
     radius: f32,
-    tokens: crate::palette::ThemeTokens,
+    tokens: crate::theme::palette::ThemeTokens,
 }
 
 impl Theme {
@@ -463,7 +463,7 @@ impl<'a> Renderer<'a> {
     fn capsule_text_style(&self, mut style: TextStyle) -> TextStyle {
         if let Some(appearance) = self.capsule_text_appearance {
             style.font_size =
-                FontSize::Relative(appearance.size / crate::typography::Typography::BODY);
+                FontSize::Relative(appearance.size / crate::theme::typography::Typography::BODY);
             style.font_weight = FontWeight::Bold;
             style.line_height = None;
             style.monospace = false;

@@ -1,4 +1,5 @@
-pub mod icons;
-pub mod palette;
+//! Presentation, visual assets, and shared theme for Peninsula.
+
+pub mod assets;
 pub mod renderer;
-pub mod typography;
+pub mod theme;

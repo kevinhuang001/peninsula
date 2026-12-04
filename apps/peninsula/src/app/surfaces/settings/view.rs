@@ -21,7 +21,7 @@ use super::{
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke};
 use peninsula_contracts::{ContributionDescriptor, ContributionKind, ExtensionId};
 use peninsula_sdk::security::secrets::SecretStore;
-use peninsula_ui::typography::Typography;
+use peninsula_ui::theme::typography::Typography;
 use std::{collections::HashMap, sync::mpsc::Receiver, time::Instant};
 
 const NAV_BACKGROUND: Color32 = Color32::from_rgb(23, 25, 30);
@@ -424,7 +424,7 @@ fn child(ui: &mut egui::Ui, rect: Rect, id: &str) -> egui::Ui {
     child
 }
 fn navigation_row_height(context: &egui::Context) -> f32 {
-    (32.0 * peninsula_ui::typography::Typography::factor(context))
+    (32.0 * peninsula_ui::theme::typography::Typography::factor(context))
         .ceil()
         .max(32.0)
 }
@@ -432,7 +432,7 @@ fn navigation_row_height(context: &egui::Context) -> f32 {
 fn configure(ui: &mut egui::Ui) {
     // Visuals are installed once on Context, including popups and password fields.
     // Space and minimum control height scale with text in logical points.
-    let factor = peninsula_ui::typography::Typography::factor(ui.ctx()).max(1.0);
+    let factor = peninsula_ui::theme::typography::Typography::factor(ui.ctx()).max(1.0);
     let style = ui.style_mut();
     style.spacing.item_spacing = egui::vec2(6.0, 4.0 * factor);
     style.spacing.interact_size.y = 24.0 * factor;

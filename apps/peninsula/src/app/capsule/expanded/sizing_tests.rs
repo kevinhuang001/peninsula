@@ -1,4 +1,4 @@
-use peninsula_ui::typography::{monitor_factor, TextScale, Typography};
+use peninsula_ui::theme::typography::{monitor_factor, TextScale, Typography};
 
 #[test]
 fn navigation_font_responds_to_monitor_and_user_preference() {

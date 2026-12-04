@@ -139,7 +139,7 @@ pub(super) fn capsule_options(
                 changed
             });
             changed |= forms::row(ui, "文字颜色", |ui| {
-                let presets = peninsula_ui::palette::CAPSULE_TEXT_PRESETS;
+                let presets = peninsula_ui::theme::palette::CAPSULE_TEXT_PRESETS;
                 let (selected, selected_rgb) = presets
                     .iter()
                     .find(|(_, color)| *color == prefs.capsule_text_color)

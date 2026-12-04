@@ -6,43 +6,43 @@ impl Icons {
         for (asset, source) in [
             (
                 "lucide/clock",
-                include_str!("../../../../assets/icons/lucide/clock.svg"),
+                include_str!("../../../../../assets/icons/lucide/clock.svg"),
             ),
             (
                 "calendar",
-                include_str!("../../../../assets/icons/lucide/calendar-days.svg"),
+                include_str!("../../../../../assets/icons/lucide/calendar-days.svg"),
             ),
             (
                 "lucide/arrow-down",
-                include_str!("../../../../assets/icons/lucide/arrow-down.svg"),
+                include_str!("../../../../../assets/icons/lucide/arrow-down.svg"),
             ),
             (
                 "capsule/battery",
-                include_str!("../../../../assets/icons/capsule/battery.svg"),
+                include_str!("../../../../../assets/icons/capsule/battery.svg"),
             ),
             (
                 "capsule/bolt",
-                include_str!("../../../../assets/icons/capsule/bolt.svg"),
+                include_str!("../../../../../assets/icons/capsule/bolt.svg"),
             ),
             (
                 "capsule/check",
-                include_str!("../../../../assets/icons/capsule/check.svg"),
+                include_str!("../../../../../assets/icons/capsule/check.svg"),
             ),
             (
                 "capsule/network",
-                include_str!("../../../../assets/icons/capsule/network.svg"),
+                include_str!("../../../../../assets/icons/capsule/network.svg"),
             ),
             (
                 "capsule/speaker-body",
-                include_str!("../../../../assets/icons/capsule/speaker-body.svg"),
+                include_str!("../../../../../assets/icons/capsule/speaker-body.svg"),
             ),
             (
                 "capsule/speaker-cone",
-                include_str!("../../../../assets/icons/capsule/speaker-cone.svg"),
+                include_str!("../../../../../assets/icons/capsule/speaker-cone.svg"),
             ),
             (
                 "capsule/speaker-waves",
-                include_str!("../../../../assets/icons/capsule/speaker-waves.svg"),
+                include_str!("../../../../../assets/icons/capsule/speaker-waves.svg"),
             ),
         ] {
             register_svg(context, asset, source);
@@ -51,53 +51,53 @@ impl Icons {
             battery: load(
                 context,
                 "lucide-battery",
-                include_bytes!("../../../../assets/icons/lucide/battery.svg"),
+                include_bytes!("../../../../../assets/icons/lucide/battery.svg"),
             ),
             battery_charging: load(
                 context,
                 "lucide-battery-charging",
-                include_bytes!("../../../../assets/icons/lucide/battery-charging.svg"),
+                include_bytes!("../../../../../assets/icons/lucide/battery-charging.svg"),
             ),
             arrow_down: load(
                 context,
                 "lucide-arrow-down",
-                include_bytes!("../../../../assets/icons/lucide/arrow-down.svg"),
+                include_bytes!("../../../../../assets/icons/lucide/arrow-down.svg"),
             ),
             arrow_up: load(
                 context,
                 "lucide-arrow-up",
-                include_bytes!("../../../../assets/icons/lucide/arrow-up.svg"),
+                include_bytes!("../../../../../assets/icons/lucide/arrow-up.svg"),
             ),
             clock: load(
                 context,
                 "lucide-clock",
-                include_bytes!("../../../../assets/icons/lucide/clock.svg"),
+                include_bytes!("../../../../../assets/icons/lucide/clock.svg"),
             ),
             close: load(
                 context,
                 "lucide-close",
-                include_bytes!("../../../../assets/icons/lucide/x.svg"),
+                include_bytes!("../../../../../assets/icons/lucide/x.svg"),
             ),
             toolbar_icons: [
                 (
                     "lucide-toolbar-database",
-                    include_bytes!("../../../../assets/icons/lucide/database.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/database.svg").as_slice(),
                 ),
                 (
                     "lucide-toolbar-dashboard",
-                    include_bytes!("../../../../assets/icons/lucide/gauge.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/gauge.svg").as_slice(),
                 ),
                 (
                     "lucide-toolbar-pin",
-                    include_bytes!("../../../../assets/icons/lucide/pin.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/pin.svg").as_slice(),
                 ),
                 (
                     "lucide-toolbar-moon",
-                    include_bytes!("../../../../assets/icons/lucide/moon.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/moon.svg").as_slice(),
                 ),
                 (
                     "lucide-toolbar-settings",
-                    include_bytes!("../../../../assets/icons/lucide/settings-2.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/settings-2.svg").as_slice(),
                 ),
             ]
             .map(|(name, source)| load(context, name, source)),
@@ -105,68 +105,69 @@ impl Icons {
                 (
                     "calendar",
                     "calendar-days",
-                    include_bytes!("../../../../assets/icons/lucide/calendar-days.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/calendar-days.svg")
+                        .as_slice(),
                 ),
                 (
                     "notifications",
                     "bell",
-                    include_bytes!("../../../../assets/icons/lucide/bell.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/bell.svg").as_slice(),
                 ),
                 (
                     "system-monitor",
                     "cpu",
-                    include_bytes!("../../../../assets/icons/lucide/cpu.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/cpu.svg").as_slice(),
                 ),
                 (
                     "pomodoro",
                     "timer",
-                    include_bytes!("../../../../assets/icons/lucide/timer.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/timer.svg").as_slice(),
                 ),
                 (
                     "kuaidi",
                     "package",
-                    include_bytes!("../../../../assets/icons/lucide/package.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/package.svg").as_slice(),
                 ),
                 (
                     "weather",
                     "cloud",
-                    include_bytes!("../../../../assets/icons/lucide/cloud.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/cloud.svg").as_slice(),
                 ),
                 (
                     "health",
                     "heart-pulse",
-                    include_bytes!("../../../../assets/icons/lucide/heart-pulse.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/heart-pulse.svg").as_slice(),
                 ),
                 (
                     "market",
                     "chart-no-axes-combined",
-                    include_bytes!("../../../../assets/icons/lucide/chart-no-axes-combined.svg")
+                    include_bytes!("../../../../../assets/icons/lucide/chart-no-axes-combined.svg")
                         .as_slice(),
                 ),
                 (
                     "rss",
                     "rss",
-                    include_bytes!("../../../../assets/icons/lucide/rss.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/rss.svg").as_slice(),
                 ),
                 (
                     "mail",
                     "mail",
-                    include_bytes!("../../../../assets/icons/lucide/mail.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/mail.svg").as_slice(),
                 ),
                 (
                     "music",
                     "audio-lines",
-                    include_bytes!("../../../../assets/icons/lucide/audio-lines.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/audio-lines.svg").as_slice(),
                 ),
                 (
                     "download",
                     "download",
-                    include_bytes!("../../../../assets/icons/lucide/download.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/download.svg").as_slice(),
                 ),
                 (
                     "bilibili",
                     "tv",
-                    include_bytes!("../../../../assets/icons/lucide/tv.svg").as_slice(),
+                    include_bytes!("../../../../../assets/icons/lucide/tv.svg").as_slice(),
                 ),
             ]
             .into_iter()
@@ -183,11 +184,11 @@ impl Icons {
         for (name, svg) in [
             (
                 "cloud-rain",
-                include_bytes!("../../../../assets/icons/lucide/cloud-rain.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/cloud-rain.svg").as_slice(),
             ),
             (
                 "droplet",
-                include_bytes!("../../../../assets/icons/lucide/droplet.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/droplet.svg").as_slice(),
             ),
             (
                 "health/stand",
@@ -207,47 +208,47 @@ impl Icons {
             ),
             (
                 "eye",
-                include_bytes!("../../../../assets/icons/lucide/eye.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/eye.svg").as_slice(),
             ),
             (
                 "gauge",
-                include_bytes!("../../../../assets/icons/lucide/gauge.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/gauge.svg").as_slice(),
             ),
             (
                 "locate-fixed",
-                include_bytes!("../../../../assets/icons/lucide/locate-fixed.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/locate-fixed.svg").as_slice(),
             ),
             (
                 "map-pin",
-                include_bytes!("../../../../assets/icons/lucide/map-pin.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/map-pin.svg").as_slice(),
             ),
             (
                 "search",
-                include_bytes!("../../../../assets/icons/lucide/search.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/search.svg").as_slice(),
             ),
             (
                 "sun",
-                include_bytes!("../../../../assets/icons/lucide/sun.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/sun.svg").as_slice(),
             ),
             (
                 "sunrise",
-                include_bytes!("../../../../assets/icons/lucide/sunrise.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/sunrise.svg").as_slice(),
             ),
             (
                 "sunset",
-                include_bytes!("../../../../assets/icons/lucide/sunset.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/sunset.svg").as_slice(),
             ),
             (
                 "thermometer",
-                include_bytes!("../../../../assets/icons/lucide/thermometer.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/thermometer.svg").as_slice(),
             ),
             (
                 "triangle-alert",
-                include_bytes!("../../../../assets/icons/lucide/triangle-alert.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/triangle-alert.svg").as_slice(),
             ),
             (
                 "wind",
-                include_bytes!("../../../../assets/icons/lucide/wind.svg").as_slice(),
+                include_bytes!("../../../../../assets/icons/lucide/wind.svg").as_slice(),
             ),
         ] {
             crate::renderer::register_image(context, name, load(context, name, svg));
@@ -263,51 +264,53 @@ fn register_weather_icons(context: &egui::Context) {
     for (name, svg) in [
         (
             "meteo/clear-day",
-            include_bytes!("../../../../assets/icons/meteocons/clear-day.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/clear-day.svg").as_slice(),
         ),
         (
             "meteo/clear-night",
-            include_bytes!("../../../../assets/icons/meteocons/clear-night.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/clear-night.svg").as_slice(),
         ),
         (
             "meteo/partly-cloudy-day",
-            include_bytes!("../../../../assets/icons/meteocons/partly-cloudy-day.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/partly-cloudy-day.svg")
+                .as_slice(),
         ),
         (
             "meteo/partly-cloudy-night",
-            include_bytes!("../../../../assets/icons/meteocons/partly-cloudy-night.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/partly-cloudy-night.svg")
+                .as_slice(),
         ),
         (
             "meteo/overcast",
-            include_bytes!("../../../../assets/icons/meteocons/overcast.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/overcast.svg").as_slice(),
         ),
         (
             "meteo/fog",
-            include_bytes!("../../../../assets/icons/meteocons/fog.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/fog.svg").as_slice(),
         ),
         (
             "meteo/drizzle",
-            include_bytes!("../../../../assets/icons/meteocons/drizzle.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/drizzle.svg").as_slice(),
         ),
         (
             "meteo/rain",
-            include_bytes!("../../../../assets/icons/meteocons/rain.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/rain.svg").as_slice(),
         ),
         (
             "meteo/sleet",
-            include_bytes!("../../../../assets/icons/meteocons/sleet.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/sleet.svg").as_slice(),
         ),
         (
             "meteo/snow",
-            include_bytes!("../../../../assets/icons/meteocons/snow.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/snow.svg").as_slice(),
         ),
         (
             "meteo/thunderstorms",
-            include_bytes!("../../../../assets/icons/meteocons/thunderstorms.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/thunderstorms.svg").as_slice(),
         ),
         (
             "meteo/not-available",
-            include_bytes!("../../../../assets/icons/meteocons/not-available.svg").as_slice(),
+            include_bytes!("../../../../../assets/icons/meteocons/not-available.svg").as_slice(),
         ),
     ] {
         let texture = rasterize_svg(context, name, svg, WEATHER_ICON_PIXELS);

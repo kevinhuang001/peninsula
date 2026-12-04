@@ -8,8 +8,8 @@ fn equalizer_changes_only_bar_heights_and_stops_with_reduced_motion() {
     let ctx = egui::Context::default();
     let icons = Icons::load(&ctx);
     let draw = |time, playing, accent: Color32| {
-        crate::palette::install_accent_tokens(&ctx, [accent.r(), accent.g(), accent.b()]);
-        let actual_accent = crate::palette::accent_tokens(&ctx).accent;
+        crate::theme::palette::install_accent_tokens(&ctx, [accent.r(), accent.g(), accent.b()]);
+        let actual_accent = crate::theme::palette::accent_tokens(&ctx).accent;
         let output = ctx.run(
             egui::RawInput {
                 time: Some(time),

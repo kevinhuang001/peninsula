@@ -5,7 +5,7 @@ use std::{sync::Arc, time::Instant};
 mod capsule;
 mod fonts;
 mod frame;
-use peninsula_ui::icons;
+use peninsula_ui::assets::icons;
 #[cfg(test)]
 mod mascot_rendering_tests;
 #[cfg(test)]

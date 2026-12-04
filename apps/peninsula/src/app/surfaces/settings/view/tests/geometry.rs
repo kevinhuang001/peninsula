@@ -83,9 +83,9 @@ fn settings_columns_and_font_height_are_stable_at_multiple_dpi_scales() {
     for pixels_per_point in [1.0, 1.25, 1.5, 2.0, 3.0] {
         let ctx = egui::Context::default();
         ctx.set_pixels_per_point(pixels_per_point);
-        peninsula_ui::typography::Typography::install(
+        peninsula_ui::theme::typography::Typography::install(
             &ctx,
-            peninsula_ui::typography::TextScale::ExtraLarge,
+            peninsula_ui::theme::typography::TextScale::ExtraLarge,
         );
         let prefs = AppPreferences::default();
         let _ = ctx.run(

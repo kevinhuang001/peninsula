@@ -25,7 +25,7 @@ impl eframe::App for IslandApp {
         // The alignment inspector is a developer overlay.
         #[cfg(debug_assertions)]
         context.style_mut(|style| style.debug.show_unaligned = false);
-        peninsula_ui::typography::Typography::install(context, self.preferences.text_scale);
+        peninsula_ui::theme::typography::Typography::install(context, self.preferences.text_scale);
         let now = Instant::now();
         self.poll_unlock_task(context, now);
         if self.unlock.visible(self.runtime.secret_store.is_locked()) {

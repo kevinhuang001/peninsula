@@ -225,7 +225,7 @@ impl IslandApp {
                     if !editable {
                         controls.disable();
                     }
-                    let accent = peninsula_ui::palette::accent_tokens(context);
+                    let accent = peninsula_ui::theme::palette::accent_tokens(context);
                     let button = controls.put(
                         confirm,
                         egui::Button::new(

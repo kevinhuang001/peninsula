@@ -2,7 +2,7 @@ use super::*;
 
 pub(super) fn surface(ui: &egui::Ui) -> egui::Frame {
     let fill = ui.visuals().widgets.noninteractive.bg_fill;
-    let border = peninsula_ui::palette::BORDER;
+    let border = peninsula_ui::theme::palette::BORDER;
     egui::Frame::new()
         .fill(fill)
         .stroke(Stroke::new(1.0_f32, border))
@@ -15,7 +15,7 @@ pub(super) fn form_surface(ui: &egui::Ui) -> egui::Frame {
 }
 
 pub(super) fn accent(ui: &egui::Ui) -> Color32 {
-    peninsula_ui::palette::accent_tokens(ui.ctx()).accent
+    peninsula_ui::theme::palette::accent_tokens(ui.ctx()).accent
 }
 
 pub(super) fn panel(ui: &egui::Ui) -> egui::Frame {

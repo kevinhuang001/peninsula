@@ -19,7 +19,7 @@ fn capsule_paint_and_hit_bounds_follow_the_animated_width_and_height() {
                         let mut tab = crate::app::widgets::default_widget_id();
                         let mut preferences = AppPreferences::default();
                         let mut settings_view = SettingsView::default();
-                        let icons = peninsula_ui::icons::Icons::load(context);
+                        let icons = peninsula_ui::assets::icons::Icons::load(context);
                         let (widget_ids, widget_view) = widget_fixture();
                         rect = show(
                             ui,
@@ -75,7 +75,7 @@ fn separate_data_source_window_does_not_expand_or_replace_capsule() {
                             let mut tab = crate::app::widgets::default_widget_id();
                             let mut prefs = AppPreferences::default();
                             let mut settings = SettingsView::default();
-                            let icons = peninsula_ui::icons::Icons::load(context);
+                            let icons = peninsula_ui::assets::icons::Icons::load(context);
                             let (ids, widget) = widget_fixture();
                             rect = show(
                                 ui,
@@ -133,7 +133,7 @@ fn settings_close_button_returns_to_the_active_widget() {
     let mut tab = peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = peninsula_ui::icons::Icons::load(&context);
+    let icons = peninsula_ui::assets::icons::Icons::load(&context);
     let (widget_ids, widget_view) = widget_fixture();
     let point = Pos2::new(SettingsView::WIDTH - 19.0 + 8.0, 26.0);
     let mut close_requested = false;
@@ -237,7 +237,7 @@ fn widget_fixture() -> (
 fn table_text_keeps_its_destination_wrap_width_during_expansion() {
     use peninsula_contracts::view::*;
     let ctx = egui::Context::default();
-    let icons = peninsula_ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::assets::icons::Icons::load(&ctx);
     let mut preferences = AppPreferences::default();
     let mut settings = SettingsView::default();
     let mut active = peninsula_contracts::ExtensionId::builtin("test/table");

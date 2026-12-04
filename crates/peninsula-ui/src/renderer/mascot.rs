@@ -16,7 +16,7 @@ pub fn paint(painter: &Painter, rect: Rect, pose: MascotPose) {
         center + unit * vec2(x * cos - y * sin, x * sin + y * cos)
     };
 
-    let ink = crate::palette::TextPalette::DEFAULT.primary;
+    let ink = crate::theme::palette::TextPalette::DEFAULT.primary;
 
     for (index, side) in [-1.0, 1.0].into_iter().enumerate() {
         let x = side * (0.38 + 0.08 * pose.spacing) + 0.19 * pose.gaze[0];
