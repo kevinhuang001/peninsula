@@ -1,16 +1,25 @@
 //! Serializable extension UI contract. All dimensions are in logical points.
 mod layout;
-pub use layout::*;
+pub use layout::{
+    Align, AutoFlow, Columns, ContextMenuAction, Flow, Grid, Justify, Placement, Size, SizeSpec,
+    Table, TableColumn, TableRowMenu, Track,
+};
 mod style;
-pub use style::*;
+pub use style::{
+    AccentShade, ChartKind, ColorSpec, ControlKind, FillDirection, FontSize, FontWeight, IconStyle,
+    ImageFit, LineChartPoint, Paint, RasterImage, RingStyle, Shadow, Style, SvgStyle, TextStyle,
+};
 
 use crate::Action;
 use serde::{Deserialize, Serialize};
 
 mod animation;
 mod capsule;
-pub use animation::*;
-pub use capsule::*;
+pub use animation::{
+    Easing, Keyframe, Motion, MotionProperty, MotionTrack, Playback, Repeat, SpriteFrame,
+    SpriteSequence, Trigger, ValueMapping, ValueTransition,
+};
+pub use capsule::{Capsule, CapsuleLayout};
 
 /// Generous host width for content-fitted, single-line surfaces (logical points).
 pub const MAX_CONTENT_WIDTH: f32 = 4096.0;

@@ -4,7 +4,7 @@ mod tick;
 use peninsula_contracts::ExtensionId;
 use peninsula_core::{
     datasource::DataSourceManager, extensions::ExtensionManager, mascot::MascotHost,
-    notifications::NotificationManager, Scheduler,
+    notifications::NotificationManager, scheduler::Dispatcher,
 };
 use peninsula_sdk::security::secrets::SecretStore;
 use std::{
@@ -16,7 +16,7 @@ pub(super) struct ApplicationRuntime {
     notifications: NotificationManager,
     pub(super) datasources: DataSourceManager,
     pub(super) secret_store: SecretStore,
-    scheduler: Scheduler,
+    scheduler: Dispatcher,
     pub(super) extensions: ExtensionManager,
     pub(super) mascot: MascotHost,
     sources: SourceSynchronization,
@@ -103,7 +103,7 @@ impl ApplicationRuntime {
             datasources,
             secret_store,
             extensions,
-            scheduler: Scheduler::default(),
+            scheduler: Dispatcher::default(),
             mascot: MascotHost::default(),
             sources: SourceSynchronization::default(),
         };
