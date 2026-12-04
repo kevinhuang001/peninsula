@@ -211,6 +211,12 @@ impl SettingsView {
         }
     }
 
+    pub(in crate::app) fn selected_extension(&self) -> Option<&ExtensionId> {
+        (self.section == Section::Extensions)
+            .then_some(self.selected.as_ref())
+            .flatten()
+    }
+
     pub(in crate::app) fn set_save_error(&mut self, error: Option<String>) {
         self.save_error = error;
     }

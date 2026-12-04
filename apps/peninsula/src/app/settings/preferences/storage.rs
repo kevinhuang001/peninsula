@@ -155,12 +155,19 @@ impl AppPreferences {
     }
 
     pub(super) fn save_to(&self, path: &std::path::Path) -> io::Result<()> {
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let mut file = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
-        use std::io::Write;
         let encoded = self.encode();
+        match fs::read_to_string(path) {
+            Ok(previous) if previous == encoded => return Ok(()),
+            Ok(_) => (),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (),
+            Err(error) => return Err(error),
+        }
+        let parent = path
+            .parent()
+            .ok_or_else(|| io::Error::other("missing settings directory"))?;
+        fs::create_dir_all(parent)?;
+        let mut file = tempfile::NamedTempFile::new_in(parent)?;
+        use std::io::Write;
         file.write_all(encoded.as_bytes())?;
         file.as_file().sync_all()?;
         file.persist(path).map_err(|e| e.error)?;

@@ -1,6 +1,7 @@
 use super::{
     child, forms, menu_row, search::search_setting, AppPreferences, SettingsView, SECONDARY_TEXT,
 };
+use crate::app::settings::SettingsEdit;
 use eframe::egui::{self, Rect};
 
 impl SettingsView {
@@ -48,7 +49,8 @@ impl SettingsView {
             return false;
         };
         forms::section(ui, "系统管理");
-        let mut changed = forms::boolean(ui, "启用扩展", &mut page.enabled);
+        let enabled_changed = forms::boolean(ui, "启用扩展", &mut page.enabled);
+        let mut values_changed = false;
         forms::value(ui, "当前状态", &page.status);
         forms::section(ui, "插件设置");
         if page.descriptor.settings.is_empty() {
@@ -63,9 +65,9 @@ impl SettingsView {
                             .searches
                             .entry((extension_id.clone(), field.key.clone()))
                             .or_default();
-                        changed |= search_setting(ui, field, value, state);
+                        values_changed |= search_setting(ui, field, value, state);
                     } else {
-                        changed |= forms::setting_control_with_draft(
+                        values_changed |= forms::setting_control_with_draft(
                             ui,
                             field,
                             value,
@@ -78,6 +80,16 @@ impl SettingsView {
         }
         forms::section(ui, "Doctor 自检");
         forms::doctor(ui, &page.doctor);
-        changed
+        if enabled_changed {
+            prefs
+                .edits
+                .insert(SettingsEdit::ExtensionEnabled(extension_id.clone()));
+        }
+        if values_changed {
+            prefs
+                .edits
+                .insert(SettingsEdit::ExtensionValues(extension_id));
+        }
+        enabled_changed || values_changed
     }
 }

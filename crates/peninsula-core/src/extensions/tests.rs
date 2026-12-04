@@ -218,19 +218,20 @@ fn shared_service_survives_one_consumer_and_old_timers_cannot_cross_generations(
     let widget = ExtensionId::builtin("test.dynamic/widget");
     let alerts = ExtensionId::builtin("test.dynamic/alerts");
     let previous = host.drain_context_tasks().schedule[0].task_id.clone();
-    host.apply_contribution_preferences([(widget.clone(), false)].into());
+    host.set_contribution_preference(&widget, Some(false));
     assert!(!host.contribution_running(&widget));
     assert!(host.contribution_running(&service));
     assert!(host
         .on_action(&widget, Action::Toggle, Instant::now())
         .is_err());
-    host.apply_contribution_preferences([(widget.clone(), false), (alerts, false)].into());
+    host.set_contribution_preference(&alerts, Some(false));
     assert!(!host.contribution_running(&service));
     assert!(host
         .update(Instant::now())
         .iter()
         .any(|output| output.cancel_tasks.contains(&previous)));
-    host.apply_contribution_preferences(BTreeMap::new());
+    host.set_contribution_preference(&widget, None);
+    host.set_contribution_preference(&alerts, None);
     let fresh = host.drain_context_tasks().schedule[0].task_id.clone();
     assert_ne!(previous, fresh);
     assert!(host

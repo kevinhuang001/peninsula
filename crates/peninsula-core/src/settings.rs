@@ -122,7 +122,7 @@ impl SettingsStore {
             .filter(|field| current.get(&field.key) != candidate.get(&field.key))
             .map(|field| (field.key.clone(), field.reload_policy))
             .collect();
-        // General settings saves can submit unchanged forms for every extension.
+        // A normalized no-op does not rewrite the settings file.
         if !changed.is_empty() {
             self.commit(&descriptor, candidate)?;
         }

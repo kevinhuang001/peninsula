@@ -41,7 +41,10 @@ impl eframe::App for IslandApp {
         self.configure_window(frame, now);
         self.update_extensions(context, now);
         if self.surfaces.settings_open {
-            self.preferences.refresh_status(&self.runtime.extensions);
+            if let Some(id) = self.surfaces.settings_view.selected_extension() {
+                self.preferences
+                    .refresh_status(&self.runtime.extensions, id);
+            }
         }
         let notifications = self.update_notifications(context, now, unlock_handoff.is_some());
         let alert_visible = notifications.alert.is_some();

@@ -1,47 +1,102 @@
-use super::{settings, IslandApp};
+use super::{
+    settings::{self, SettingsEdit},
+    IslandApp,
+};
 use eframe::egui;
 use std::time::Instant;
 
 impl IslandApp {
     pub(super) fn apply_preferences(&mut self, context: &egui::Context) {
         context.request_repaint();
-        self.runtime
-            .extensions
-            .apply_contribution_preferences(self.preferences.contribution_preferences());
-        let mut save_error = self.write_contribution_settings().into_iter().next();
-        for page in self.preferences.pages.clone() {
-            match self
-                .runtime
-                .extensions
-                .update_settings(&page.descriptor.id, page.values)
-            {
-                Ok(output) => self.apply_extension_output(output, context),
-                Err(error) => {
-                    eprintln!("Unable to save extension settings: {error}");
-                    if save_error.is_none() {
-                        save_error = Some(format!("{}: {error}", page.descriptor.name));
-                    }
+        let mut save_error = None;
+        // Save application preferences before publishing changed consumer switches.
+        // Failed saves leave pending switch edits available for the next explicit edit.
+        let edits = std::mem::take(&mut self.preferences.edits);
+        let app_save = self.preferences.save();
+        for edit in edits {
+            let result = match edit {
+                SettingsEdit::ExtensionValues(id) => {
+                    let Some(page) = self
+                        .preferences
+                        .pages
+                        .iter()
+                        .find(|page| page.descriptor.id == id)
+                    else {
+                        continue;
+                    };
+                    let values = page.values.clone();
+                    let result = self.runtime.extensions.update_settings(&id, values);
+                    let error = match result {
+                        Ok(output) => {
+                            self.apply_extension_output(output, context);
+                            Ok(())
+                        }
+                        Err(error) => Err(format!("{id}: {error}")),
+                    };
+                    self.preferences
+                        .refresh_extension_settings(&self.runtime.extensions, &id);
+                    error
                 }
-            }
-            if let Err(error) = self
-                .runtime
-                .extensions
-                .set_enabled(&page.descriptor.id, page.enabled)
-            {
-                eprintln!("Unable to change extension lifecycle: {error}");
-                save_error.get_or_insert_with(|| format!("{}: {error}", page.descriptor.name));
+                SettingsEdit::ExtensionEnabled(id) => {
+                    let Some(page) = self
+                        .preferences
+                        .pages
+                        .iter()
+                        .find(|page| page.descriptor.id == id)
+                    else {
+                        continue;
+                    };
+                    let enabled = page.enabled;
+                    let result = self.runtime.extensions.set_enabled(&id, enabled);
+                    self.preferences
+                        .refresh_extension_settings(&self.runtime.extensions, &id);
+                    result.map_err(|error| format!("{id}: {error}"))
+                }
+                SettingsEdit::ContributionEnabled(id) => {
+                    if app_save.is_ok() {
+                        self.runtime.extensions.set_contribution_preference(
+                            &id,
+                            self.preferences.enabled_override(&id),
+                        );
+                    } else {
+                        self.preferences
+                            .edits
+                            .insert(SettingsEdit::ContributionEnabled(id));
+                    }
+                    Ok(())
+                }
+                SettingsEdit::ContributionValues(id) => {
+                    let Some(values) = self.preferences.contribution_values.get(&id).cloned()
+                    else {
+                        continue;
+                    };
+                    let result = self
+                        .runtime
+                        .extensions
+                        .update_contribution_settings(&id, values);
+                    if let Some(values) = self
+                        .runtime
+                        .extensions
+                        .configured_contribution_settings(&id)
+                    {
+                        self.preferences
+                            .contribution_values
+                            .insert(id.clone(), values.clone());
+                    }
+                    result.map_err(|error| format!("{id}: {error}"))
+                }
+            };
+            if let Err(error) = result {
+                eprintln!("Unable to apply setting: {error}");
+                save_error.get_or_insert(error);
             }
         }
-        self.preferences
-            .read_extension_settings(&self.runtime.extensions);
-        self.preferences
-            .read_contribution_settings(&self.runtime.extensions);
         settings::theme::install(
             context,
             self.preferences.accent_color,
             self.preferences.text_scale,
         );
-        if let Err(error) = self.preferences.save() {
+        if let Err(error) = app_save {
             eprintln!("Unable to save settings: {error}");
             if save_error.is_none() {
                 save_error = Some(error.to_string());
@@ -76,23 +131,5 @@ impl IslandApp {
                 }
             }
         }
-    }
-
-    fn write_contribution_settings(&mut self) -> Vec<String> {
-        let mut errors = Vec::new();
-        for (id, values) in &self.preferences.contribution_values {
-            if self.runtime.extensions.configured_contribution_settings(id) == Some(values) {
-                continue;
-            }
-            if let Err(error) = self
-                .runtime
-                .extensions
-                .update_contribution_settings(id, values.clone())
-            {
-                eprintln!("Unable to save contribution settings: {error}");
-                errors.push(format!("{id}: {error}"));
-            }
-        }
-        errors
     }
 }

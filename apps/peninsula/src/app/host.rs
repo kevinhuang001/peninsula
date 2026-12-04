@@ -38,13 +38,11 @@ impl IslandApp {
 
     fn refresh_settings_snapshot(&mut self, context: &egui::Context) {
         let host = &self.runtime.extensions;
-        let revision = (host.registry_revision(), host.contribution_revision());
+        let revision = host.registry_revision();
         if self.settings_revision == revision {
             return;
         }
-        if revision.0 != self.settings_revision.0
-            && self.preferences.sync_contributions(host.registry())
-        {
+        if self.preferences.sync_contributions(host.registry()) {
             if let Err(error) = self.preferences.save() {
                 eprintln!("Unable to save contribution preferences: {error}");
             }

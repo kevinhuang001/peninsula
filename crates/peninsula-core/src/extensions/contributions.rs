@@ -184,15 +184,18 @@ impl ExtensionManager {
         Ok(())
     }
 
-    pub fn apply_contribution_preferences(&mut self, preferences: BTreeMap<ExtensionId, bool>) {
-        if self.contributions.preferences != preferences {
-            self.contributions
-                .failures
-                .retain(|id, _| self.contributions.preferences.get(id) == preferences.get(id));
-            self.contributions.preferences = preferences;
-            for owner in 0..self.instances.len() {
-                self.reconcile_contributions(owner);
-            }
+    pub fn set_contribution_preference(&mut self, id: &ExtensionId, enabled: Option<bool>) {
+        if self.contributions.preferences.get(id).copied() == enabled {
+            return;
+        }
+        if let Some(enabled) = enabled {
+            self.contributions.preferences.insert(id.clone(), enabled);
+        } else {
+            self.contributions.preferences.remove(id);
+        }
+        self.contributions.failures.remove(id);
+        if let Some(&owner) = self.owners.get(id) {
+            self.reconcile_contributions(owner);
         }
     }
 

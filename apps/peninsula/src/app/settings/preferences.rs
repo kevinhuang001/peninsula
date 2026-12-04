@@ -9,7 +9,11 @@ use peninsula_contracts::{
     ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings,
 };
 use peninsula_ui::typography::TextScale;
-use std::{collections::BTreeMap, fs, io, path::PathBuf};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::PathBuf,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CapsuleItemPreference {
@@ -26,6 +30,14 @@ pub struct ExtensionPage {
     pub status: String,
     pub doctor: Vec<DiagnosticCheck>,
 }
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(in crate::app) enum SettingsEdit {
+    ExtensionValues(ExtensionId),
+    ExtensionEnabled(ExtensionId),
+    ContributionEnabled(ExtensionId),
+    ContributionValues(ExtensionId),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppPreferences {
     pub capsule_items: Vec<CapsuleItemPreference>,
@@ -40,6 +52,7 @@ pub struct AppPreferences {
     contribution_enabled: BTreeMap<ExtensionId, bool>,
     pub contribution_values: BTreeMap<ExtensionId, Settings>,
     pub pages: Vec<ExtensionPage>,
+    pub(in crate::app) edits: BTreeSet<SettingsEdit>,
 }
 impl Default for AppPreferences {
     fn default() -> Self {
@@ -68,6 +81,7 @@ impl Default for AppPreferences {
                 .collect(),
             contribution_enabled: BTreeMap::new(),
             contribution_values: BTreeMap::new(),
+            edits: BTreeSet::new(),
             pages: registry
                 .extensions()
                 .iter()
@@ -84,24 +98,46 @@ impl Default for AppPreferences {
     }
 }
 impl AppPreferences {
-    pub fn refresh_status(&mut self, host: &peninsula_core::extensions::ExtensionManager) {
-        for page in &mut self.pages {
-            page.running = host.running(&page.descriptor.id);
-            page.status = host.status(&page.descriptor.id);
-            page.doctor = host.doctor(&page.descriptor.id);
+    pub fn refresh_status(
+        &mut self,
+        host: &peninsula_core::extensions::ExtensionManager,
+        id: &ExtensionId,
+    ) {
+        if let Some(page) = self.pages.iter_mut().find(|page| &page.descriptor.id == id) {
+            page.running = host.running(id);
+            page.status = host.status(id);
+            page.doctor = host.doctor(id);
         }
     }
+
     pub fn read_extension_settings(&mut self, host: &peninsula_core::extensions::ExtensionManager) {
         for page in &mut self.pages {
-            if let Some(values) = host.configured_settings(&page.descriptor.id) {
-                page.values = values.clone();
-            }
-            page.running = host.running(&page.descriptor.id);
-            page.enabled = host.desired_enabled(&page.descriptor.id);
-            page.status = host.status(&page.descriptor.id);
-            page.doctor = host.doctor(&page.descriptor.id);
+            Self::refresh_page(page, host);
         }
     }
+
+    pub(in crate::app) fn refresh_extension_settings(
+        &mut self,
+        host: &peninsula_core::extensions::ExtensionManager,
+        id: &ExtensionId,
+    ) {
+        if let Some(page) = self.pages.iter_mut().find(|page| &page.descriptor.id == id) {
+            Self::refresh_page(page, host);
+        }
+    }
+
+    fn refresh_page(page: &mut ExtensionPage, host: &peninsula_core::extensions::ExtensionManager) {
+        let id = &page.descriptor.id;
+        page.values = host
+            .configured_settings(id)
+            .cloned()
+            .unwrap_or_else(|| peninsula_contracts::settings_defaults(&page.descriptor.settings));
+        page.running = host.running(id);
+        page.enabled = host.desired_enabled(id);
+        page.status = host.status(id);
+        page.doctor = host.doctor(id);
+    }
+
     pub fn is_enabled(&self, id: &ExtensionId) -> bool {
         self.capsule_items
             .iter()
@@ -119,6 +155,14 @@ impl AppPreferences {
         enabled
     }
 
+    pub(in crate::app) fn enabled_override(&self, id: &ExtensionId) -> Option<bool> {
+        self.capsule_items
+            .iter()
+            .find(|item| &item.id == id)
+            .map(|item| item.enabled)
+            .or_else(|| self.contribution_enabled.get(id).copied())
+    }
+
     pub fn contribution_enabled(
         &self,
         descriptor: &peninsula_contracts::ContributionDescriptor,
@@ -130,7 +174,8 @@ impl AppPreferences {
     }
 
     pub fn set_contribution_enabled(&mut self, id: ExtensionId, enabled: bool) {
-        self.contribution_enabled.insert(id, enabled);
+        self.contribution_enabled.insert(id.clone(), enabled);
+        self.edits.insert(SettingsEdit::ContributionEnabled(id));
     }
 
     pub fn read_contribution_settings(
@@ -235,6 +280,8 @@ impl AppPreferences {
             return false;
         }
         item.enabled = enabled;
+        self.edits
+            .insert(SettingsEdit::ContributionEnabled(id.clone()));
         true
     }
 

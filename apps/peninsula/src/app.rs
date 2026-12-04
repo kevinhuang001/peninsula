@@ -74,7 +74,7 @@ struct IslandApp {
     unlock: unlock::UnlockView,
     icons: Icons,
     preferences: AppPreferences,
-    settings_revision: (u64, u64),
+    settings_revision: u64,
     runtime: ApplicationRuntime,
     capsule_state: CapsuleState,
     window_state: WindowState,
@@ -106,10 +106,7 @@ impl IslandApp {
             secret_index_path,
             &secret_keys,
         );
-        let settings_revision = (
-            extensions.registry_revision(),
-            extensions.contribution_revision(),
-        );
+        let settings_revision = extensions.registry_revision();
         Self {
             settings_revision,
             datasource_icons: Default::default(),

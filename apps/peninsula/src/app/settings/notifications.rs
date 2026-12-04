@@ -3,7 +3,7 @@
 use super::{
     forms,
     theme::{BORDER, SECONDARY_TEXT},
-    AppPreferences,
+    AppPreferences, SettingsEdit,
 };
 use eframe::egui::{self, Stroke};
 use peninsula_contracts::{
@@ -84,6 +84,9 @@ pub(super) fn options(
             }
         }
     }
+    if changed {
+        prefs.edits.insert(SettingsEdit::ExtensionValues(owner));
+    }
     let mut last_group: Vec<String> = vec![];
     for entry in entries {
         if entry.group_path != last_group {
@@ -124,10 +127,11 @@ pub(super) fn options(
                                 .or_insert_with(|| default.clone());
                         }
                     }
+                    let mut contribution_changed = false;
                     for field in &entry.settings {
                         if let Some(value) = values.get_mut(&field.key) {
                             ui.push_id(&field.key, |ui| {
-                                changed |= forms::setting_control_with_draft(
+                                contribution_changed |= forms::setting_control_with_draft(
                                     ui,
                                     field,
                                     value,
@@ -152,6 +156,12 @@ pub(super) fn options(
                                 );
                             }
                         }
+                    }
+                    if contribution_changed {
+                        prefs
+                            .edits
+                            .insert(SettingsEdit::ContributionValues(entry.id.clone()));
+                        changed = true;
                     }
                 });
             });

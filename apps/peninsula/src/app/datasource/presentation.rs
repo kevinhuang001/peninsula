@@ -2,7 +2,7 @@ use super::{
     components::{form_surface, form_width, runtime_row, section_title},
     DataSourceView,
 };
-use crate::app::settings::{core_toggle, AppPreferences};
+use crate::app::settings::{core_toggle, AppPreferences, SettingsEdit};
 use eframe::egui;
 use peninsula_contracts::{ExtensionId, SettingValue, Settings};
 use peninsula_core::datasource::{self, SourceSnapshot};
@@ -91,7 +91,7 @@ fn notification_rows(
 
     let values = preferences
         .contribution_values
-        .entry(id)
+        .entry(id.clone())
         .or_insert_with(|| {
             let mut values = Settings::new();
             values.insert(
@@ -100,6 +100,7 @@ fn notification_rows(
             );
             values
         });
+    let mut values_changed = false;
     if let Some(SettingValue::Duration(ms)) = values.get_mut("cooldown") {
         runtime_row(ui, "最短提醒间隔", |ui| {
             let mut minutes = (*ms).div_ceil(60_000).clamp(1, 43_200);
@@ -112,9 +113,14 @@ fn notification_rows(
                 .changed()
             {
                 *ms = minutes * 60_000;
-                changed = true;
+                values_changed = true;
             }
         });
     }
-    changed
+    if values_changed {
+        preferences
+            .edits
+            .insert(SettingsEdit::ContributionValues(id));
+    }
+    changed || values_changed
 }

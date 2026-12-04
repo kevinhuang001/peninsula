@@ -10,4 +10,5 @@ mod view;
 
 pub(in crate::app) use forms::toggle as core_toggle;
 pub use preferences::AppPreferences;
+pub(in crate::app) use preferences::SettingsEdit;
 pub use view::SettingsView;
