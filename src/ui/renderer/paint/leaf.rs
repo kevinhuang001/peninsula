@@ -1,4 +1,24 @@
-use super::*;
+use super::super::{
+    anchor,
+    animation::Effects,
+    assets::{self, image},
+    point, Renderer,
+};
+use super::{
+    charts::{chart, line_chart, range_chart},
+    images::{paint_image, paint_raster, segments_paint},
+    input::{edit_text, slider_input},
+    named_icon,
+    primitives::{arc, ratio},
+};
+use crate::{
+    extension::Action,
+    ui::declarative::{
+        Align, ChartKind, ColorSpec, ControlKind, FontSize, ImageFit, Node, RingStyle, TextStyle,
+        ViewNode,
+    },
+};
+use eframe::egui::{self, pos2, vec2, Color32, Id, Rect, Stroke, Ui, UiBuilder, Vec2};
 
 impl Renderer<'_> {
     #[allow(clippy::too_many_arguments)]
@@ -16,47 +36,10 @@ impl Renderer<'_> {
         let fg = foreground.linear_multiply(opacity);
         let color = |color| self.theme.color(ui, color).linear_multiply(opacity);
         match &node.kind {
-            Node::TextInput { key, value, hint } => {
-                let mut value = value.clone();
-                let mut child = ui.new_child(UiBuilder::new().id_salt(id).max_rect(rect));
-                let response = child.add_sized(
-                    rect.size(),
-                    egui::TextEdit::singleline(&mut value)
-                        .id(id.with(key))
-                        .hint_text(
-                            egui::RichText::new(hint)
-                                .color(crate::ui::palette::TextPalette::DEFAULT.placeholder),
-                        )
-                        .text_color(crate::ui::palette::TextPalette::DEFAULT.primary)
-                        .char_limit(2048),
-                );
-                if response.changed() {
-                    self.action = Some(crate::extension::Action::SetText {
-                        key: key.clone(),
-                        value,
-                    });
-                }
-            }
-            Node::PasswordInput { key, value, hint } => {
-                let mut value = value.clone();
-                let mut child = ui.new_child(UiBuilder::new().id_salt(id).max_rect(rect));
-                let response = child.add_sized(
-                    rect.size(),
-                    egui::TextEdit::singleline(&mut value)
-                        .id(id.with(key))
-                        .hint_text(
-                            egui::RichText::new(hint)
-                                .color(crate::ui::palette::TextPalette::DEFAULT.placeholder),
-                        )
-                        .text_color(crate::ui::palette::TextPalette::DEFAULT.primary)
-                        .char_limit(2048)
-                        .password(true),
-                );
-                if response.changed() {
-                    self.action = Some(crate::extension::Action::SetText {
-                        key: key.clone(),
-                        value,
-                    });
+            Node::TextInput { key, value, hint } | Node::PasswordInput { key, value, hint } => {
+                let masked = matches!(node.kind, Node::PasswordInput { .. });
+                if let Some(action) = edit_text(ui, rect, id, key, value, hint, masked) {
+                    self.action = Some(action);
                 }
             }
             Node::Text {
@@ -226,51 +209,12 @@ impl Renderer<'_> {
                 enabled,
             } => {
                 let enabled = *enabled && ui.is_enabled();
-                let response = ui.ctx().read_response(id);
-                let mut value = ratio(*fraction);
-                if let Some(response) = &response {
-                    if enabled && (response.drag_started() || response.clicked()) {
-                        response.request_focus();
-                    }
-                    response.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::Slider, enabled, label)
+                let (value, committed) = slider_input(ui, rect, id, *fraction, label, enabled);
+                if committed {
+                    self.action = Some(Action::SetProgress {
+                        key: action.clone(),
+                        basis_points: (value * 10_000.0).round() as u16,
                     });
-                    let preview_id = id.with("slider-preview");
-                    if enabled
-                        && (response.dragged() || response.drag_stopped() || response.clicked())
-                    {
-                        if let Some(position) = response.interact_pointer_pos() {
-                            value = ((position.x - rect.left()) / rect.width().max(1.0))
-                                .clamp(0.0, 1.0);
-                            ui.data_mut(|data| data.insert_temp(preview_id, value));
-                        } else if let Some(preview) =
-                            ui.data(|data| data.get_temp::<f32>(preview_id))
-                        {
-                            value = preview;
-                        }
-                        if response.clicked() || response.drag_stopped() {
-                            self.action = Some(crate::extension::Action::SetProgress {
-                                key: action.clone(),
-                                basis_points: (value * 10_000.0).round() as u16,
-                            });
-                        }
-                    }
-                    if enabled && response.has_focus() {
-                        let step = ui.input_mut(|input| {
-                            i32::from(
-                                input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowRight),
-                            ) - i32::from(
-                                input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowLeft),
-                            )
-                        });
-                        if step != 0 {
-                            value = (value + step as f32 * 0.01).clamp(0.0, 1.0);
-                            self.action = Some(crate::extension::Action::SetProgress {
-                                key: action.clone(),
-                                basis_points: (value * 10_000.0).round() as u16,
-                            });
-                        }
-                    }
                 }
                 let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 3.0));
                 let tint = if enabled {

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    child, forms, menu_row, search::search_setting, AppPreferences, SettingsView, SECONDARY_TEXT,
+};
+use eframe::egui::{self, Rect};
 
 impl SettingsView {
     pub(super) fn plugins(&mut self, ui: &mut egui::Ui, rect: Rect, prefs: &AppPreferences) {
@@ -60,7 +63,7 @@ impl SettingsView {
                             .searches
                             .entry((extension_id.clone(), field.key.clone()))
                             .or_default();
-                        changed |= forms::search_setting(ui, field, value, state);
+                        changed |= search_setting(ui, field, value, state);
                     } else {
                         changed |= forms::setting_control_with_draft(
                             ui,
@@ -76,104 +79,5 @@ impl SettingsView {
         forms::section(ui, "Doctor 自检");
         forms::doctor(ui, &page.doctor);
         changed
-    }
-
-    pub(in crate::app) fn take_due_searches(
-        &mut self,
-        prefs: &AppPreferences,
-        now: Instant,
-    ) -> Vec<forms::SearchRequest> {
-        let mut requests = Vec::new();
-        for ((extension_id, setting_key), state) in &mut self.searches {
-            let Some(page) = prefs
-                .pages
-                .iter()
-                .find(|page| page.descriptor.id == *extension_id)
-            else {
-                continue;
-            };
-            let Some(search) = page
-                .descriptor
-                .settings
-                .iter()
-                .find(|field| field.key == *setting_key)
-                .and_then(|field| field.search.as_ref())
-            else {
-                continue;
-            };
-            let Some(started) = state.pending_since else {
-                continue;
-            };
-            if now.saturating_duration_since(started) < forms::SEARCH_DEBOUNCE
-                || state.submitted_query.as_deref() == Some(state.query.as_str())
-            {
-                continue;
-            }
-            state.pending_since = None;
-            state.error = None;
-            state.results.clear();
-            if state.query.trim().chars().count() < search.min_query_chars {
-                state.searching = false;
-                continue;
-            }
-            state.searching = true;
-            state.submitted_query = Some(state.query.clone());
-            requests.push(forms::SearchRequest {
-                extension_id: extension_id.clone(),
-                setting_key: setting_key.clone(),
-                query: state.query.clone(),
-            });
-        }
-        requests
-    }
-
-    pub(in crate::app) fn apply_search_result(
-        &mut self,
-        extension_id: &ExtensionId,
-        setting_key: &str,
-        query: &str,
-        result: Result<Vec<crate::extension::SearchOption>, String>,
-    ) {
-        let Some(state) = self
-            .searches
-            .get_mut(&(extension_id.clone(), setting_key.to_owned()))
-        else {
-            return;
-        };
-        if state.query != query {
-            return;
-        }
-        state.searching = false;
-        state.pending_since = None;
-        match result {
-            Ok(results) => {
-                state.error = None;
-                state.results = results;
-            }
-            Err(error) => {
-                state.results.clear();
-                state.error = Some(error);
-            }
-        }
-    }
-
-    pub(in crate::app) fn has_searches_in_flight(&self) -> bool {
-        self.searches.values().any(|state| state.searching)
-    }
-
-    pub(in crate::app) fn next_search_wake(&self) -> Option<Instant> {
-        self.searches
-            .values()
-            .filter_map(|state| {
-                state
-                    .pending_since
-                    .map(|started| started + forms::SEARCH_DEBOUNCE)
-                    .or_else(|| {
-                        state
-                            .searching
-                            .then(|| Instant::now() + std::time::Duration::from_millis(100))
-                    })
-            })
-            .min()
     }
 }

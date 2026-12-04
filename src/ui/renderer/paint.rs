@@ -1,6 +1,4 @@
 mod primitives;
-use primitives::arc;
-use primitives::ratio;
 use primitives::supports_progress;
 
 mod text;
@@ -10,16 +8,11 @@ pub(super) use text::table_header_width;
 use text::text;
 
 mod charts;
+mod images;
+mod input;
 mod leaf;
 mod table;
-use charts::chart;
-use charts::line_chart;
-use charts::range_chart;
-mod images;
 use images::image_size;
-use images::paint_image;
-use images::paint_raster;
-use images::segments_paint;
 
 use super::{
     anchor,

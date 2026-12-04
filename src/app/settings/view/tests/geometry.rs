@@ -202,7 +202,7 @@ fn all_settings_rows_use_a_consistent_core_card_frame() {
         |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 input_rect = ui.available_rect_before_wrap();
-                forms::input_row(ui, "输入", |ui| {
+                forms::row(ui, "输入", |ui| {
                     ui.add_sized([100.0, 22.0], egui::TextEdit::singleline(&mut text))
                         .changed()
                 });

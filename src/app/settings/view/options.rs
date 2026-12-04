@@ -116,7 +116,7 @@ pub(super) fn capsule_options(
         }
         CapsuleSection::CapsuleStyle => {
             forms::section(ui, "胶囊文字样式");
-            changed |= forms::input_row(ui, "字号", |ui| {
+            changed |= forms::row(ui, "字号", |ui| {
                 let mut changed = false;
                 let selected = CAPSULE_FONT_PRESETS
                     .iter()
@@ -138,7 +138,7 @@ pub(super) fn capsule_options(
                     });
                 changed
             });
-            changed |= forms::input_row(ui, "文字颜色", |ui| {
+            changed |= forms::row(ui, "文字颜色", |ui| {
                 let presets = crate::ui::palette::CAPSULE_TEXT_PRESETS;
                 let (selected, selected_rgb) = presets
                     .iter()

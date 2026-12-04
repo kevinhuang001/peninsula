@@ -2,6 +2,7 @@ mod geometry;
 
 mod extensions;
 mod options;
+mod search;
 mod secrets;
 use options::capsule_options;
 use options::component_options;
@@ -94,7 +95,7 @@ pub struct SettingsView {
     capsule_section: CapsuleSection,
     component_section: ComponentSection,
     quiet_dialog: Option<QuietDialog>,
-    searches: HashMap<(ExtensionId, String), forms::SearchFieldState>,
+    searches: HashMap<(ExtensionId, String), search::SearchFieldState>,
     /// Incomplete typed edits belong to UI drafts, not persisted extension settings.
     number_drafts: HashMap<(ExtensionId, String), String>,
     /// Persistence failures must remain visible: editing text alone does not

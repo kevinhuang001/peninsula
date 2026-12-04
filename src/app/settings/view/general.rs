@@ -226,7 +226,7 @@ impl SettingsView {
 }
 
 fn general_text_scale(ui: &mut egui::Ui, prefs: &mut AppPreferences) -> bool {
-    forms::input_row(ui, "整体文字大小", |ui| {
+    forms::row(ui, "整体文字大小", |ui| {
         let mut changed = false;
         egui::ComboBox::from_id_salt("global-text-scale")
             .width(ui.available_width())
@@ -243,7 +243,7 @@ fn general_text_scale(ui: &mut egui::Ui, prefs: &mut AppPreferences) -> bool {
 }
 
 fn general_accent(ui: &mut egui::Ui, prefs: &mut AppPreferences) -> bool {
-    forms::input_row(ui, "强调色", |ui| {
+    forms::row(ui, "强调色", |ui| {
         let mut changed = false;
         let colors = ACCENT_PRESETS;
         let selected = colors
