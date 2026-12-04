@@ -1,7 +1,7 @@
 use super::alerts::{alert_diagnostic, metric_alert_diagnostic};
 use super::{
     capsule_id, metric_capsule_id, source_display_name, CapsuleTextLayout, DataSourceManager,
-    Definition, IconSpec, ManagedSource,
+    IconSpec, ManagedSource,
 };
 use super::{timestamp_ms, InputDefinition, DEFAULT_MIN_ALERT_INTERVAL_MS};
 use crate::{
@@ -9,7 +9,6 @@ use crate::{
     contracts::{CapsuleView, ExtensionId, ViewNode},
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
-use eframe::egui;
 use image::GenericImageView;
 use serde_json::Value;
 use std::{collections::BTreeMap, time::Instant};
@@ -42,6 +41,7 @@ pub struct SourceSnapshot {
     pub http_status: Option<u16>,
     pub in_flight: bool,
     pub icon_warning: Option<String>,
+    pub icon_asset: Option<String>,
     pub storage_error: Option<String>,
 }
 
@@ -136,6 +136,7 @@ impl DataSourceManager {
                     http_status: source.state.http_status,
                     in_flight: source.in_flight.is_some(),
                     icon_warning: source.icon_warning.clone(),
+                    icon_asset: source.icon_asset(),
                     storage_error: self.storage_error().map(ToOwned::to_owned),
                 }
             })
@@ -192,61 +193,6 @@ impl DataSourceManager {
         }
         views
     }
-
-    pub fn register_icons(&mut self, context: &egui::Context) {
-        for (id, source) in &mut self.sources {
-            let Some(icon) = &source.definition.icon else {
-                continue;
-            };
-            let signature = icon_hash(source.definition.icon.as_ref());
-            if self
-                .registered_icons
-                .get(id)
-                .is_some_and(|(previous, _)| *previous == signature)
-            {
-                continue;
-            }
-            let key = format!("datasource-icon/{id}/{signature}");
-            let previous_key = self
-                .registered_icons
-                .get(id)
-                .and_then(|(_, key)| key.clone());
-            match decode_icon(context, &key, icon) {
-                Ok(texture) => {
-                    source.icon_warning = None;
-                    if let Some(previous_key) = previous_key.filter(|old| old != &key) {
-                        self.icon_textures.remove(&previous_key);
-                    }
-                    self.registered_icons
-                        .insert(id.clone(), (signature, Some(key.clone())));
-                    self.icon_textures.insert(key, texture);
-                }
-                Err(error) => {
-                    source.icon_warning = Some(error.clone());
-                    self.registered_icons.insert(id.clone(), (signature, None));
-                }
-            }
-        }
-    }
-
-    pub fn icon_texture(&self, id: &str) -> Option<&egui::TextureHandle> {
-        let (_, key) = self.registered_icons.get(id)?;
-        self.icon_textures.get(key.as_ref()?)
-    }
-
-    pub fn preview_icon(
-        &self,
-        context: &egui::Context,
-        definition: &Definition,
-    ) -> Option<egui::TextureHandle> {
-        let icon = definition.icon.as_ref()?;
-        let key = format!(
-            "datasource-preview-icon/{}/{}",
-            definition.id,
-            icon_hash(Some(icon))
-        );
-        decode_icon(context, &key, icon).ok()
-    }
 }
 
 pub(super) fn render_capsule_text(template: Option<&str>, formatted: &str) -> String {
@@ -263,16 +209,10 @@ fn capsule_view_for(
     tooltip: String,
     text_layout: CapsuleTextLayout,
 ) -> CapsuleView {
-    let icon_key = format!(
-        "datasource-icon/{}/{}",
-        source.definition.id,
-        icon_hash(source.definition.icon.as_ref())
+    let leading = source.icon_asset().map_or_else(
+        || ViewNode::icon("chart", 18.0),
+        |asset| ViewNode::new(crate::contracts::view::Node::Image { asset }),
     );
-    let leading = if source.definition.icon.is_some() && source.icon_warning.is_none() {
-        ViewNode::new(crate::contracts::view::Node::Image { asset: icon_key })
-    } else {
-        ViewNode::icon("chart", 18.0)
-    };
     let text = ViewNode::text(
         formatted.to_owned(),
         TextStyle {
@@ -332,87 +272,6 @@ fn capsule_view_for(
     }
 }
 
-fn icon_hash(icon: Option<&IconSpec>) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    icon.hash(&mut hasher);
-    hasher.finish()
-}
-
-impl std::hash::Hash for IconSpec {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.mime.hash(state);
-        self.base64.hash(state);
-    }
-}
-
-fn decode_icon(
-    context: &egui::Context,
-    key: &str,
-    icon: &IconSpec,
-) -> Result<egui::TextureHandle, String> {
-    let bytes = STANDARD
-        .decode(icon.base64.trim())
-        .map_err(|_| "图标 Base64 无法解码".to_owned())?;
-    if bytes.len() > MAX_ICON_BYTES {
-        return Err("图标超过 1 MB".into());
-    }
-    let pixels = match icon.mime.as_str() {
-        "image/png" | "image/webp" => {
-            let image = image::load_from_memory(&bytes).map_err(|_| "图片无法解码".to_owned())?;
-            let (width, height) = image.dimensions();
-            if u64::from(width) * u64::from(height) > MAX_ICON_PIXELS
-                || width > 2048
-                || height > 2048
-            {
-                return Err("图标像素数量超过限制".into());
-            }
-            egui::ColorImage::from_rgba_unmultiplied(
-                [width as usize, height as usize],
-                image.to_rgba8().as_raw(),
-            )
-        }
-        "image/svg+xml" => {
-            let source = std::str::from_utf8(&bytes).map_err(|_| "SVG 不是 UTF-8".to_owned())?;
-            let lower = source.to_ascii_lowercase();
-            if lower.contains("<text") {
-                return Err("SVG 图标不能使用 <text>，文字不会被渲染".into());
-            }
-            if source.len() > 64_000
-                || [
-                    "<script",
-                    "<foreignobject",
-                    "href=",
-                    "xlink:",
-                    "url(",
-                    "@import",
-                    "<!doctype",
-                    "<!entity",
-                ]
-                .iter()
-                .any(|marker| lower.contains(marker))
-            {
-                return Err("SVG 含有不允许的主动内容或外部资源".into());
-            }
-            egui_extras::image::load_svg_bytes_with_size(
-                &bytes,
-                Some(egui::SizeHint::Size(128, 128)),
-            )
-            .map_err(|_| "SVG 无法安全渲染".to_owned())?
-        }
-        _ => return Err("图标 MIME 类型不受支持".into()),
-    };
-    if pixels.size[0] > 2048
-        || pixels.size[1] > 2048
-        || pixels.size[0] * pixels.size[1] > MAX_ICON_PIXELS as usize
-    {
-        return Err("图标渲染尺寸超过限制".into());
-    }
-    let texture = context.load_texture(key, pixels, egui::TextureOptions::LINEAR);
-    crate::ui::renderer::register_image(context, key, texture.clone());
-    Ok(texture)
-}
-
 pub(super) fn validate_icon_data(icon: &IconSpec) -> Result<(), String> {
     let bytes = STANDARD
         .decode(icon.base64.trim())
@@ -458,4 +317,45 @@ pub(super) fn validate_icon_data(icon: &IconSpec) -> Result<(), String> {
         _ => return Err("图标 MIME 类型不受支持".into()),
     }
     Ok(())
+}
+
+impl ManagedSource {
+    fn icon_asset(&self) -> Option<String> {
+        let icon = self.definition.icon.as_ref()?;
+        self.icon_warning
+            .is_none()
+            .then(|| icon.asset_key(&self.definition.id))
+    }
+}
+
+impl IconSpec {
+    pub fn asset_key(&self, source: &str) -> String {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        self.mime.hash(&mut hasher);
+        self.base64.hash(&mut hasher);
+        format!("datasource-icon/{source}/{}", hasher.finish())
+    }
+}
+
+impl DataSourceManager {
+    pub fn catalog_revision(&self) -> u64 {
+        self.catalog_revision
+    }
+
+    pub fn icon_specs(&self) -> impl Iterator<Item = (&str, &IconSpec)> {
+        self.sources.iter().filter_map(|(id, source)| {
+            source
+                .definition
+                .icon
+                .as_ref()
+                .map(|icon| (id.as_str(), icon))
+        })
+    }
+
+    pub fn report_icon_result(&mut self, id: &str, result: Result<(), String>) {
+        if let Some(source) = self.sources.get_mut(id) {
+            source.icon_warning = result.err();
+        }
+    }
 }

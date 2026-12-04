@@ -101,8 +101,7 @@ impl DataSourceManager {
             root,
             sources,
             requests: RequestQueue::new(),
-            registered_icons: HashMap::new(),
-            icon_textures: HashMap::new(),
+            catalog_revision: 0,
             storage_read_error,
             storage_write_error: None,
             definition_errors,
@@ -221,6 +220,7 @@ impl DataSourceManager {
         }
         self.definition_errors
             .retain(|error| !error.contains(&format!("{id}.pds.json")));
+        self.catalog_revision = self.catalog_revision.wrapping_add(1);
         Ok(replaced)
     }
 }
@@ -242,9 +242,7 @@ impl DataSourceManager {
                 return Err(error.to_string());
             }
         }
-        if let Some((_, Some(key))) = self.registered_icons.remove(id) {
-            self.icon_textures.remove(&key);
-        }
+        self.catalog_revision = self.catalog_revision.wrapping_add(1);
         Ok(())
     }
 }

@@ -8,7 +8,6 @@ use crate::sdk::{
     secrets::SecretStore,
     tasks::{CancellationToken, TaskScope},
 };
-use eframe::egui;
 use std::{
     sync::mpsc,
     time::{Duration, Instant},
@@ -64,7 +63,7 @@ impl RequestQueue {
         id: &str,
         generation: u64,
         task: RequestTask,
-        context: egui::Context,
+        wake: impl FnOnce() + Send + 'static,
     ) -> Result<InFlightRequest, String> {
         let sender = self.sender.clone();
         let source_id = id.to_owned();
@@ -79,7 +78,7 @@ impl RequestQueue {
                     generation,
                     result,
                 });
-                context.request_repaint();
+                wake();
             })
             .map_err(|error| error.to_string())?;
         self.active += 1;
@@ -115,7 +114,7 @@ impl DataSourceManager {
         &mut self,
         now: Instant,
         store: &SecretStore,
-        context: &egui::Context,
+        wake: impl Fn() + Clone + Send + 'static,
     ) -> Vec<PendingAlert> {
         let mut notifications = Vec::new();
         let mut changed = false;
@@ -156,7 +155,7 @@ impl DataSourceManager {
             .take(self.requests.available())
             .collect();
         for id in due {
-            if let Err(error) = self.start_request(&id, store.clone(), context.clone(), now) {
+            if let Err(error) = self.start_request(&id, store.clone(), wake.clone(), now) {
                 if let Some(source) = self.sources.get_mut(&id) {
                     source.state.last_error = Some(error);
                     source.state.http_status = None;
@@ -185,7 +184,7 @@ impl DataSourceManager {
         &mut self,
         id: &str,
         store: SecretStore,
-        context: egui::Context,
+        wake: impl FnOnce() + Send + 'static,
         now: Instant,
     ) -> Result<(), String> {
         let now_ms = timestamp_ms();
@@ -265,7 +264,7 @@ impl DataSourceManager {
         };
         let result = self
             .save_state()
-            .and_then(|()| self.requests.spawn(id, generation, task, context));
+            .and_then(|()| self.requests.spawn(id, generation, task, wake));
         let source = self
             .sources
             .get_mut(id)

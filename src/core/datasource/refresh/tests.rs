@@ -45,10 +45,9 @@ fn a_deleted_sources_request_cannot_complete_for_a_reimported_source() {
         }),
     };
     let store = SecretStore::new(root.path().join("secrets.json"), root.path().to_owned());
-    let context = egui::Context::default();
 
     manager.requests.sender.send(finish(0, 10.0)).unwrap();
-    manager.poll(Instant::now(), &store, &context);
+    manager.poll(Instant::now(), &store, || {});
     let snapshot = manager.snapshots().remove(0);
     assert!(
         snapshot.in_flight,
@@ -58,7 +57,7 @@ fn a_deleted_sources_request_cannot_complete_for_a_reimported_source() {
     assert_eq!(manager.requests.active, 1);
 
     manager.requests.sender.send(finish(1, 20.0)).unwrap();
-    manager.poll(Instant::now(), &store, &context);
+    manager.poll(Instant::now(), &store, || {});
     let snapshot = manager.snapshots().remove(0);
     assert!(!snapshot.in_flight);
     assert_eq!(snapshot.value, Some(20.0));
@@ -82,16 +81,49 @@ fn editing_a_numeric_input_waits_for_the_refresh_deadline() {
         .unwrap();
     let deadline = manager.next_wake().unwrap();
     let store = SecretStore::new(root.path().join("secrets.json"), root.path().to_owned());
-    let context = egui::Context::default();
 
-    manager.poll(deadline - Duration::from_millis(1), &store, &context);
+    manager.poll(deadline - Duration::from_millis(1), &store, || {});
     assert!(manager.sources[&id].force_refresh);
     assert!(manager.sources[&id].state.last_error.is_none());
     assert_eq!(manager.next_wake(), Some(deadline));
 
-    manager.poll(deadline, &store, &context);
+    manager.poll(deadline, &store, || {});
     assert_eq!(
         manager.sources[&id].state.last_error.as_deref(),
         Some("请求目标没有获得授权")
     );
+}
+
+#[test]
+fn a_worker_queues_completion_before_waking_the_host() {
+    let mut queue = RequestQueue::new();
+    let (woke, wakes) = mpsc::channel();
+    let cancellation = CancellationToken::default();
+    cancellation.cancel();
+    let definition = definition();
+    let id = definition.id.clone();
+    let request = queue
+        .spawn(
+            &id,
+            7,
+            RequestTask {
+                definition,
+                active_metrics: Default::default(),
+                inputs: Default::default(),
+                origin: "https://example.com".into(),
+                allow_private_network: false,
+                cancellation,
+            },
+            move || {
+                let _ = woke.send(());
+            },
+        )
+        .unwrap();
+
+    wakes.recv_timeout(Duration::from_secs(5)).unwrap();
+    let finished = queue.take_finished().expect("completion already queued");
+    assert_eq!(finished.request_id, request.request_id);
+    assert_eq!(finished.generation, 7);
+    assert_eq!(finished.source_id, id);
+    assert_eq!(finished.result.unwrap_err().message, "请求已取消");
 }

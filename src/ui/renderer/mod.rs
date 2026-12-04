@@ -6,6 +6,9 @@ mod animation;
 mod assets;
 mod capsule;
 mod layout;
+mod mascot;
+#[cfg(test)]
+pub(crate) use mascot::paint as paint_mascot;
 mod paint;
 
 pub(crate) use animation::{reduced_motion, set_reduced_motion};
@@ -23,6 +26,14 @@ use std::collections::HashMap;
 const MAX_DEPTH: usize = 32;
 const MAX_EXTENT: f32 = 16_384.0;
 type MeasureKey = (*const ViewNode, u32, u32, [Option<u32>; 2], usize);
+
+pub(crate) fn image_texture(context: &egui::Context, asset: &str) -> Option<egui::TextureHandle> {
+    context.data(|data| data.get_temp(assets::image_id(asset)))
+}
+
+pub(crate) fn unregister_image(context: &egui::Context, asset: &str) {
+    context.data_mut(|data| data.remove::<egui::TextureHandle>(assets::image_id(asset)));
+}
 
 pub(crate) fn register_image(context: &egui::Context, asset: &str, texture: egui::TextureHandle) {
     context.data_mut(|data| data.insert_temp(assets::image_id(asset), texture));

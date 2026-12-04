@@ -9,12 +9,16 @@ use std::time::{Duration, Instant};
 
 impl IslandApp {
     pub(super) fn update_datasources(&mut self, context: &egui::Context, now: Instant) {
-        self.datasources.register_icons(context);
+        self.datasource_icons.sync(context, &mut self.datasources);
         let source_owner = ExtensionId::builtin(CATALOG_OWNER);
         self.extensions
             .sync_external_contributions(&source_owner, self.datasources.contributions());
         self.datasources.apply_contributions(&self.extensions);
-        for pending_alert in self.datasources.poll(now, &self.secret_store, context) {
+        let repaint = context.clone();
+        for pending_alert in self
+            .datasources
+            .poll(now, &self.secret_store, move || repaint.request_repaint())
+        {
             if !self
                 .extensions
                 .accepts_notification(&pending_alert.notification.source_id)

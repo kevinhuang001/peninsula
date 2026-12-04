@@ -157,52 +157,6 @@ fn repeat_during_the_merge_window_does_not_requeue_a_playing_event() {
 }
 
 #[test]
-fn every_procedural_motion_fits_both_small_and_large_slots() {
-    use eframe::egui::{self, pos2, vec2};
-    use MascotMotion::*;
-    let motions = [
-        Idle, Blink, LookAround, Sleepy, Happy, Excited, Thinking, Surprised, Love, Celebrate,
-        Listening, Focused, Charging, Typing, Verifying, Error, Success,
-    ];
-    let ctx = egui::Context::default();
-    for size in [
-        vec2(18.0, 28.0),
-        vec2(32.0, 28.0),
-        vec2(38.0, 38.0),
-        vec2(64.0, 48.0),
-    ] {
-        let rect = egui::Rect::from_min_size(pos2(20.0, 20.0), size);
-        for motion in motions {
-            let still = animation::sample(motion, 0.0, 0.0, 0.0, MotionPolicy::Off);
-            assert_eq!(
-                still,
-                animation::sample(motion, 1.0, 10.0, 1.0, MotionPolicy::Off),
-                "{motion:?} moved with motion off",
-            );
-            for step in 0..=32 {
-                let phase = step as f32 / 32.0;
-                let pose = animation::sample(motion, phase, 10.0 * phase, 0.0, MotionPolicy::Full);
-                let output = ctx.run(egui::RawInput::default(), |ctx| {
-                    let painter = ctx.layer_painter(egui::LayerId::background());
-                    paint(&painter, rect, pose);
-                });
-                assert!(!output.shapes.is_empty(), "{motion:?} emitted no shapes");
-                for entry in output.shapes {
-                    let bounds = entry.shape.visual_bounding_rect();
-                    if bounds == egui::Rect::NOTHING {
-                        continue;
-                    }
-                    assert!(
-                        rect.contains_rect(bounds),
-                        "{motion:?} at phase {phase}: {bounds:?} exceeds {rect:?}",
-                    );
-                }
-            }
-        }
-    }
-}
-
-#[test]
 fn short_blink_expression_reaches_closed_eyes_before_returning_to_idle() {
     let now = Instant::now();
     let sources = [(

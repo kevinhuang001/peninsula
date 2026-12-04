@@ -2,7 +2,7 @@ use super::{power, power::PowerSnapshot};
 use crate::{
     contracts::{
         mascot::MascotExpression, view::*, CapsuleView, ContributionDescriptor, ContributionKind,
-        ExtensionDescriptor, ExtensionId, ExtensionOutput, Prompt, PromptLayer,
+        ExtensionDescriptor, ExtensionId, ExtensionOutput, PromptLayer,
     },
     core::worker::Worker,
     extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},

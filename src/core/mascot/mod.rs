@@ -1,5 +1,4 @@
 mod animation;
-mod renderer;
 mod scheduler;
 #[cfg(test)]
 mod tests;
@@ -12,7 +11,6 @@ use crate::{
     contracts::{CapsuleView, ExtensionId},
 };
 use rand::Rng;
-pub(crate) use renderer::paint;
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},

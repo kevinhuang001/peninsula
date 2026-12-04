@@ -16,11 +16,10 @@ use self::{
     storage::read_json,
 };
 use crate::contracts::Notification;
-use eframe::egui;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -151,8 +150,7 @@ pub struct DataSourceManager {
     root: PathBuf,
     sources: BTreeMap<String, ManagedSource>,
     requests: RequestQueue,
-    registered_icons: HashMap<String, (u64, Option<String>)>,
-    icon_textures: HashMap<String, egui::TextureHandle>,
+    catalog_revision: u64,
     storage_read_error: Option<String>,
     storage_write_error: Option<String>,
     definition_errors: Vec<String>,

@@ -17,6 +17,8 @@ mod fonts;
 mod frame;
 mod host;
 pub(crate) mod icons;
+#[cfg(test)]
+mod mascot_rendering_tests;
 mod notification;
 mod platform;
 mod preference_sync;
@@ -39,6 +41,7 @@ const WINDOW_TOP_PADDING: f32 = 4.0;
 struct IslandApp {
     notifications: NotificationManager,
     datasources: DataSourceManager,
+    datasource_icons: datasource::icons::DataSourceIcons,
     datasource_view: datasource::DataSourceView,
     datasource_open: bool,
     secret_store: crate::sdk::secrets::SecretStore,
@@ -118,6 +121,7 @@ impl IslandApp {
         Self {
             notifications,
             datasources,
+            datasource_icons: Default::default(),
             datasource_view: datasource::DataSourceView::default(),
             datasource_open: false,
             secret_store,

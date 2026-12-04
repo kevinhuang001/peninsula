@@ -1,4 +1,4 @@
-use super::{animation::ease, MascotPose};
+use crate::contracts::mascot::MascotPose;
 use eframe::egui::{vec2, Painter, Rect, Shape, Stroke};
 use std::f32::consts::TAU;
 
@@ -51,4 +51,9 @@ pub(crate) fn paint(painter: &Painter, rect: Rect, pose: MascotPose) {
         })
         .collect();
     painter.add(Shape::convex_polygon(mouth, ink, Stroke::NONE));
+}
+
+fn ease(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
