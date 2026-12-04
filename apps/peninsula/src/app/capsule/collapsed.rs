@@ -1,21 +1,19 @@
-use crate::{
-    app::{
-        capsule_layout::{fitted_widths, CapsuleItem, CHIP_HEIGHT, ITEM_GAP},
-        settings::AppPreferences,
-        unlock::{self, UnlockHandoff},
-    },
-    contracts::{ActionInvocation, Prompt},
-    ui::icons::Icons,
-    ui::renderer,
+use crate::app::{
+    capsule_layout::{fitted_widths, CapsuleItem, CHIP_HEIGHT, ITEM_GAP},
+    settings::AppPreferences,
+    unlock::{self, UnlockHandoff},
 };
 use eframe::egui::{self, Pos2, Rect, Sense, Vec2};
+use peninsula_contracts::{ActionInvocation, Prompt};
+use peninsula_ui::icons::Icons;
+use peninsula_ui::renderer;
 
 use super::draw_capsule_chip;
 
 #[derive(Clone)]
 struct PromptEntrance {
-    id: crate::contracts::ExtensionId,
-    content: crate::contracts::ViewNode,
+    id: peninsula_contracts::ExtensionId,
+    content: peninsula_contracts::ViewNode,
     started: f64,
 }
 
@@ -60,10 +58,9 @@ pub(super) fn show(
             .filter_map(|item| available_views.iter().find(|view| view.view.id == item.id))
             .collect()
     };
-    if let Some(slot) = available_views
-        .iter()
-        .find(|v| prefs.mascot_enabled && v.view.id.as_str() == crate::core::mascot::MASCOT_SLOT_ID)
-    {
+    if let Some(slot) = available_views.iter().find(|v| {
+        prefs.mascot_enabled && v.view.id.as_str() == peninsula_core::mascot::MASCOT_SLOT_ID
+    }) {
         views.insert(0, slot);
     }
     let widths = fitted_widths(&views, rect.width());
@@ -90,7 +87,7 @@ pub(super) fn show(
             Pos2::new(x + width * 0.5, center_y),
             Vec2::new(width, chip_height),
         );
-        let mascot = view.id.as_str() == crate::core::mascot::MASCOT_SLOT_ID;
+        let mascot = view.id.as_str() == peninsula_core::mascot::MASCOT_SLOT_ID;
         let item_opacity = if mascot {
             opacity
         } else {

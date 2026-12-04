@@ -3,8 +3,8 @@ mod sprites;
 mod transform;
 
 use super::Renderer;
-use crate::contracts::view::*;
 use egui::{self, Color32, Id, Rect, Ui, Vec2};
+use peninsula_contracts::view::*;
 use std::{collections::HashMap, time::Duration};
 
 const MAX_KEYFRAMES: usize = 64;

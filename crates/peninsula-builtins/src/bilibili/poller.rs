@@ -1,4 +1,4 @@
-use crate::sdk::process::{ProcessExecutor, ProcessSpec};
+use peninsula_sdk::process::{ProcessExecutor, ProcessSpec};
 use serde_json::Value;
 use std::{collections::BTreeMap, path::Path, time::Duration};
 
@@ -14,7 +14,7 @@ const CATEGORIES: &[&str] = &[
 
 pub fn collect(
     program: &Path,
-    cancellation: &crate::sdk::tasks::CancellationToken,
+    cancellation: &peninsula_sdk::tasks::CancellationToken,
 ) -> Result<BTreeMap<String, u64>, String> {
     // Run the configured executable through the common process SDK.
     let output = ProcessExecutor
@@ -40,7 +40,7 @@ pub fn collect(
 
 pub fn is_installed(
     program: &Path,
-    cancellation: &crate::sdk::tasks::CancellationToken,
+    cancellation: &peninsula_sdk::tasks::CancellationToken,
 ) -> Result<bool, String> {
     let output = ProcessExecutor
         .run_with(

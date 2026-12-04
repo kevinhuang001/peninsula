@@ -1,8 +1,8 @@
 use super::{
     capsule, platform, widget_layout::WidgetFrame, widgets, IslandApp, WINDOW_TOP_PADDING,
 };
-use crate::contracts::{ExtensionId, WidgetView};
 use eframe::egui::{self, Vec2};
+use peninsula_contracts::{ExtensionId, WidgetView};
 use std::time::{Duration, Instant};
 
 const SCREEN_FRACTION: f32 = 0.75;
@@ -146,7 +146,7 @@ impl IslandApp {
             }
             None => interactive_rect,
         };
-        let menu_rect = crate::ui::renderer::context_menu_rect(context);
+        let menu_rect = peninsula_ui::renderer::context_menu_rect(context);
         let hit_region = match (swipe_region, menu_rect) {
             (Some(rect), Some(menu)) => Some(rect.union(menu)),
             (rect, menu) => rect.or(menu),
@@ -170,7 +170,7 @@ impl IslandApp {
                 .zip(pointer)
                 .is_some_and(|(rect, point)| capsule::navigation_rect(rect).contains(point))
             && can_turn_page
-            && !crate::ui::renderer::scrolls_horizontally(widget_view)
+            && !peninsula_ui::renderer::scrolls_horizontally(widget_view)
             && modifiers == egui::Modifiers::NONE;
         #[cfg(target_os = "macos")]
         let native_samples = {

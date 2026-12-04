@@ -11,7 +11,7 @@ impl RuntimeExtension for RssExtension {
             8,
         )
         .with_size_hint(720.0, 450.0)
-        .with_widget_bounds(crate::contracts::view::WidgetBounds {
+        .with_widget_bounds(peninsula_contracts::view::WidgetBounds {
             min: [500.0, 300.0],
             max: [Some(900.0), Some(720.0)],
             resizable: true,
@@ -26,8 +26,8 @@ impl RuntimeExtension for RssExtension {
             8,
         )
         .with_capabilities(vec![
-            crate::contracts::Capability::Event,
-            crate::contracts::Capability::Action,
+            peninsula_contracts::Capability::Event,
+            peninsula_contracts::Capability::Action,
         ]);
         let service = ContributionDescriptor::builtin(
             SERVICE_ID,
@@ -37,7 +37,7 @@ impl RuntimeExtension for RssExtension {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         ));
         let mut descriptor = ExtensionDescriptor::builtin(
@@ -50,7 +50,7 @@ impl RuntimeExtension for RssExtension {
                 service,
             ],
         );
-        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         descriptor.settings = vec![SettingSchema::new(
             "refresh_minutes",
             SettingValue::Integer(10),

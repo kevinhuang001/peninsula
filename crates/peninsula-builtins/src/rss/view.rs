@@ -1,5 +1,6 @@
 use super::RssExtension;
-use crate::{contracts::view::*, contracts::Action};
+use peninsula_contracts::view::*;
+use peninsula_contracts::Action;
 
 fn text(value: impl Into<String>, size: f32, color: ColorSpec) -> ViewNode {
     ViewNode::text(

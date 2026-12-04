@@ -1,8 +1,6 @@
-use crate::{
-    contracts::{ExtensionId, SettingValue},
-    core::extension_manager::ExtensionManager,
-    sdk::HostContext,
-};
+use peninsula_contracts::{ExtensionId, SettingValue};
+use peninsula_core::extension_manager::ExtensionManager;
+use peninsula_sdk::HostContext;
 use std::collections::BTreeMap;
 
 #[test]
@@ -13,7 +11,7 @@ fn market_price_alert_persists_when_dynamic_defaults_remain_zero() {
     let context = || HostContext::new(dir.path().join("data"), dir.path().join("config"));
     let lifecycle = || Some(dir.path().join("lifecycle.tsv"));
     let market = || {
-        crate::builtins::runtimes()
+        peninsula_builtins::runtimes()
             .into_iter()
             .find(|runtime| runtime.descriptor().id.as_str() == "builtin.market")
             .expect("built-in market extension")

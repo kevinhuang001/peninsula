@@ -72,7 +72,7 @@ fn dark_only_preferences_round_trip_without_theme_field() {
         capsule_text_size: 16.0,
         capsule_text_color: Some([255, 255, 255]),
         accent_color: [109, 69, 160],
-        text_scale: crate::ui::typography::TextScale::ExtraLarge,
+        text_scale: peninsula_ui::typography::TextScale::ExtraLarge,
         ..Default::default()
     };
     // Persisted order is canonical after a normalizing parse.
@@ -88,7 +88,7 @@ fn dark_only_preferences_round_trip_without_theme_field() {
 
 #[test]
 fn capsule_text_color_presets_round_trip_through_preferences() {
-    for (_, color) in crate::ui::palette::CAPSULE_TEXT_PRESETS {
+    for (_, color) in peninsula_ui::palette::CAPSULE_TEXT_PRESETS {
         let prefs = AppPreferences {
             capsule_text_color: color,
             ..Default::default()
@@ -109,7 +109,7 @@ fn global_motion_preferences_are_no_longer_persisted_or_user_configurable() {
 
 #[test]
 fn unknown_text_scale_falls_back_to_standard() {
-    use crate::ui::typography::TextScale;
+    use peninsula_ui::typography::TextScale;
     assert_eq!(
         AppPreferences::parse("text_scale=unknown").text_scale,
         TextScale::Standard

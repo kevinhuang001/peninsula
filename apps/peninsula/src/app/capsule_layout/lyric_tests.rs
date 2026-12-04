@@ -1,5 +1,6 @@
 use super::*;
-use crate::{contracts::view::*, contracts::ExtensionId};
+use peninsula_contracts::view::*;
+use peninsula_contracts::ExtensionId;
 
 #[test]
 fn long_lyric_measures_with_fonts_and_exceeds_old_capsule_limit() {

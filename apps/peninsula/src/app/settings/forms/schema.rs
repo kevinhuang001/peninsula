@@ -1,9 +1,7 @@
 use super::{row, toggle};
-use crate::{
-    app::settings::theme::{SECONDARY_TEXT, TEXT},
-    contracts::{DurationDisplay, EditorHint, ExtensionId, SettingSchema, SettingValue},
-};
+use crate::app::settings::theme::{SECONDARY_TEXT, TEXT};
 use eframe::egui;
+use peninsula_contracts::{DurationDisplay, EditorHint, ExtensionId, SettingSchema, SettingValue};
 use std::collections::HashMap;
 
 /// Every extension shares this renderer; business code supplies only a schema.
@@ -95,12 +93,12 @@ pub(in crate::app::settings) fn parse_number_text(
 ) -> Option<SettingValue> {
     let input = draft.trim();
     let value = match field.value_type {
-        crate::contracts::ValueType::Float => SettingValue::Float(if input.is_empty() {
+        peninsula_contracts::ValueType::Float => SettingValue::Float(if input.is_empty() {
             0.0
         } else {
             input.parse().ok()?
         }),
-        crate::contracts::ValueType::Integer => SettingValue::Integer(if input.is_empty() {
+        peninsula_contracts::ValueType::Integer => SettingValue::Integer(if input.is_empty() {
             0
         } else {
             input.parse().ok()?

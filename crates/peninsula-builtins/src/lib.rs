@@ -1,11 +1,3 @@
-use peninsula_contracts as contracts;
-#[cfg(test)]
-use peninsula_core as core;
-use peninsula_extension as extension;
-use peninsula_platform as platform;
-use peninsula_sdk as sdk;
-#[cfg(test)]
-use peninsula_ui as ui;
 pub mod bilibili;
 mod calendar;
 mod device;
@@ -21,11 +13,11 @@ pub mod performance;
 pub mod pomodoro;
 mod rss;
 pub mod weather;
-use crate::contracts::view::ViewNode;
-use crate::contracts::Action;
-use crate::extension::RuntimeExtension;
+use peninsula_contracts::view::ViewNode;
+use peninsula_contracts::Action;
+use peninsula_extension::RuntimeExtension;
 fn capsule_value(text: impl Into<String>, monospace: bool) -> ViewNode {
-    use crate::contracts::view::*;
+    use peninsula_contracts::view::*;
     ViewNode::text(
         text,
         TextStyle {
@@ -39,7 +31,7 @@ fn capsule_value(text: impl Into<String>, monospace: bool) -> ViewNode {
 }
 
 fn capsule_detail(text: impl Into<String>) -> ViewNode {
-    use crate::contracts::view::*;
+    use peninsula_contracts::view::*;
     ViewNode::text(
         text,
         TextStyle {
@@ -52,7 +44,7 @@ fn capsule_detail(text: impl Into<String>) -> ViewNode {
 }
 
 fn refresh_button(refreshing: bool) -> ViewNode {
-    use crate::contracts::view::{Node, Size};
+    use peninsula_contracts::view::{Node, Size};
     let label = if refreshing {
         "刷新中…"
     } else {

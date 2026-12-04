@@ -1,4 +1,4 @@
-use crate::contracts::view::RasterImage;
+use peninsula_contracts::view::RasterImage;
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},

@@ -1,5 +1,5 @@
 use super::{policy::NotificationPolicy, store::NotificationStore};
-use crate::contracts::{Notification, NotificationAction, NotificationKey, NotificationStatus};
+use peninsula_contracts::{Notification, NotificationAction, NotificationKey, NotificationStatus};
 use std::collections::VecDeque;
 use std::time::Instant;
 
@@ -60,14 +60,14 @@ impl NotificationManager {
     pub fn publish_if_enabled(
         &mut self,
         notification: Notification,
-        enabled: impl FnOnce(&crate::contracts::ExtensionId) -> bool,
+        enabled: impl FnOnce(&peninsula_contracts::ExtensionId) -> bool,
     ) -> bool {
         enabled(&notification.source_id) && self.publish(notification)
     }
 
     pub fn retain_alert_sources(
         &mut self,
-        enabled: impl Fn(&crate::contracts::ExtensionId) -> bool,
+        enabled: impl Fn(&peninsula_contracts::ExtensionId) -> bool,
     ) {
         self.alert_queue
             .retain(|key| enabled(&key.source_extension_id));

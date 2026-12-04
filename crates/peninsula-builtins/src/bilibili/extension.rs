@@ -2,16 +2,14 @@ mod opencli;
 use opencli::ensure_opencli_plugin;
 
 use super::{poller, state::SyncState, state::UnreadIncrease};
-use crate::{
-    contracts::{
-        ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput, Notification,
-        NotificationAction, NotificationAlertView, NotificationCenterItemView,
-        NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    sdk::process::{ProcessExecutor, ProcessSpec},
-    sdk::ExtensionContext,
+use peninsula_contracts::{
+    ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput, Notification,
+    NotificationAction, NotificationAlertView, NotificationCenterItemView, NotificationPriority,
+    ReloadPolicy, SettingSchema, SettingValue, Settings,
 };
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::process::{ProcessExecutor, ProcessSpec};
+use peninsula_sdk::ExtensionContext;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -166,8 +164,8 @@ impl BilibiliExtension {
 }
 
 impl BilibiliExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.bilibili",
             "Bilibili",
             "动态与消息通知",
@@ -187,14 +185,14 @@ impl BilibiliExtension {
             20,
         )
         .with_version(env!("CARGO_PKG_VERSION"))
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         ))]
     }
 }
 
 impl RuntimeExtension for BilibiliExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
         let mut descriptor = BilibiliExtension::descriptor(self);
         descriptor = descriptor.with_settings(
             1,
@@ -218,7 +216,7 @@ impl RuntimeExtension for BilibiliExtension {
                 },
             ],
         );
-        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
     fn on_contribution_start(
@@ -357,8 +355,8 @@ impl RuntimeExtension for BilibiliExtension {
         })
     }
 
-    fn doctor(&self) -> Vec<crate::contracts::DiagnosticCheck> {
-        use crate::contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
+    fn doctor(&self) -> Vec<peninsula_contracts::DiagnosticCheck> {
+        use peninsula_contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
         let Some(error) = self.last_error.as_deref() else {
             let status = if self.last_check.is_some() {
                 Status::Passed

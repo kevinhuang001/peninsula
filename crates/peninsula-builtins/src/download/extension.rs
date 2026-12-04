@@ -1,11 +1,11 @@
 use super::monitor::{self, Download, DownloadState, Snapshot};
-use crate::contracts::view::*;
-use crate::contracts::{
+use peninsula_contracts::view::*;
+use peninsula_contracts::{
     CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
     Notification, NotificationAction, NotificationAlertView, NotificationCenterItemView,
     NotificationPriority, ViewNode,
 };
-use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
 use std::{
     path::Path,
     time::{Duration, Instant, SystemTime},
@@ -38,8 +38,8 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             0,
         )
         .with_capabilities(vec![
-            crate::contracts::Capability::Event,
-            crate::contracts::Capability::Action,
+            peninsula_contracts::Capability::Event,
+            peninsula_contracts::Capability::Action,
         ])
         .with_dependency(ExtensionId::builtin(SERVICE_ID)),
         ContributionDescriptor::builtin(
@@ -50,14 +50,14 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
 }
 
 pub struct DownloadExtension {
-    updates: Option<crate::sdk::worker::Worker<Snapshot>>,
+    updates: Option<peninsula_sdk::worker::Worker<Snapshot>>,
     snapshot: Snapshot,
     notification_sequence: u64,
     notification_enabled: bool,
@@ -85,27 +85,27 @@ impl Default for DownloadExtension {
 }
 
 impl RuntimeExtension for DownloadExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        let mut descriptor = peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.downloads",
             "下载",
             "Chromium、Firefox、Safari 下载检测",
             descriptors(),
         );
-        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
 
-    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
-        vec![crate::contracts::mascot::MascotExpression::event(
+    fn mascot_expressions(&self) -> Vec<peninsula_contracts::mascot::MascotExpression> {
+        vec![peninsula_contracts::mascot::MascotExpression::event(
             "happy",
             "download.completed",
-            crate::contracts::mascot::MascotMotion::Celebrate,
+            peninsula_contracts::mascot::MascotMotion::Celebrate,
         )]
     }
     fn on_contribution_start(
         &mut self,
-        ctx: &crate::sdk::ExtensionContext,
+        ctx: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -116,7 +116,7 @@ impl RuntimeExtension for DownloadExtension {
     }
     fn on_contribution_stop(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -130,15 +130,15 @@ impl RuntimeExtension for DownloadExtension {
     }
     fn on_contribution_state(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
-        active: &std::collections::BTreeMap<ExtensionId, crate::contracts::Settings>,
+        _: &peninsula_sdk::ExtensionContext,
+        active: &std::collections::BTreeMap<ExtensionId, peninsula_contracts::Settings>,
     ) {
         self.notification_enabled = active.contains_key(&ExtensionId::builtin(NOTIFICATION_ID));
         self.capsule_enabled = active.contains_key(&ExtensionId::builtin(CAPSULE_ID));
     }
     fn on_contribution_update(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
         now: Instant,
     ) -> ExtensionOutput {
@@ -336,7 +336,7 @@ fn download_notification(download: super::monitor::Download, sequence: u64) -> N
 fn open_file(path: &Path, reveal: bool) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
-        let mut command = crate::platform::process::command("open");
+        let mut command = peninsula_platform::process::command("open");
         if reveal {
             command.arg("-R");
         }
@@ -354,7 +354,7 @@ fn open_file(path: &Path, reveal: bool) -> Result<(), String> {
         } else {
             path
         };
-        crate::platform::process::command("xdg-open")
+        peninsula_platform::process::command("xdg-open")
             .arg(target)
             .spawn()
             .map(|_| ())
@@ -362,7 +362,7 @@ fn open_file(path: &Path, reveal: bool) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        let mut command = crate::platform::process::command("explorer.exe");
+        let mut command = peninsula_platform::process::command("explorer.exe");
         if reveal {
             let mut argument = std::ffi::OsString::from("/select,");
             argument.push(path);

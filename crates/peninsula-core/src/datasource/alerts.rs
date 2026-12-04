@@ -2,7 +2,7 @@ use super::{
     metric_notification_id, notification_id, schema, AlertMode, AlertOperator, DataSourceManager,
     ManagedSource, PendingAlert, PendingAlertMarker,
 };
-use crate::contracts::{ExtensionId, Notification, NotificationKey, NotificationPriority};
+use peninsula_contracts::{ExtensionId, Notification, NotificationKey, NotificationPriority};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},

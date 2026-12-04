@@ -193,7 +193,7 @@ impl DataSourceView {
                     if let Some(icon) = source
                         .icon_asset
                         .as_deref()
-                        .and_then(|asset| crate::ui::renderer::image_texture(ui.ctx(), asset))
+                        .and_then(|asset| peninsula_ui::renderer::image_texture(ui.ctx(), asset))
                     {
                         ui.painter().image(
                             icon.id(),
@@ -269,7 +269,7 @@ impl DataSourceView {
         let title_icon = source
             .icon_asset
             .as_deref()
-            .and_then(|asset| crate::ui::renderer::image_texture(ui.ctx(), asset))
+            .and_then(|asset| peninsula_ui::renderer::image_texture(ui.ctx(), asset))
             .map(|icon| icon.id());
         let render_title = |ui: &mut egui::Ui| {
             ui.spacing_mut().item_spacing.x = 8.0;

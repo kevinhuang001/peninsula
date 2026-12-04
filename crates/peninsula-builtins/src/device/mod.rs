@@ -4,15 +4,13 @@ mod battery;
 mod power;
 mod usb;
 
-use crate::{
-    contracts::mascot::MascotExpression,
-    contracts::{
-        CapsuleView, ExtensionDescriptor, ExtensionId, ExtensionOutput, ReloadPolicy,
-        SettingSchema, SettingValue, Settings,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    sdk::ExtensionContext,
+use peninsula_contracts::mascot::MascotExpression;
+use peninsula_contracts::{
+    CapsuleView, ExtensionDescriptor, ExtensionId, ExtensionOutput, ReloadPolicy, SettingSchema,
+    SettingValue, Settings,
 };
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::ExtensionContext;
 use std::time::Instant;
 
 pub struct DeviceExtension {
@@ -52,7 +50,7 @@ impl RuntimeExtension for DeviceExtension {
         // Preserve the two existing monitors' update cadence without polling
         // a dormant extension; the lifecycle host owns start/stop.
         descriptor.execution_policy =
-            crate::contracts::ExecutionPolicy::Interval(std::time::Duration::from_millis(250));
+            peninsula_contracts::ExecutionPolicy::Interval(std::time::Duration::from_millis(250));
         // Consolidation must not make the two independent prompts inseparable.
         // The battery Capsule remains managed by the Components page.
         descriptor.settings = vec![
@@ -130,7 +128,7 @@ impl RuntimeExtension for DeviceExtension {
                 match self.usb.on_start(ctx) {
                     Ok(()) => self.usb_started = true,
                     Err(error) => ctx.sdk().log(
-                        crate::sdk::diagnostics::Level::Error,
+                        peninsula_sdk::diagnostics::Level::Error,
                         &format!("USB 监测启动失败: {error}"),
                     ),
                 }

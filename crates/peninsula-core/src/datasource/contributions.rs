@@ -1,11 +1,9 @@
 use super::{source_display_name, DataSourceManager, MetricSwitch, DEFAULT_MIN_ALERT_INTERVAL_MS};
-use crate::{
-    contracts::{
-        ContributionDescriptor, ContributionKind, ExecutionPolicy, ExtensionDescriptor,
-        ExtensionId, SettingSchema, SettingValue, Settings,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
+use peninsula_contracts::{
+    ContributionDescriptor, ContributionKind, ExecutionPolicy, ExtensionDescriptor, ExtensionId,
+    SettingSchema, SettingValue, Settings,
 };
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
 use std::{collections::BTreeMap, time::Instant};
 
 const MIN_ALERT_INTERVAL_MS: u64 = 60 * 1000;

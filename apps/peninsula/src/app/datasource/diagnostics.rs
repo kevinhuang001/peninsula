@@ -2,8 +2,8 @@ use super::support::{
     classify_error, current_timestamp_ms, display_millis, doctor_row, required_inputs_ready,
     timestamp_text,
 };
-use crate::core::datasource::SourceSnapshot;
 use eframe::egui::{self, RichText};
+use peninsula_core::datasource::SourceSnapshot;
 
 pub(super) fn show(ui: &mut egui::Ui, source: &SourceSnapshot) {
     ui.label(RichText::new("运行诊断").strong());

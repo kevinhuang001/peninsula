@@ -20,8 +20,8 @@ use std::{
 use tracker::Tracker;
 
 pub fn start(
-    tasks: &crate::sdk::tasks::TaskScope,
-) -> std::io::Result<crate::sdk::worker::Worker<Snapshot>> {
+    tasks: &peninsula_sdk::tasks::TaskScope,
+) -> std::io::Result<peninsula_sdk::worker::Worker<Snapshot>> {
     let mut tracker = Tracker::default();
     let mut partial_tracker = partial::CompletionTracker::default();
     let mut rates = rate::RateTracker::default();
@@ -35,7 +35,7 @@ pub fn start(
     if let Some(path) = partial::default_directory() {
         directories.insert(path);
     }
-    crate::sdk::worker::Worker::spawn_scoped(
+    peninsula_sdk::worker::Worker::spawn_scoped(
         tasks,
         "downloads",
         Duration::from_secs(1),

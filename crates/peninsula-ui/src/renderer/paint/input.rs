@@ -1,6 +1,7 @@
 use super::primitives::ratio;
-use crate::{contracts::Action, ui::palette::TextPalette};
+use crate::palette::TextPalette;
 use egui::{self, Id, Rect, Ui, UiBuilder};
+use peninsula_contracts::Action;
 
 pub(super) fn edit_text(
     ui: &mut Ui,

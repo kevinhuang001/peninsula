@@ -1,11 +1,11 @@
 use super::sampler::{MetricsSampler, Snapshot};
-use crate::contracts::view::*;
-use crate::contracts::{
+use peninsula_contracts::view::*;
+use peninsula_contracts::{
     Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
     ReloadPolicy, SettingSchema, SettingValue, Settings, ViewNode, WidgetView,
 };
-use crate::extension::RuntimeExtension;
-use crate::sdk::worker::Worker;
+use peninsula_extension::RuntimeExtension;
+use peninsula_sdk::worker::Worker;
 
 pub const ID: &str = "builtin.system-monitor/overview";
 const METRICS_SERVICE: &str = "builtin.system-monitor/service.metrics";
@@ -35,9 +35,9 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             overflow: Overflow::Scroll(ScrollAxes::Vertical),
         })
         .with_capabilities(vec![
-            crate::contracts::Capability::View,
-            crate::contracts::Capability::Action,
-            crate::contracts::Capability::Event,
+            peninsula_contracts::Capability::View,
+            peninsula_contracts::Capability::Action,
+            peninsula_contracts::Capability::Event,
         ]),
         capsule_descriptor("builtin.system-monitor/cpu", "CPU", "cpu", false, 2, 56.0),
         capsule_descriptor(GPU_ITEM, "GPU", "gpu", false, 3, 56.0),
@@ -65,7 +65,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             std::time::Duration::from_millis(250),
         )),
         ContributionDescriptor::builtin(
@@ -76,7 +76,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             std::time::Duration::from_millis(250),
         )),
     ]
@@ -115,7 +115,7 @@ pub struct PerformanceExtension {
     memory_history: Vec<f32>,
 }
 
-impl crate::extension::NotificationPresentationProvider for PerformanceExtension {}
+impl peninsula_extension::NotificationPresentationProvider for PerformanceExtension {}
 
 impl PerformanceExtension {
     pub fn new() -> Self {
@@ -144,8 +144,8 @@ impl Default for PerformanceExtension {
 }
 
 impl RuntimeExtension for PerformanceExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        let mut descriptor = peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.system-monitor",
             "系统监控",
             "CPU、GPU、内存、进程和网络",
@@ -163,13 +163,13 @@ impl RuntimeExtension for PerformanceExtension {
             ..SettingSchema::new("sample_seconds", SettingValue::Integer(1), "采样间隔（秒）")
                 .range(1.0, 60.0)
         });
-        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
 
     fn on_contribution_start(
         &mut self,
-        ctx: &crate::sdk::ExtensionContext,
+        ctx: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         match id.as_str() {
@@ -199,7 +199,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_stop(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         match id.as_str() {
@@ -223,7 +223,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_state(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         active: &std::collections::BTreeMap<ExtensionId, Settings>,
     ) {
         self.widget_enabled = active.contains_key(&ExtensionId::builtin(ID));
@@ -231,7 +231,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_update(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
         _: std::time::Instant,
     ) -> ExtensionOutput {
@@ -394,7 +394,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_settings_changed(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
         settings: &Settings,
         _policy: ReloadPolicy,

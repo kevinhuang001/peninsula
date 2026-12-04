@@ -1,5 +1,5 @@
 use super::{MascotExpression, MascotMotion, MascotSource, Trigger};
-use crate::contracts::ExtensionId;
+use peninsula_contracts::ExtensionId;
 use rand::Rng;
 use std::{
     collections::VecDeque,

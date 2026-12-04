@@ -1,9 +1,7 @@
 use super::IslandApp;
-use crate::{
-    contracts::NOTIFICATION_CENTER_ID,
-    contracts::{ActionInvocation, Event, ExtensionOutput, HostScheduler},
-};
 use eframe::egui;
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::{ActionInvocation, Event, ExtensionOutput, HostScheduler};
 use std::time::{Duration, Instant};
 
 impl IslandApp {

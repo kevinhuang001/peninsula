@@ -49,7 +49,7 @@ impl ExtensionManager {
         }
         .into()
     }
-    pub fn set_motion_policy(&mut self, policy: crate::contracts::mascot::MotionPolicy) {
+    pub fn set_motion_policy(&mut self, policy: peninsula_contracts::mascot::MotionPolicy) {
         if self.motion_policy != policy {
             self.motion_policy = policy;
             for (owner, instance) in self.instances.iter_mut().enumerate() {
@@ -72,9 +72,9 @@ impl ExtensionManager {
                 .map_or(descriptor.default_enabled, |r| r.enabled);
             if enabled {
                 if let Err(error) = self.set_enabled(&descriptor.id, true) {
-                    crate::sdk::diagnostics::emit(
+                    peninsula_sdk::diagnostics::emit(
                         Some(&descriptor.id),
-                        crate::sdk::diagnostics::Level::Error,
+                        peninsula_sdk::diagnostics::Level::Error,
                         &error,
                     );
                 }

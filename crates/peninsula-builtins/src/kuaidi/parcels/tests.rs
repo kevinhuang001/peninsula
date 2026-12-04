@@ -1,5 +1,5 @@
 use super::*;
-use crate::sdk::storage::{AreaKind, StorageArea};
+use peninsula_sdk::storage::{AreaKind, StorageArea};
 
 fn parcel(status: &str, time: &str, detail: &str) -> Parcel {
     Parcel {

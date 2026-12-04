@@ -6,21 +6,19 @@ mod client;
 mod otp;
 mod view;
 
-use crate::{
-    contracts::view::WidgetBounds,
-    contracts::{
-        Action, ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
-        ExtensionOutput, Notification, NotificationAction, NotificationPriority, ReloadPolicy,
-        SettingSchema, SettingValue, Settings, WidgetView,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    platform::webview as reader,
-    sdk::ExtensionContext,
-    sdk::{
-        secrets::{SecretBackend, SecretStore},
-        storage::ExtensionStorage,
-        tasks::{CancellationToken, TaskScope},
-    },
+use peninsula_contracts::view::WidgetBounds;
+use peninsula_contracts::{
+    Action, ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
+    ExtensionOutput, Notification, NotificationAction, NotificationPriority, ReloadPolicy,
+    SettingSchema, SettingValue, Settings, WidgetView,
+};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_platform::webview as reader;
+use peninsula_sdk::ExtensionContext;
+use peninsula_sdk::{
+    secrets::{SecretBackend, SecretStore},
+    storage::ExtensionStorage,
+    tasks::{CancellationToken, TaskScope},
 };
 use serde::{Deserialize, Serialize};
 use std::{

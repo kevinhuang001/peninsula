@@ -16,12 +16,12 @@ pub use animation::{reduced_motion, set_reduced_motion};
 pub use assets::register_svg;
 
 use crate::{
-    contracts::view::*,
-    contracts::{ActionInvocation, ExtensionId},
-    ui::icons::Icons,
-    ui::palette::{self, TextPalette},
+    icons::Icons,
+    palette::{self, TextPalette},
 };
 use egui::{self, pos2, vec2, Color32, Id, Rect, Ui, UiBuilder, Vec2};
+use peninsula_contracts::view::*;
+use peninsula_contracts::{ActionInvocation, ExtensionId};
 use std::collections::HashMap;
 
 const MAX_DEPTH: usize = 32;
@@ -208,7 +208,7 @@ pub fn show_capsule(
     node: &ViewNode,
     icons: &Icons,
     opacity: f32,
-) -> Option<crate::contracts::Action> {
+) -> Option<peninsula_contracts::Action> {
     show_capsule_in_clip(ui, (rect, rect), id, node, icons, opacity, None)
 }
 
@@ -226,7 +226,7 @@ pub fn show_capsule_with_appearance(
     icons: &Icons,
     opacity: f32,
     appearance: CapsuleTextAppearance,
-) -> Option<crate::contracts::Action> {
+) -> Option<peninsula_contracts::Action> {
     show_capsule_in_clip(
         ui,
         (rect, rect),
@@ -247,7 +247,7 @@ pub fn show_prompt_layer(
     node: &ViewNode,
     icons: &Icons,
     opacity: f32,
-) -> Option<crate::contracts::Action> {
+) -> Option<peninsula_contracts::Action> {
     show_capsule_in_clip(ui, (rect, capsule), id, node, icons, opacity, None)
 }
 
@@ -259,7 +259,7 @@ fn show_capsule_in_clip(
     icons: &Icons,
     opacity: f32,
     appearance: Option<CapsuleTextAppearance>,
-) -> Option<crate::contracts::Action> {
+) -> Option<peninsula_contracts::Action> {
     if !rect.is_positive() || opacity <= 0.0 || !ui.is_rect_visible(rect) {
         return None;
     }
@@ -289,7 +289,7 @@ struct Renderer<'a> {
     intrinsic_width: bool,
     measured: HashMap<MeasureKey, Vec2>,
     theme: Theme,
-    action: Option<crate::contracts::Action>,
+    action: Option<peninsula_contracts::Action>,
     remaining: usize,
     measure_remaining: usize,
     animations_remaining: usize,

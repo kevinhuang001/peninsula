@@ -1,6 +1,6 @@
-use crate::contracts::{SettingValue, Settings};
 use chrono::{Datelike, NaiveDate, Utc};
 use chrono_tz::Tz;
+use peninsula_contracts::{SettingValue, Settings};
 
 #[derive(Clone, Debug)]
 pub(super) struct CalendarSettings {

@@ -32,8 +32,8 @@ impl AppPreferences {
                     if let Ok(size) = value.trim().parse::<f32>() {
                         if size.is_finite() {
                             settings.capsule_text_size = size.clamp(
-                                crate::ui::typography::Typography::CAPSULE_MIN,
-                                crate::ui::typography::Typography::CAPSULE_MAX,
+                                peninsula_ui::typography::Typography::CAPSULE_MIN,
+                                peninsula_ui::typography::Typography::CAPSULE_MAX,
                             );
                         }
                     }

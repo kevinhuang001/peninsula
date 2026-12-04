@@ -1,7 +1,7 @@
 use super::super::theme::{focus_outline, ACCENT_PRESETS, BORDER, PANEL, ROW, TEXT};
 use super::{child, forms, AppPreferences, SettingsView};
-use crate::ui::typography::TextScale;
 use eframe::egui::{self, Color32, Rect, Sense, Stroke};
+use peninsula_ui::typography::TextScale;
 use std::{
     sync::mpsc::{self, TryRecvError},
     time::{Duration, Instant},
@@ -136,7 +136,7 @@ impl SettingsView {
         }
         editor.add_space(9.0);
         editor.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let accent = crate::ui::palette::accent_tokens(ui.ctx());
+            let accent = peninsula_ui::palette::accent_tokens(ui.ctx());
             let confirm = ui.add_enabled(
                 !self.encryption_in_progress,
                 egui::Button::new(

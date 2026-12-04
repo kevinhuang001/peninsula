@@ -14,16 +14,13 @@ use super::{
     },
     preferences::WeatherPreferences,
 };
-use crate::{
-    contracts::view::*,
-    contracts::{
-        Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId,
-        ExtensionOutput, Notification, NotificationAlertView, NotificationCenterItemView,
-        NotificationPriority,
-    },
-    extension::RuntimeExtension,
-    sdk::ExtensionContext,
+use peninsula_contracts::view::*;
+use peninsula_contracts::{
+    Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
+    Notification, NotificationAlertView, NotificationCenterItemView, NotificationPriority,
 };
+use peninsula_extension::RuntimeExtension;
+use peninsula_sdk::ExtensionContext;
 use std::{
     collections::HashMap,
     fs, io,
@@ -60,9 +57,9 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             ..WidgetBounds::default()
         })
         .with_capabilities(vec![
-            crate::contracts::Capability::View,
-            crate::contracts::Capability::Action,
-            crate::contracts::Capability::Event,
+            peninsula_contracts::Capability::View,
+            peninsula_contracts::Capability::Action,
+            peninsula_contracts::Capability::Event,
         ]),
         ContributionDescriptor::builtin(
             CAPSULE_ID,
@@ -83,8 +80,8 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             2,
         )
         .with_capabilities(vec![
-            crate::contracts::Capability::Event,
-            crate::contracts::Capability::Action,
+            peninsula_contracts::Capability::Event,
+            peninsula_contracts::Capability::Action,
         ])
         .with_dependency(ExtensionId::builtin(SERVICE_ID)),
         ContributionDescriptor::builtin(
@@ -95,7 +92,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
@@ -106,7 +103,7 @@ pub struct WeatherExtension {
     snapshot: Option<Snapshot>,
     alerts: Vec<WeatherAlert>,
     error: Option<String>,
-    request_cancel: Option<crate::sdk::tasks::CancellationToken>,
+    request_cancel: Option<peninsula_sdk::tasks::CancellationToken>,
     alerts_enabled: bool,
     pending: Option<Receiver<Result<Snapshot, String>>>,
     auto_location: Option<Location>,
@@ -174,7 +171,7 @@ impl WeatherExtension {
         let (sender, receiver) = mpsc::channel();
         let preferences = self.preferences.clone();
         let cached_auto_location = self.auto_location.clone();
-        let token = crate::sdk::tasks::CancellationToken::default();
+        let token = peninsula_sdk::tasks::CancellationToken::default();
         let cancellation = token.clone();
         let spawn = context
             .sdk()
@@ -183,7 +180,7 @@ impl WeatherExtension {
                 if scope.is_cancelled() {
                     return;
                 }
-                let result = crate::sdk::http::run_cancellable(
+                let result = peninsula_sdk::http::run_cancellable(
                     &cancellation,
                     client::fetch(&preferences, cached_auto_location.as_ref()),
                 );
@@ -320,7 +317,7 @@ impl WeatherExtension {
     }
 }
 
-impl crate::extension::NotificationPresentationProvider for WeatherExtension {
+impl peninsula_extension::NotificationPresentationProvider for WeatherExtension {
     fn alert_view(&self, notification: &Notification) -> NotificationAlertView {
         NotificationAlertView {
             title: notification.title.clone(),

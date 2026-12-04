@@ -1,6 +1,6 @@
 use super::{anchor, layout, point, Renderer};
-use crate::contracts::view::{Align, Capsule, Overflow, Size};
 use egui::{vec2, Color32, Id, Pos2, Rect, Ui, UiBuilder, Vec2};
+use peninsula_contracts::view::{Align, Capsule, Overflow, Size};
 
 impl Renderer<'_> {
     pub(super) fn measure_capsule(

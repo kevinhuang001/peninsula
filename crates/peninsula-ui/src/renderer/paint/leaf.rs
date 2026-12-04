@@ -11,14 +11,12 @@ use super::{
     named_icon,
     primitives::{arc, ratio},
 };
-use crate::{
-    contracts::view::{
-        Align, ChartKind, ColorSpec, ControlKind, FontSize, ImageFit, Node, RingStyle, TextStyle,
-        ViewNode,
-    },
-    contracts::Action,
-};
 use egui::{self, pos2, vec2, Color32, Id, Rect, Stroke, Ui, UiBuilder, Vec2};
+use peninsula_contracts::view::{
+    Align, ChartKind, ColorSpec, ControlKind, FontSize, ImageFit, Node, RingStyle, TextStyle,
+    ViewNode,
+};
+use peninsula_contracts::Action;
 
 impl Renderer<'_> {
     #[allow(clippy::too_many_arguments)]

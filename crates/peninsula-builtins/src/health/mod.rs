@@ -1,14 +1,14 @@
 mod reminder;
 mod view;
 
-use crate::contracts::{
+use peninsula_contracts::{
     Action, Capability, ContributionDescriptor, ContributionKind, Event, ExecutionPolicy,
     ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification, NotificationAction,
     NotificationKey, NotificationPriority, ReloadPolicy, ScheduledTask, SettingSchema,
     SettingValue, Settings, WidgetView,
 };
-use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
-use crate::sdk::ExtensionContext;
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::ExtensionContext;
 use reminder::{local_time, next_midnight, Reminder};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -259,7 +259,7 @@ impl RuntimeExtension for HealthExtension {
             7,
         )
         .with_size_hint(440.0, 280.0)
-        .with_widget_bounds(crate::contracts::view::WidgetBounds {
+        .with_widget_bounds(peninsula_contracts::view::WidgetBounds {
             min: [320.0, 220.0],
             max: [Some(620.0), Some(420.0)],
             resizable: true,

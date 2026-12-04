@@ -1,5 +1,5 @@
 use super::*;
-use crate::core::notifications::NotificationManager;
+use peninsula_core::notifications::NotificationManager;
 
 #[test]
 fn refresh_button_recovers_when_the_worker_finishes() {
@@ -22,7 +22,7 @@ fn refresh_button_recovers_when_the_worker_finishes() {
     assert_eq!(
         extension
             .on_contribution_update(
-                &crate::sdk::HostContext::new(Default::default(), Default::default()).unscoped(),
+                &peninsula_sdk::HostContext::new(Default::default(), Default::default()).unscoped(),
                 &ExtensionId::builtin(SERVICE_ID),
                 Instant::now()
             )
@@ -92,8 +92,8 @@ fn pickup_reminder_takes_priority_and_respects_both_switches() {
 #[test]
 fn reloads_each_platform_baseline_and_publishes_only_the_changed_logistics() {
     let directory = tempfile::tempdir().unwrap();
-    let context =
-        crate::sdk::HostContext::new(directory.path().into(), directory.path().into()).unscoped();
+    let context = peninsula_sdk::HostContext::new(directory.path().into(), directory.path().into())
+        .unscoped();
     let mut extension = KuaidiExtension::default();
     let mut pending = vec![];
     extension.on_start(&context).unwrap();

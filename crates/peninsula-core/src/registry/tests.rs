@@ -1,5 +1,5 @@
 use super::*;
-use crate::contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
 #[test]
 fn mixed_snapshots_are_atomic_and_cannot_steal_an_id() {
     let owner = ExtensionId::builtin("test.catalog");

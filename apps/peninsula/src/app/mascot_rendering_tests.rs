@@ -1,17 +1,15 @@
-use crate::{
-    contracts::{
-        mascot::{MascotExpression, MotionPolicy},
-        view::Node,
-        ExtensionId,
-    },
-    core::mascot::MascotHost,
+use peninsula_contracts::{
+    mascot::{MascotExpression, MotionPolicy},
+    view::Node,
+    ExtensionId,
 };
+use peninsula_core::mascot::MascotHost;
 use std::time::Instant;
 
 #[test]
 fn every_procedural_motion_fits_both_small_and_large_slots() {
-    use crate::contracts::mascot::MascotMotion::*;
     use eframe::egui::{self, pos2, vec2};
+    use peninsula_contracts::mascot::MascotMotion::*;
     let motions = [
         Idle, Blink, LookAround, Sleepy, Happy, Excited, Thinking, Surprised, Love, Celebrate,
         Listening, Focused, Charging, Typing, Verifying, Error, Success,
@@ -46,7 +44,7 @@ fn every_procedural_motion_fits_both_small_and_large_slots() {
                 };
                 let output = ctx.run(egui::RawInput::default(), |ctx| {
                     let painter = ctx.layer_painter(egui::LayerId::background());
-                    crate::ui::renderer::test_support::paint_mascot(&painter, rect, pose);
+                    peninsula_ui::renderer::test_support::paint_mascot(&painter, rect, pose);
                 });
                 assert!(!output.shapes.is_empty(), "{motion:?} emitted no shapes");
                 for entry in output.shapes {

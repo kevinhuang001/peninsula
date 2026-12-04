@@ -1,5 +1,5 @@
 //! Versioned, atomic host storage for ordinary extension settings.
-use crate::contracts::{
+use peninsula_contracts::{
     ContributionDescriptor, ExtensionDescriptor, ExtensionId, ReloadPolicy, SettingSchema, Settings,
 };
 use serde::{Deserialize, Serialize};
@@ -74,7 +74,7 @@ impl SettingsStore {
     }
 
     fn default_values(descriptor: &SettingsSpec<'_>) -> Settings {
-        crate::contracts::settings_defaults(descriptor.schema)
+        peninsula_contracts::settings_defaults(descriptor.schema)
     }
 
     pub(crate) fn load<'a>(

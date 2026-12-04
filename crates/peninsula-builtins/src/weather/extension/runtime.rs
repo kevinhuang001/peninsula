@@ -1,8 +1,8 @@
 use super::*;
 
 impl RuntimeExtension for WeatherExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        let mut d = crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        let mut d = peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.weather",
             "天气",
             "天气、预报和预警",
@@ -10,7 +10,7 @@ impl RuntimeExtension for WeatherExtension {
         );
         d.settings = WeatherPreferences::schema();
         d.settings_version = 3;
-        d.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        d.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         d
     }
 
@@ -18,13 +18,13 @@ impl RuntimeExtension for WeatherExtension {
         &self,
         provider: &str,
         query: &str,
-    ) -> Option<crate::extension::SettingSearchTask> {
+    ) -> Option<peninsula_extension::SettingSearchTask> {
         if provider != super::super::preferences::CITY_SEARCH_PROVIDER {
             return None;
         }
         let query = query.to_owned();
         Some(Box::new(move |cancellation| {
-            crate::sdk::http::run_cancellable(&cancellation, client::search_cities(&query))
+            peninsula_sdk::http::run_cancellable(&cancellation, client::search_cities(&query))
                 .map_err(|error| error.to_string())?
                 .ok_or("搜索已取消")?
                 .map(|cities| {
@@ -32,7 +32,7 @@ impl RuntimeExtension for WeatherExtension {
                         .into_iter()
                         .map(|city| {
                             let detail = city.detail();
-                            crate::contracts::SearchOption {
+                            peninsula_contracts::SearchOption {
                                 id: format!("{:.5},{:.5}", city.latitude, city.longitude),
                                 label: city.name,
                                 detail,
@@ -48,8 +48,8 @@ impl RuntimeExtension for WeatherExtension {
         }))
     }
 
-    fn doctor(&self) -> Vec<crate::contracts::DiagnosticCheck> {
-        use crate::contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
+    fn doctor(&self) -> Vec<peninsula_contracts::DiagnosticCheck> {
+        use peninsula_contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
         let location = if self.preferences.auto_locate {
             Check::passed("weather-location", "城市位置", "已开启网络位置自动定位。")
         } else if self.preferences.location.is_some() {
@@ -83,8 +83,8 @@ impl RuntimeExtension for WeatherExtension {
         &mut self,
         _: &ExtensionContext,
         _: &ExtensionId,
-        values: &crate::contracts::Settings,
-        _: crate::contracts::ReloadPolicy,
+        values: &peninsula_contracts::Settings,
+        _: peninsula_contracts::ReloadPolicy,
     ) -> ExtensionOutput {
         self.set_preferences(&WeatherPreferences::from_settings(values));
         ExtensionOutput {
@@ -121,7 +121,7 @@ impl RuntimeExtension for WeatherExtension {
     fn on_contribution_state(
         &mut self,
         _: &ExtensionContext,
-        active: &std::collections::BTreeMap<ExtensionId, crate::contracts::Settings>,
+        active: &std::collections::BTreeMap<ExtensionId, peninsula_contracts::Settings>,
     ) {
         let enabled = active.contains_key(&ExtensionId::builtin(ALERTS_ID));
         if enabled && !self.alerts_enabled {

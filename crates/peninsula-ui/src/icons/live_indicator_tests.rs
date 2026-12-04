@@ -2,7 +2,9 @@ use super::*;
 
 #[test]
 fn equalizer_changes_only_bar_heights_and_stops_with_reduced_motion() {
-    use crate::{contracts::view::*, contracts::ExtensionId, ui::renderer};
+    use crate::renderer;
+    use peninsula_contracts::view::*;
+    use peninsula_contracts::ExtensionId;
     let ctx = egui::Context::default();
     let icons = Icons::load(&ctx);
     let draw = |time, playing, accent: Color32| {

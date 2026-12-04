@@ -1,8 +1,6 @@
-use crate::{
-    contracts::{view::Node, ExtensionId},
-    ui::{icons::Icons, renderer::test_support},
-};
 use eframe::egui::{self, vec2, Pos2, Rect, Ui};
+use peninsula_contracts::{view::Node, ExtensionId};
+use peninsula_ui::{icons::Icons, renderer::test_support};
 
 fn with_ui(test: impl FnOnce(&mut Ui, &Icons)) {
     let context = egui::Context::default();
@@ -15,7 +13,7 @@ fn with_ui(test: impl FnOnce(&mut Ui, &Icons)) {
 
 #[test]
 fn reader_sidebars_fill_height_and_keep_the_footer_inside_at_multiple_sizes() {
-    let views: Vec<_> = crate::builtins::runtimes()
+    let views: Vec<_> = peninsula_builtins::runtimes()
         .into_iter()
         .filter_map(|extension| match extension.descriptor().id.as_str() {
             "builtin.rss" => extension.widget_view(&ExtensionId::builtin("builtin.rss/reader")),

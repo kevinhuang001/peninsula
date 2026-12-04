@@ -41,11 +41,11 @@ fn instance_settings_and_alert_time_survive_changes_and_restart() {
     let alert = manager
         .contributions()
         .into_iter()
-        .find(|entry| entry.kind == crate::contracts::ContributionKind::Notification)
+        .find(|entry| entry.kind == peninsula_contracts::ContributionKind::Notification)
         .unwrap();
     assert_eq!(
         alert.settings[0].default,
-        Some(crate::contracts::SettingValue::Duration(
+        Some(peninsula_contracts::SettingValue::Duration(
             DEFAULT_MIN_ALERT_INTERVAL_MS
         ))
     );
@@ -67,7 +67,7 @@ fn interrupted_alert_commit_recovers_only_from_its_matching_history_entry() {
             .unwrap();
     }
     let mut manager = DataSourceManager::open(root.path());
-    let history = BTreeSet::from([crate::contracts::NotificationKey {
+    let history = BTreeSet::from([peninsula_contracts::NotificationKey {
         source_extension_id: super::notification_id(source_id).unwrap(),
         notification_id: notification_id.into(),
     }]);

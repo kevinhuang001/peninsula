@@ -7,8 +7,8 @@ pub(super) use schema::parse_number_text;
 pub(super) use schema::setting_control_with_draft;
 
 use super::theme::{BORDER, ROW, SECONDARY_TEXT, TEXT};
-use crate::ui::typography::Typography;
 use eframe::egui::{self, Align2, Color32, Rect, Sense, Stroke, Vec2};
+use peninsula_ui::typography::Typography;
 
 pub(super) const SWITCH_OFF: Color32 = Color32::from_rgb(75, 81, 92);
 const CONTROL_WIDTH: f32 = 132.0;
@@ -103,7 +103,7 @@ pub(in crate::app) fn toggle(ui: &mut egui::Ui, value: &mut bool, label: &str) -
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), *value, label)
     });
-    let accent = crate::ui::palette::accent_tokens(ui.ctx());
+    let accent = peninsula_ui::palette::accent_tokens(ui.ctx());
     ui.painter().rect_filled(
         rect,
         9.0 * scale,

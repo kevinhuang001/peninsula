@@ -1,10 +1,7 @@
-use crate::{
-    contracts::view::*,
-    contracts::NOTIFICATION_CENTER_ID,
-    contracts::{
-        Action, ContributionDescriptor, ContributionKind, NotificationCenterItemView,
-        NotificationKey,
-    },
+use peninsula_contracts::view::*;
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::{
+    Action, ContributionDescriptor, ContributionKind, NotificationCenterItemView, NotificationKey,
 };
 
 pub const CENTER_PAGE_SIZE: usize = 8;

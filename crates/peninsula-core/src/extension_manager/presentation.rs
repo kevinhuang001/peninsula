@@ -1,14 +1,12 @@
 use super::*;
-use crate::{
-    contracts::view::{RefreshHint, WidgetBounds},
-    contracts::WidgetVisibility,
-    contracts::NOTIFICATION_CENTER_ID,
-};
+use peninsula_contracts::view::{RefreshHint, WidgetBounds};
+use peninsula_contracts::WidgetVisibility;
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
 
 #[derive(Default)]
 pub(super) struct PresentationCache {
     pub(super) widgets: ViewCache<ExtensionId, Option<Arc<WidgetView>>>,
-    pub(super) capsules: ViewCache<usize, Vec<Arc<crate::contracts::CapsuleView>>>,
+    pub(super) capsules: ViewCache<usize, Vec<Arc<peninsula_contracts::CapsuleView>>>,
 }
 
 impl ExtensionManager {
@@ -102,7 +100,7 @@ impl ExtensionManager {
                 let view = extension.widget_view(id).map(|mut view| {
                     view.bounds.fit_width |= descriptor.widget_bounds.fit_width;
                     view.bounds.fit_height |= descriptor.widget_bounds.fit_height;
-                    if view.bounds.overflow == crate::contracts::view::Overflow::Clip {
+                    if view.bounds.overflow == peninsula_contracts::view::Overflow::Clip {
                         view.bounds.overflow = descriptor.widget_bounds.overflow;
                     }
                     Arc::new(view)
@@ -122,7 +120,7 @@ impl ExtensionManager {
             .clone()
     }
 
-    pub fn capsule_views(&mut self, now: Instant) -> Vec<Arc<crate::contracts::CapsuleView>> {
+    pub fn capsule_views(&mut self, now: Instant) -> Vec<Arc<peninsula_contracts::CapsuleView>> {
         for (index, instance) in self
             .instances
             .iter()
@@ -154,7 +152,7 @@ impl ExtensionManager {
             .enumerate()
             .filter(|(_, instance)| instance.state == LifecycleState::Running)
             .flat_map(|(index, _)| self.presentation.capsules.get(&index).into_iter().flatten())
-            .filter(|view| view.visibility == crate::contracts::CapsuleVisibility::Visible)
+            .filter(|view| view.visibility == peninsula_contracts::CapsuleVisibility::Visible)
             .cloned()
             .collect()
     }

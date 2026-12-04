@@ -4,7 +4,7 @@ use super::{
     request::{run_request, FetchError, FetchResult, RequestTask},
     schema, timestamp_ms, DataSourceManager, ManagedSource, PendingAlert, SavedState, SourceConfig,
 };
-use crate::sdk::{
+use peninsula_sdk::{
     secrets::SecretStore,
     tasks::{CancellationToken, TaskScope},
 };

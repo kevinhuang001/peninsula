@@ -1,4 +1,4 @@
-use crate::contracts::ExtensionId;
+use peninsula_contracts::ExtensionId;
 use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
 use std::{

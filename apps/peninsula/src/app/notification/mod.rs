@@ -1,11 +1,9 @@
 use super::IslandApp;
-use crate::{
-    contracts::{
-        Action, ActionInvocation, AlertInteraction, Notification, NotificationKey, WidgetView,
-    },
-    core::notifications::{self, NotificationCenterEntry},
-};
 use eframe::egui;
+use peninsula_contracts::{
+    Action, ActionInvocation, AlertInteraction, Notification, NotificationKey, WidgetView,
+};
+use peninsula_core::notifications::{self, NotificationCenterEntry};
 use std::{sync::Arc, time::Instant};
 
 mod view;

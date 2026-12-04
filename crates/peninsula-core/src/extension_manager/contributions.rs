@@ -47,7 +47,7 @@ impl ExtensionManager {
     pub fn sync_external_contributions(
         &mut self,
         owner: &ExtensionId,
-        snapshot: Vec<crate::contracts::ContributionDescriptor>,
+        snapshot: Vec<peninsula_contracts::ContributionDescriptor>,
     ) -> Result<(), String> {
         let index = self
             .owners
@@ -63,7 +63,7 @@ impl ExtensionManager {
     fn replace_dynamic_snapshot(
         &mut self,
         index: usize,
-        snapshot: Vec<crate::contracts::ContributionDescriptor>,
+        snapshot: Vec<peninsula_contracts::ContributionDescriptor>,
     ) -> Result<(), String> {
         let owner = self.registry.extensions()[index].id.clone();
         if self.registry.dynamic_entries(&owner) == snapshot {
@@ -83,9 +83,9 @@ impl ExtensionManager {
             });
         if let Err(error) = result {
             if self.contributions.registration_errors.get(&owner) != Some(&error) {
-                crate::sdk::diagnostics::emit(
+                peninsula_sdk::diagnostics::emit(
                     Some(&owner),
-                    crate::sdk::diagnostics::Level::Error,
+                    peninsula_sdk::diagnostics::Level::Error,
                     &format!("Unable to synchronize contributions: {error}"),
                 );
                 self.contributions
@@ -125,9 +125,9 @@ impl ExtensionManager {
             .errors
             .retain(|id, _| self.registry.owner(id).is_some());
         if let Err(error) = self.configuration.contributions.remove(&removed) {
-            crate::sdk::diagnostics::emit(
+            peninsula_sdk::diagnostics::emit(
                 Some(&owner),
-                crate::sdk::diagnostics::Level::Error,
+                peninsula_sdk::diagnostics::Level::Error,
                 &format!("Unable to remove orphaned contribution settings: {error}"),
             );
         }

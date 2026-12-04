@@ -1,10 +1,8 @@
-use crate::{
-    core::datasource::{DataSourceManager, Definition, IconSpec},
-    ui::renderer,
-};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use eframe::egui;
 use image::GenericImageView;
+use peninsula_core::datasource::{DataSourceManager, Definition, IconSpec};
+use peninsula_ui::renderer;
 use std::collections::HashMap;
 
 const MAX_ICON_BYTES: usize = 1_000_000;

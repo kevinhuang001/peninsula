@@ -66,7 +66,7 @@ fn refresh_button_tracks_pending_weather_requests() {
     sender.send(Ok(snapshot())).unwrap();
     assert!(extension
         .on_contribution_update(
-            &crate::sdk::HostContext::new(Default::default(), Default::default()).unscoped(),
+            &peninsula_sdk::HostContext::new(Default::default(), Default::default()).unscoped(),
             &ExtensionId::builtin(SERVICE_ID),
             now
         )
@@ -119,7 +119,7 @@ fn capsule_view_uses_a_weather_icon_and_the_temperature_text() {
 fn widget_contains_current_feels_like_sun_times_stats_and_seven_day_chart() {
     let extension = WeatherExtension::for_test(Some(snapshot()), Vec::new(), None);
     let view = extension
-        .widget_view(&crate::contracts::ExtensionId::builtin(WIDGET_ID))
+        .widget_view(&peninsula_contracts::ExtensionId::builtin(WIDGET_ID))
         .unwrap();
     let tree = serde_json::to_string(&view.root).unwrap();
     for visible in [

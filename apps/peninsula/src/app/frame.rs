@@ -6,12 +6,10 @@ use super::{
     window::WindowInput,
     IslandApp, WINDOW_TOP_PADDING,
 };
-use crate::{
-    contracts::mascot::MotionPolicy,
-    contracts::{CapsuleView, Prompt, WidgetView},
-    core::mascot::{UnlockMascotState, MASCOT_SLOT_ID},
-};
 use eframe::egui;
+use peninsula_contracts::mascot::MotionPolicy;
+use peninsula_contracts::{CapsuleView, Prompt, WidgetView};
+use peninsula_core::mascot::{UnlockMascotState, MASCOT_SLOT_ID};
 use std::{sync::Arc, time::Instant};
 
 impl eframe::App for IslandApp {
@@ -23,7 +21,7 @@ impl eframe::App for IslandApp {
         // The alignment inspector is a developer overlay.
         #[cfg(debug_assertions)]
         context.style_mut(|style| style.debug.show_unaligned = false);
-        crate::ui::typography::Typography::install(context, self.preferences.text_scale);
+        peninsula_ui::typography::Typography::install(context, self.preferences.text_scale);
         let now = Instant::now();
         self.poll_unlock_task(context, now);
         if self.unlock.visible(self.runtime.secret_store.is_locked()) {

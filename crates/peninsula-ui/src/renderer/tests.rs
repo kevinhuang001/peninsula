@@ -4,8 +4,8 @@ mod painting;
 mod sizing;
 
 use super::*;
-use crate::contracts::Action;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
+use peninsula_contracts::Action;
 use std::cell::Cell;
 
 fn with_ui(test: impl FnOnce(&mut Ui, &Icons)) {

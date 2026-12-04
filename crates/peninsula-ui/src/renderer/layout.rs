@@ -5,8 +5,8 @@ use grid::distribute;
 mod table;
 
 use super::{point, Renderer, MAX_DEPTH};
-use crate::contracts::view::*;
 use egui::{pos2, vec2, Pos2, Rect, Ui, Vec2};
+use peninsula_contracts::view::*;
 
 const MAX_TRACKS: usize = 128;
 const MAX_CHILDREN: usize = 512;

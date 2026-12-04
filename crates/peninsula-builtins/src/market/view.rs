@@ -1,18 +1,16 @@
 use super::{Asset, MarketExtension, MarketQuote, WIDGET_ID};
-use crate::{
-    contracts::view::{
-        Align, ColorSpec, Flow, FontSize, FontWeight, ImageFit, Justify, Node, Paint, Size, Style,
-        Table, TableColumn, TableRowMenu, TextStyle, ViewNode,
-    },
-    contracts::{Action, CapsuleView, ExtensionId},
+use peninsula_contracts::view::{
+    Align, ColorSpec, Flow, FontSize, FontWeight, ImageFit, Justify, Node, Paint, Size, Style,
+    Table, TableColumn, TableRowMenu, TextStyle, ViewNode,
 };
+use peninsula_contracts::{Action, CapsuleView, ExtensionId};
 
 const ADD_ACTION: &str = "market:add";
 const ADD_OPEN_ACTION: &str = "market:add-open";
 const ADD_CANCEL_ACTION: &str = "market:add-cancel";
 const REMOVE_ACTION: &str = "market:remove:";
 
-pub(super) fn build(market: &MarketExtension) -> crate::contracts::WidgetView {
+pub(super) fn build(market: &MarketExtension) -> peninsula_contracts::WidgetView {
     let updated = ViewNode::text(
         market
             .last_updated
@@ -80,14 +78,14 @@ pub(super) fn build(market: &MarketExtension) -> crate::contracts::WidgetView {
     if market.add_open {
         root = add_modal(root, market);
     }
-    let mut view = crate::contracts::WidgetView::new(root, [560.0, 430.0]);
-    view.bounds = crate::contracts::view::WidgetBounds {
+    let mut view = peninsula_contracts::WidgetView::new(root, [560.0, 430.0]);
+    view.bounds = peninsula_contracts::view::WidgetBounds {
         min: [430.0, 290.0],
         max: [Some(780.0), Some(690.0)],
         resizable: true,
         fit_height: true,
-        overflow: crate::contracts::view::Overflow::Scroll(
-            crate::contracts::view::ScrollAxes::Vertical,
+        overflow: peninsula_contracts::view::Overflow::Scroll(
+            peninsula_contracts::view::ScrollAxes::Vertical,
         ),
         ..Default::default()
     };

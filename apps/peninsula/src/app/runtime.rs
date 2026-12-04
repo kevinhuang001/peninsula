@@ -1,12 +1,9 @@
-use crate::{
-    contracts::ExtensionId,
-    core::{
-        actions::ActionDispatcher, datasource::DataSourceManager,
-        extension_manager::ExtensionManager, mascot::MascotHost,
-        notifications::NotificationManager, Scheduler,
-    },
-    sdk::secrets::SecretStore,
+use peninsula_contracts::ExtensionId;
+use peninsula_core::{
+    actions::ActionDispatcher, datasource::DataSourceManager, extension_manager::ExtensionManager,
+    mascot::MascotHost, notifications::NotificationManager, Scheduler,
 };
+use peninsula_sdk::secrets::SecretStore;
 use std::{
     path::PathBuf,
     time::{Duration, Instant},
@@ -44,7 +41,7 @@ impl SourceSynchronization {
         {
             return;
         }
-        let owner = ExtensionId::builtin(crate::core::datasource::CATALOG_OWNER);
+        let owner = ExtensionId::builtin(peninsula_core::datasource::CATALOG_OWNER);
         if self.registered != Some(revision) && self.retry_at.is_none_or(|deadline| now >= deadline)
         {
             match extensions.sync_external_contributions(&owner, sources.contributions()) {
@@ -57,7 +54,7 @@ impl SourceSynchronization {
         }
         let revision_pair = (revision, extensions.contribution_revision());
         if self.applied != Some(revision_pair) {
-            let mut state = crate::core::datasource::ContributionStateSnapshot {
+            let mut state = peninsula_core::datasource::ContributionStateSnapshot {
                 owner_running: extensions.running(&owner),
                 ..Default::default()
             };
@@ -88,14 +85,14 @@ impl ApplicationRuntime {
     }
 }
 
-pub(super) fn runtimes() -> Vec<Box<dyn crate::extension::RuntimeExtension>> {
-    let mut runtimes = crate::builtins::runtimes();
-    runtimes.push(Box::new(crate::core::datasource::DataSourceCatalog));
+pub(super) fn runtimes() -> Vec<Box<dyn peninsula_extension::RuntimeExtension>> {
+    let mut runtimes = peninsula_builtins::runtimes();
+    runtimes.push(Box::new(peninsula_core::datasource::DataSourceCatalog));
     runtimes
 }
 
-pub(super) fn registry() -> crate::core::registry::ExtensionRegistry {
-    let mut registry = crate::core::registry::ExtensionRegistry::default();
+pub(super) fn registry() -> peninsula_core::registry::ExtensionRegistry {
+    let mut registry = peninsula_core::registry::ExtensionRegistry::default();
     for runtime in runtimes() {
         registry
             .register(runtime.registration_descriptor())
@@ -170,6 +167,6 @@ fn user_config_dir() -> PathBuf {
     std::env::temp_dir().join("island-lab")
 }
 
-pub(super) fn host_context() -> crate::sdk::HostContext {
-    crate::sdk::HostContext::new(user_data_dir(), user_config_dir())
+pub(super) fn host_context() -> peninsula_sdk::HostContext {
+    peninsula_sdk::HostContext::new(user_data_dir(), user_config_dir())
 }

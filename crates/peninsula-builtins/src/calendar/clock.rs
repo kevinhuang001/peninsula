@@ -1,5 +1,5 @@
-use crate::contracts::view::{CapsuleLayout, ColorSpec, ViewNode};
-use crate::contracts::{CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId};
+use peninsula_contracts::view::{CapsuleLayout, ColorSpec, ViewNode};
+use peninsula_contracts::{CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId};
 
 pub(super) const CLOCK_ID: &str = "builtin.calendar/time";
 

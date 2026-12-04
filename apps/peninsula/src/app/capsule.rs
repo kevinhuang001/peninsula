@@ -1,13 +1,13 @@
-use crate::{
-    app::settings::{AppPreferences, SettingsView},
-    contracts::{ActionInvocation, AlertInteraction, ExtensionId, Notification, WidgetView},
-};
+use crate::app::settings::{AppPreferences, SettingsView};
 use eframe::egui::{self, Color32, Pos2, Rect, Sense, Stroke, Vec2};
+use peninsula_contracts::{
+    ActionInvocation, AlertInteraction, ExtensionId, Notification, WidgetView,
+};
 
 mod collapsed;
 mod expanded;
-use crate::ui::renderer;
 pub(super) use expanded::{navigation_rect, navigation_width, NAVIGATION_HEIGHT};
+use peninsula_ui::renderer;
 
 use super::{
     capsule_layout::{CapsuleItem, CAPSULE_HEIGHT},
@@ -165,7 +165,7 @@ pub(super) fn show(
         (settings, pin_toggled)
     };
     renderer::context_menu(&capsule, |ui| {
-        let tokens = crate::ui::palette::accent_tokens(ui.ctx());
+        let tokens = peninsula_ui::palette::accent_tokens(ui.ctx());
         let clicked = ui
             .add(
                 egui::Button::new(egui::RichText::new("退出灵动岛").color(tokens.on_accent))
@@ -228,14 +228,14 @@ pub(super) fn show_unlock_handoff(
     );
     let status_opacity = handoff.status_opacity();
     if status_opacity > 0.0 {
-        let color = crate::ui::palette::TextPalette::DEFAULT.secondary;
+        let color = peninsula_ui::palette::TextPalette::DEFAULT.secondary;
         surface.painter().text(
             shell.center(),
             egui::Align2::CENTER_CENTER,
             "已解锁",
-            crate::ui::typography::Typography::font_id(
+            peninsula_ui::typography::Typography::font_id(
                 ui.ctx(),
-                crate::ui::typography::Typography::BODY,
+                peninsula_ui::typography::Typography::BODY,
             ),
             color.linear_multiply(status_opacity),
         );

@@ -1,13 +1,11 @@
-use crate::{
-    contracts::view::*,
-    contracts::{
-        Action, AlertInteraction, ExtensionId, NotificationAction, NotificationAlertView,
-        NotificationKey,
-    },
-    ui::icons::Icons,
-    ui::renderer,
-};
 use eframe::egui::{self, vec2, Rect};
+use peninsula_contracts::view::*;
+use peninsula_contracts::{
+    Action, AlertInteraction, ExtensionId, NotificationAction, NotificationAlertView,
+    NotificationKey,
+};
+use peninsula_ui::icons::Icons;
+use peninsula_ui::renderer;
 
 const ALERT_PADDING: egui::Vec2 = vec2(18.0, 12.0);
 const MIN_ALERT_HEIGHT: f32 = 76.0;

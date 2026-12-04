@@ -1,7 +1,5 @@
-use crate::{
-    contracts::{ExtensionId, Settings},
-    extension::RuntimeExtension,
-};
+use peninsula_contracts::{ExtensionId, Settings};
+use peninsula_extension::RuntimeExtension;
 use std::{
     collections::{BTreeMap, HashSet},
     time::Instant,

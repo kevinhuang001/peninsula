@@ -1,5 +1,5 @@
 use super::{ExtensionId, ExtensionLifecycleRecord, LifecycleManager};
-use crate::sdk::HostContext;
+use peninsula_sdk::HostContext;
 use std::time::Instant;
 
 #[test]

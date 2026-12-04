@@ -5,10 +5,10 @@ use eframe::egui::{self, pos2, vec2, Event, Modifiers, PointerButton, RawInput, 
 #[test]
 fn dragging_the_page_right_reveals_the_previous_widget_on_release() {
     let ctx = egui::Context::default();
-    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
     let mut frame = |events: Vec<Event>| {
         let input = RawInput {
@@ -67,10 +67,10 @@ fn dragging_the_page_right_reveals_the_previous_widget_on_release() {
 #[test]
 fn clicking_widget_body_does_not_change_the_page() {
     let ctx = egui::Context::default();
-    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
     let mut frame = |events: Vec<Event>| {
         let input = RawInput {
@@ -124,17 +124,17 @@ fn clicking_widget_body_does_not_change_the_page() {
     frame(vec![button(false)]);
     assert_eq!(
         tab,
-        crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview")
+        peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview")
     );
 }
 
 #[test]
 fn dashboard_button_to_the_left_of_pin_acts_independently() {
     let ctx = egui::Context::default();
-    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
 
     let mut frame = |events: Vec<Event>| {
@@ -206,10 +206,10 @@ fn dashboard_button_to_the_left_of_pin_acts_independently() {
 #[test]
 fn moon_button_emits_quiet_mode_toggle_without_changing_the_widget() {
     let ctx = egui::Context::default();
-    let mut tab = crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview");
+    let mut tab = peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview");
     let mut preferences = AppPreferences::default();
     let mut settings_view = SettingsView::default();
-    let icons = crate::ui::icons::Icons::load(&ctx);
+    let icons = peninsula_ui::icons::Icons::load(&ctx);
     let (widget_ids, widget_view) = widget_fixture();
     let point = pos2(301.0, 30.0);
     let mut toggled = false;
@@ -266,26 +266,26 @@ fn moon_button_emits_quiet_mode_toggle_without_changing_the_widget() {
     assert!(toggled);
     assert_eq!(
         tab,
-        crate::contracts::ExtensionId::builtin("builtin.system-monitor/overview")
+        peninsula_contracts::ExtensionId::builtin("builtin.system-monitor/overview")
     );
 }
 
 fn widget_fixture() -> (
-    Vec<crate::contracts::ExtensionId>,
-    crate::contracts::WidgetView,
+    Vec<peninsula_contracts::ExtensionId>,
+    peninsula_contracts::WidgetView,
 ) {
     let widget_ids = crate::app::runtime::registry()
-        .by_kind(crate::contracts::ContributionKind::Widget)
+        .by_kind(peninsula_contracts::ContributionKind::Widget)
         .into_iter()
         .map(|descriptor| descriptor.id.clone())
         .collect::<Vec<_>>();
-    let widget_ids = std::iter::once(crate::contracts::ExtensionId::builtin(
-        crate::contracts::NOTIFICATION_CENTER_ID,
+    let widget_ids = std::iter::once(peninsula_contracts::ExtensionId::builtin(
+        peninsula_contracts::NOTIFICATION_CENTER_ID,
     ))
     .chain(widget_ids)
     .collect();
-    let widget_view = crate::contracts::WidgetView::new(
-        crate::contracts::ViewNode::text("测试", Default::default()),
+    let widget_view = peninsula_contracts::WidgetView::new(
+        peninsula_contracts::ViewNode::text("测试", Default::default()),
         [300.0, 76.0],
     );
 

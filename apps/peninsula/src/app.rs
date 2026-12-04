@@ -1,11 +1,9 @@
-use crate::{
-    contracts::{ExtensionId, NotificationKey, WidgetView},
-    core::{
-        actions::ActionDispatcher, datasource::DataSourceManager,
-        extension_manager::ExtensionManager, notifications::NotificationManager, Scheduler,
-    },
-};
 use eframe::egui::{self, Vec2};
+use peninsula_contracts::{ExtensionId, NotificationKey, WidgetView};
+use peninsula_core::{
+    actions::ActionDispatcher, datasource::DataSourceManager, extension_manager::ExtensionManager,
+    notifications::NotificationManager, Scheduler,
+};
 use std::{sync::Arc, time::Instant};
 
 mod animation;
@@ -16,7 +14,7 @@ mod datasource;
 mod fonts;
 mod frame;
 mod host;
-use crate::ui::icons;
+use peninsula_ui::icons;
 #[cfg(test)]
 mod mascot_rendering_tests;
 mod notification;
@@ -123,7 +121,7 @@ impl IslandApp {
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Vec<String>>(&bytes).ok())
             .unwrap_or_default();
-        let secret_store = crate::sdk::secrets::SecretStore::new(
+        let secret_store = peninsula_sdk::secrets::SecretStore::new(
             extensions.data_dir().join("secrets.json"),
             extensions.data_dir().to_owned(),
         );

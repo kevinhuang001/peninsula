@@ -6,16 +6,16 @@ mod lyrics;
 mod platform;
 mod view;
 
-use crate::{
-    contracts::view::{Overflow, ScrollAxes, WidgetBounds, WidgetView, MAX_CONTENT_WIDTH},
-    contracts::{
-        Action, Capability, CapsuleView, CapsuleVisibility, ContributionDescriptor,
-        ContributionKind, ExtensionId, ExtensionOutput, WidgetVisibility,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    sdk::ExtensionContext,
-};
 use lyrics::Lyrics;
+use peninsula_contracts::view::{
+    Overflow, ScrollAxes, WidgetBounds, WidgetView, MAX_CONTENT_WIDTH,
+};
+use peninsula_contracts::{
+    Action, Capability, CapsuleView, CapsuleVisibility, ContributionDescriptor, ContributionKind,
+    ExtensionId, ExtensionOutput, WidgetVisibility,
+};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::ExtensionContext;
 use platform::{Backend, Command, Playback, Track};
 use std::{
     collections::VecDeque,
@@ -65,7 +65,7 @@ pub(super) fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
@@ -93,7 +93,7 @@ type LyricsResult = Result<Option<Arc<Lyrics>>, ()>;
 
 #[derive(Default)]
 pub(super) struct MusicExtension {
-    artwork_scope: Arc<Mutex<Option<crate::sdk::tasks::TaskScope>>>,
+    artwork_scope: Arc<Mutex<Option<peninsula_sdk::tasks::TaskScope>>>,
     playback: Option<Playback>,
     controller: Option<mpsc::Sender<ControlRequest>>,
     media_updates: Option<mpsc::Receiver<MediaUpdate>>,
@@ -109,14 +109,14 @@ pub(super) struct MusicExtension {
 impl NotificationPresentationProvider for MusicExtension {}
 
 impl RuntimeExtension for MusicExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        let mut descriptor = peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.music",
             "音乐",
             "播放控制与同步歌词",
             descriptors(),
         );
-        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         descriptor
     }
 
@@ -130,12 +130,12 @@ impl RuntimeExtension for MusicExtension {
         )]
         .into()
     }
-    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
-        vec![crate::contracts::mascot::MascotExpression::state(
+    fn mascot_expressions(&self) -> Vec<peninsula_contracts::mascot::MascotExpression> {
+        vec![peninsula_contracts::mascot::MascotExpression::state(
             "listening",
             "playing",
             "true",
-            crate::contracts::mascot::MascotMotion::Listening,
+            peninsula_contracts::mascot::MascotMotion::Listening,
         )]
     }
     fn on_contribution_start(
@@ -285,11 +285,11 @@ impl RuntimeExtension for MusicExtension {
         &mut self,
         _: &ExtensionContext,
         id: &ExtensionId,
-        event: &crate::contracts::Event,
+        event: &peninsula_contracts::Event,
         now: Instant,
     ) -> ExtensionOutput {
         if id.as_str() == SERVICE_ID
-            && matches!(event, crate::contracts::Event::Custom(task) if task == "music-lyric-boundary")
+            && matches!(event, peninsula_contracts::Event::Custom(task) if task == "music-lyric-boundary")
         {
             self.poll(now)
         } else {

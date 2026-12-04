@@ -1,4 +1,4 @@
-use crate::contracts::view::RasterImage;
+use peninsula_contracts::view::RasterImage;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) enum MarketKind {

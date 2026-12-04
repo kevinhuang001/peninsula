@@ -8,15 +8,15 @@ pub(super) fn parse_gpu_utilization(text: &str) -> Option<f32> {
     (0.0..=100.0).contains(&value).then_some(value)
 }
 
-pub(super) fn gpu_utilization(cancel: &crate::sdk::tasks::CancellationToken) -> Option<f32> {
+pub(super) fn gpu_utilization(cancel: &peninsula_sdk::tasks::CancellationToken) -> Option<f32> {
     if cancel.is_cancelled() {
         return None;
     }
     #[cfg(target_os = "macos")]
     {
-        let output = crate::sdk::process::ProcessExecutor
+        let output = peninsula_sdk::process::ProcessExecutor
             .run_with(
-                crate::sdk::process::ProcessSpec::new("ioreg")
+                peninsula_sdk::process::ProcessSpec::new("ioreg")
                     .args(["-r", "-c", "IOAccelerator", "-d", "1"])
                     .timeout(std::time::Duration::from_secs(2)),
                 cancel,
@@ -44,8 +44,8 @@ pub(super) fn gpu_utilization(cancel: &crate::sdk::tasks::CancellationToken) -> 
     }
     #[cfg(target_os = "windows")]
     {
-        let output = crate::sdk::process::ProcessExecutor.run_with(
-            crate::sdk::process::ProcessSpec::new("nvidia-smi")
+        let output = peninsula_sdk::process::ProcessExecutor.run_with(
+            peninsula_sdk::process::ProcessSpec::new("nvidia-smi")
                 .args([
                     "--query-gpu=utilization.gpu",
                     "--format=csv,noheader,nounits",
@@ -64,9 +64,9 @@ pub(super) fn gpu_utilization(cancel: &crate::sdk::tasks::CancellationToken) -> 
             }
         }
         let script = "$s=Get-Counter '\\GPU Engine(*)\\Utilization Percentage' -ErrorAction Stop; ($s.CounterSamples | Where-Object {$_.InstanceName -match 'engtype_3D'} | Measure-Object -Property CookedValue -Maximum).Maximum";
-        let output = crate::sdk::process::ProcessExecutor
+        let output = peninsula_sdk::process::ProcessExecutor
             .run_with(
-                crate::sdk::process::ProcessSpec::new("powershell")
+                peninsula_sdk::process::ProcessSpec::new("powershell")
                     .args(["-NoProfile", "-NonInteractive", "-Command", script])
                     .timeout(std::time::Duration::from_secs(5)),
                 cancel,

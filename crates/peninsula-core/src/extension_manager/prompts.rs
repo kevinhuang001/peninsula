@@ -1,4 +1,4 @@
-use crate::contracts::{ExtensionId, Prompt};
+use peninsula_contracts::{ExtensionId, Prompt};
 use std::{
     collections::VecDeque,
     time::{Duration, Instant},

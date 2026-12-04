@@ -9,10 +9,10 @@ pub use metrics::{MetricsSampler, Snapshot};
 
 /// Driver queries share the owning extension's stop/join lifecycle.
 pub(super) fn start_gpu(
-    tasks: &crate::sdk::tasks::TaskScope,
+    tasks: &peninsula_sdk::tasks::TaskScope,
     interval: std::time::Duration,
-) -> std::io::Result<crate::sdk::worker::Worker<Option<f32>>> {
-    crate::sdk::worker::Worker::spawn_scoped_latest(
+) -> std::io::Result<peninsula_sdk::worker::Worker<Option<f32>>> {
+    peninsula_sdk::worker::Worker::spawn_scoped_latest(
         tasks,
         "gpu",
         interval,

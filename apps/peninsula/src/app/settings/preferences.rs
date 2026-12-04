@@ -4,11 +4,11 @@ use super::{
     quiet_hours::{QuietHours, QuietPeriod, MAX_QUIET_PERIODS},
     theme::{parse_accent_color, DEFAULT_ACCENT_COLOR},
 };
-use crate::{
-    app::runtime::registry,
-    contracts::{ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings},
-    ui::typography::TextScale,
+use crate::app::runtime::registry;
+use peninsula_contracts::{
+    ContributionKind, DiagnosticCheck, ExtensionDescriptor, ExtensionId, Settings,
 };
+use peninsula_ui::typography::TextScale;
 use std::{collections::BTreeMap, fs, io, path::PathBuf};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -59,7 +59,7 @@ impl Default for AppPreferences {
             quiet_hours: QuietHours::default(),
             accent_color: DEFAULT_ACCENT_COLOR,
             text_scale: TextScale::default(),
-            capsule_text_size: crate::ui::typography::Typography::CAPSULE_DEFAULT,
+            capsule_text_size: peninsula_ui::typography::Typography::CAPSULE_DEFAULT,
             capsule_text_color: None,
             widget_order: registry
                 .by_kind(ContributionKind::Widget)
@@ -73,7 +73,7 @@ impl Default for AppPreferences {
                 .iter()
                 .map(|d| ExtensionPage {
                     descriptor: d.clone(),
-                    values: crate::contracts::settings_defaults(&d.settings),
+                    values: peninsula_contracts::settings_defaults(&d.settings),
                     enabled: d.default_enabled,
                     running: false,
                     status: "已注册".into(),
@@ -84,7 +84,7 @@ impl Default for AppPreferences {
     }
 }
 impl AppPreferences {
-    pub fn refresh_status(&mut self, host: &crate::core::extension_manager::ExtensionManager) {
+    pub fn refresh_status(&mut self, host: &peninsula_core::extension_manager::ExtensionManager) {
         for page in &mut self.pages {
             page.running = host.running(&page.descriptor.id);
             page.status = host.status(&page.descriptor.id);
@@ -93,7 +93,7 @@ impl AppPreferences {
     }
     pub fn read_extension_settings(
         &mut self,
-        host: &crate::core::extension_manager::ExtensionManager,
+        host: &peninsula_core::extension_manager::ExtensionManager,
     ) {
         for page in &mut self.pages {
             if let Some(values) = host.configured_settings(&page.descriptor.id) {
@@ -124,7 +124,7 @@ impl AppPreferences {
 
     pub fn contribution_enabled(
         &self,
-        descriptor: &crate::contracts::ContributionDescriptor,
+        descriptor: &peninsula_contracts::ContributionDescriptor,
     ) -> bool {
         self.contribution_enabled
             .get(&descriptor.id)
@@ -138,7 +138,7 @@ impl AppPreferences {
 
     pub fn read_contribution_settings(
         &mut self,
-        host: &crate::core::extension_manager::ExtensionManager,
+        host: &peninsula_core::extension_manager::ExtensionManager,
     ) {
         self.contribution_values = host
             .registry()
@@ -153,7 +153,7 @@ impl AppPreferences {
                 let values = host
                     .configured_contribution_settings(&entry.id)
                     .cloned()
-                    .unwrap_or_else(|| crate::contracts::settings_defaults(&entry.settings));
+                    .unwrap_or_else(|| peninsula_contracts::settings_defaults(&entry.settings));
                 (entry.id.clone(), values)
             })
             .collect();
@@ -161,7 +161,7 @@ impl AppPreferences {
 
     pub fn sync_contributions(
         &mut self,
-        registry: &crate::core::registry::ExtensionRegistry,
+        registry: &peninsula_core::registry::ExtensionRegistry,
     ) -> bool {
         let old_counts = (
             self.capsule_items.len(),

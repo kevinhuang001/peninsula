@@ -1,7 +1,8 @@
 use super::{icons::Icons, settings::AppPreferences};
-use crate::contracts::{CapsuleView, Prompt};
-use crate::{contracts::view::MAX_CONTENT_WIDTH, ui::renderer};
 use eframe::egui;
+use peninsula_contracts::view::MAX_CONTENT_WIDTH;
+use peninsula_contracts::{CapsuleView, Prompt};
+use peninsula_ui::renderer;
 
 pub(super) const CAPSULE_HEIGHT: f32 = 44.0;
 pub(super) const CHIP_HEIGHT: f32 = 28.0;
@@ -72,7 +73,8 @@ pub(super) fn item_widths(preferences: &AppPreferences, available: &[CapsuleItem
     let mut widths = available
         .iter()
         .filter(|v| {
-            preferences.mascot_enabled && v.view.id.as_str() == crate::core::mascot::MASCOT_SLOT_ID
+            preferences.mascot_enabled
+                && v.view.id.as_str() == peninsula_core::mascot::MASCOT_SLOT_ID
         })
         .map(|v| v.preferred_width)
         .collect::<Vec<_>>();

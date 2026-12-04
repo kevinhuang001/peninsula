@@ -1,6 +1,6 @@
 use super::forms;
-use crate::platform::startup::{self as platform, Status};
 use eframe::egui;
+use peninsula_platform::startup::{self as platform, Status};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, Default)]

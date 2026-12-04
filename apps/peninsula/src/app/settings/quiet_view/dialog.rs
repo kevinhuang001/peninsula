@@ -1,8 +1,8 @@
 use super::super::quiet_hours::{QuietHours, QuietPeriod};
 use super::super::theme::{accent_selected, BORDER, PANEL, ROW, SECONDARY_TEXT, TEXT};
 use super::DAYS;
-use crate::ui::typography::Typography;
 use eframe::egui::{self, Align2, Color32, Pos2, Rect, Sense, Stroke, Vec2};
+use peninsula_ui::typography::Typography;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct QuietDialog {

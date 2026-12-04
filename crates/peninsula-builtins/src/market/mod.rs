@@ -7,18 +7,16 @@ mod client;
 mod model;
 mod view;
 
-use crate::{
-    contracts::view::{Overflow, ScrollAxes, WidgetBounds},
-    contracts::{
-        Action, CapsuleView, ContributionDescriptor, ContributionKind, ExecutionPolicy,
-        ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification, NotificationAlertView,
-        NotificationCenterItemView, NotificationPriority, ReloadPolicy, SettingSchema,
-        SettingValue, Settings,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    sdk::ExtensionContext,
-};
 use model::{Asset, MarketKind, MarketQuote};
+use peninsula_contracts::view::{Overflow, ScrollAxes, WidgetBounds};
+use peninsula_contracts::{
+    Action, CapsuleView, ContributionDescriptor, ContributionKind, ExecutionPolicy,
+    ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification, NotificationAlertView,
+    NotificationCenterItemView, NotificationPriority, ReloadPolicy, SettingSchema, SettingValue,
+    Settings,
+};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::ExtensionContext;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -150,7 +148,7 @@ impl MarketExtension {
             .collect();
         let (sender, receiver) = mpsc::channel();
         match context.sdk().tasks().spawn("market-quotes", move |cancel| {
-            if let Ok(Some(quotes)) = crate::sdk::http::run_cancellable(
+            if let Ok(Some(quotes)) = peninsula_sdk::http::run_cancellable(
                 &cancel,
                 client::fetch_quotes(&assets, &cached_logos),
             ) {

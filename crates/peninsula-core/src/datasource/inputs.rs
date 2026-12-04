@@ -2,7 +2,7 @@ use super::{
     schema::{self, input_numeric_value},
     Definition, InputDefinition, InputType,
 };
-use crate::sdk::secrets::SecretStore;
+use peninsula_sdk::secrets::SecretStore;
 use serde_json::Value;
 use std::collections::BTreeMap;
 

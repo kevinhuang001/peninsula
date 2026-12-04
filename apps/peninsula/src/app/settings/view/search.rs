@@ -1,6 +1,6 @@
 use super::{AppPreferences, SettingsView, BORDER, ROW, SECONDARY_TEXT, TEXT};
-use crate::contracts::{ExtensionId, SearchOption, SettingSchema, SettingValue};
 use eframe::egui::{self, Color32, Stroke};
+use peninsula_contracts::{ExtensionId, SearchOption, SettingSchema, SettingValue};
 use std::time::{Duration, Instant};
 
 const SEARCH_DEBOUNCE: Duration = Duration::from_millis(350);

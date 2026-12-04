@@ -3,18 +3,16 @@ mod holiday;
 mod model;
 mod view;
 
-use crate::{
-    contracts::view::{CapsuleLayout, ColorSpec, ViewNode},
-    contracts::{
-        Action, Capability, CapsuleView, ContributionDescriptor, ContributionKind, Event,
-        ExecutionPolicy, ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification,
-        NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    sdk::ExtensionContext,
-};
 use chrono::{Datelike, NaiveDate, Timelike, Utc};
 use model::CalendarSettings;
+use peninsula_contracts::view::{CapsuleLayout, ColorSpec, ViewNode};
+use peninsula_contracts::{
+    Action, Capability, CapsuleView, ContributionDescriptor, ContributionKind, Event,
+    ExecutionPolicy, ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification,
+    NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
+};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::ExtensionContext;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -167,7 +165,7 @@ impl RuntimeExtension for CalendarExtension {
             4,
         )
         .with_size_hint(800.0, 320.0)
-        .with_widget_bounds(crate::contracts::view::WidgetBounds {
+        .with_widget_bounds(peninsula_contracts::view::WidgetBounds {
             min: [420.0, 280.0],
             max: [Some(1050.0), None],
             fit_height: true,

@@ -15,7 +15,7 @@ use self::{
     refresh::{restored_next_refresh, InFlightRequest, RequestQueue},
     storage::read_json,
 };
-use crate::contracts::Notification;
+use peninsula_contracts::Notification;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{

@@ -3,13 +3,11 @@ mod scheduler;
 #[cfg(test)]
 mod tests;
 
-use crate::contracts::mascot::{
+use peninsula_contracts::mascot::{
     MascotExpression, MascotMotion, MascotPose, MascotTrigger as Trigger, MotionPolicy,
 };
-use crate::{
-    contracts::view::{Node, Size, ViewNode},
-    contracts::{CapsuleView, ExtensionId},
-};
+use peninsula_contracts::view::{Node, Size, ViewNode};
+use peninsula_contracts::{CapsuleView, ExtensionId};
 use rand::Rng;
 use std::{
     collections::BTreeMap,

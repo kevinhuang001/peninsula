@@ -9,17 +9,15 @@ use self::{
     parcels::{Parcel, ShipmentChange, Snapshot},
     poller::{Platform, SyncError},
 };
-use crate::{
-    contracts::view::{Overflow, ScrollAxes, WidgetBounds},
-    contracts::{
-        Action, Capability, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
-        Notification, NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings,
-        WidgetView,
-    },
-    extension::{NotificationPresentationProvider, RuntimeExtension},
-    sdk::ExtensionContext,
-    sdk::{storage::StorageArea, tasks::TaskScope},
+use peninsula_contracts::view::{Overflow, ScrollAxes, WidgetBounds};
+use peninsula_contracts::{
+    Action, Capability, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
+    Notification, NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings,
+    WidgetView,
 };
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_sdk::ExtensionContext;
+use peninsula_sdk::{storage::StorageArea, tasks::TaskScope};
 use std::{
     path::PathBuf,
     sync::mpsc::{self, Receiver, TryRecvError},
@@ -78,7 +76,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             true,
             0,
         )
-        .with_execution_policy(crate::contracts::ExecutionPolicy::Interval(
+        .with_execution_policy(peninsula_contracts::ExecutionPolicy::Interval(
             Duration::from_millis(250),
         )),
     ]
@@ -219,8 +217,8 @@ fn invalidated() -> ExtensionOutput {
 }
 
 impl RuntimeExtension for KuaidiExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        let mut descriptor = crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        let mut descriptor = peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.kuaidi",
             "快递",
             "物流状态与取件通知",
@@ -235,7 +233,7 @@ impl RuntimeExtension for KuaidiExtension {
             )
             .range(1.0, f64::from(MAX_REFRESH_MINUTES))],
         );
-        descriptor.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        descriptor.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         descriptor.settings_version = 2;
         descriptor
     }
@@ -361,8 +359,8 @@ impl RuntimeExtension for KuaidiExtension {
             .then(|| widget::build(&self.sources, self.refresh.is_some()))
     }
 
-    fn doctor(&self) -> Vec<crate::contracts::DiagnosticCheck> {
-        use crate::contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
+    fn doctor(&self) -> Vec<peninsula_contracts::DiagnosticCheck> {
+        use peninsula_contracts::{DiagnosticCheck as Check, DiagnosticStatus as Status};
         let errors: Vec<_> = self
             .sources
             .iter()

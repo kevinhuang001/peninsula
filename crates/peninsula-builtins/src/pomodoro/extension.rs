@@ -1,14 +1,14 @@
 mod runtime;
 
 use super::timer::{Phase, Pomodoro};
-use crate::contracts::view::*;
-use crate::contracts::{
+use peninsula_contracts::view::*;
+use peninsula_contracts::{
     Action, CapsuleView, CapsuleVisibility, ContributionDescriptor, ContributionKind, Event,
     ExtensionId, ExtensionOutput, Notification, NotificationAction, NotificationAlertView,
     NotificationCenterItemView, NotificationPriority, ReloadPolicy, ScheduledTask, SettingSchema,
     SettingValue, Settings, ViewNode, WidgetView,
 };
-use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
 use std::time::{Instant, SystemTime};
 
 pub const WIDGET_ID: &str = "builtin.pomodoro/timer";
@@ -40,10 +40,10 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
         .with_dependency(ExtensionId::builtin(SERVICE_ID))
         .with_size_hint(300.0, 126.0)
         .with_capabilities(vec![
-            crate::contracts::Capability::View,
-            crate::contracts::Capability::Action,
-            crate::contracts::Capability::Schedule,
-            crate::contracts::Capability::Event,
+            peninsula_contracts::Capability::View,
+            peninsula_contracts::Capability::Action,
+            peninsula_contracts::Capability::Schedule,
+            peninsula_contracts::Capability::Event,
         ]),
         ContributionDescriptor::builtin(
             NOTIFICATION_ID,
@@ -54,8 +54,8 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
             1,
         )
         .with_capabilities(vec![
-            crate::contracts::Capability::Event,
-            crate::contracts::Capability::Action,
+            peninsula_contracts::Capability::Event,
+            peninsula_contracts::Capability::Action,
         ])
         .with_dependency(ExtensionId::builtin(SERVICE_ID)),
         ContributionDescriptor::builtin(
@@ -75,7 +75,7 @@ pub struct PomodoroExtension {
     restored: bool,
     auto_start: bool,
     alerts_enabled: bool,
-    timer_context: Option<crate::sdk::ExtensionContext>,
+    timer_context: Option<peninsula_sdk::ExtensionContext>,
 }
 
 impl Default for PomodoroExtension {

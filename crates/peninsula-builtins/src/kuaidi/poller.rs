@@ -1,5 +1,5 @@
 use super::parcels::Parcel;
-use crate::sdk::process::{ProcessExecutor, ProcessSpec};
+use peninsula_sdk::process::{ProcessExecutor, ProcessSpec};
 use serde_json::Value;
 use std::{collections::HashSet, path::Path, time::Duration};
 
@@ -33,7 +33,7 @@ impl Platform {
     pub fn collect(
         self,
         program: &Path,
-        cancellation: &crate::sdk::tasks::CancellationToken,
+        cancellation: &peninsula_sdk::tasks::CancellationToken,
     ) -> Result<Vec<Parcel>, SyncError> {
         let result = ProcessExecutor
             .run_with(
@@ -107,7 +107,7 @@ fn parse_rows(mut value: Value) -> Result<Vec<Parcel>, SyncError> {
 
 pub(super) fn check_plugin(
     program: &Path,
-    cancellation: &crate::sdk::tasks::CancellationToken,
+    cancellation: &peninsula_sdk::tasks::CancellationToken,
 ) -> Result<(), SyncError> {
     let output = ProcessExecutor
         .run_with(

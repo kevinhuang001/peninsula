@@ -55,8 +55,8 @@ impl WeatherPreferences {
 }
 
 impl WeatherPreferences {
-    pub fn schema() -> Vec<crate::contracts::SettingSchema> {
-        use crate::contracts::{SettingSchema as S, SettingValue as V};
+    pub fn schema() -> Vec<peninsula_contracts::SettingSchema> {
+        use peninsula_contracts::{SettingSchema as S, SettingValue as V};
         vec![
             S::new("auto_locate", V::Boolean(true), "自动定位"),
             S::new("refresh_minutes", V::Integer(10), "刷新间隔（分钟）").range(1.0, 180.0),
@@ -68,8 +68,8 @@ impl WeatherPreferences {
             .search_placeholder("搜索城市名称", 2),
         ]
     }
-    pub fn from_settings(settings: &crate::contracts::Settings) -> Self {
-        use crate::contracts::SettingValue as V;
+    pub fn from_settings(settings: &peninsula_contracts::Settings) -> Self {
+        use peninsula_contracts::SettingValue as V;
         let mut prefs = Self::default();
         if let Some(V::Boolean(v)) = settings.get("auto_locate") {
             prefs.auto_locate = *v;

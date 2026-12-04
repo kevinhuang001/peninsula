@@ -25,7 +25,7 @@ pub struct ApplicationSnapshot {
     pub name: String,
     path: Option<PathBuf>,
     processes: Vec<ProcessIdentity>,
-    pub icon: Option<crate::contracts::view::RasterImage>,
+    pub icon: Option<peninsula_contracts::view::RasterImage>,
     /// Percentage of the whole machine, matching the overview CPU meter.
     pub cpu_percent: f32,
     pub memory_bytes: u64,
@@ -72,12 +72,12 @@ impl Default for MetricsSampler {
 
 impl MetricsSampler {
     pub fn start(
-        tasks: &crate::sdk::tasks::TaskScope,
+        tasks: &peninsula_sdk::tasks::TaskScope,
         interval: std::time::Duration,
         details: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    ) -> std::io::Result<crate::sdk::worker::Worker<Snapshot>> {
+    ) -> std::io::Result<peninsula_sdk::worker::Worker<Snapshot>> {
         let mut sampler = None;
-        crate::sdk::worker::Worker::spawn_scoped_latest(
+        peninsula_sdk::worker::Worker::spawn_scoped_latest(
             tasks,
             "system-monitor",
             interval,

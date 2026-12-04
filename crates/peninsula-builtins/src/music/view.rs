@@ -1,5 +1,6 @@
 use super::{lyrics::Lyrics, platform::Playback, LyricsResult, WIDGET_SIZE};
-use crate::{contracts::view::*, contracts::Action};
+use peninsula_contracts::view::*;
+use peninsula_contracts::Action;
 use std::time::Instant;
 
 pub(super) fn capsule(

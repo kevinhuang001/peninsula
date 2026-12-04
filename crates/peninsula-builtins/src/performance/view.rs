@@ -1,5 +1,6 @@
 use super::sampler::Snapshot;
-use crate::{contracts::view::*, contracts::Action};
+use peninsula_contracts::view::*;
+use peninsula_contracts::Action;
 
 pub(super) fn memory_percent(s: &Snapshot) -> f32 {
     if s.memory_total == 0 {

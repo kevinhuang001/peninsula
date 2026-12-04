@@ -1,7 +1,7 @@
 //! Data source manager displayed in its own native viewport.
-use crate::core::datasource::{self, DataSourceManager, Definition, InputType, SourceSnapshot};
-use crate::ui::typography::Typography;
 use eframe::egui::{self, Align, Color32, Layout, RichText, Stroke, Vec2};
+use peninsula_core::datasource::{self, DataSourceManager, Definition, InputType, SourceSnapshot};
+use peninsula_ui::typography::Typography;
 use std::{collections::HashMap, fs, sync::mpsc};
 
 mod components;

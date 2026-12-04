@@ -3,11 +3,9 @@ use super::{
     model::{self, CalendarSettings},
     CalendarExtension,
 };
-use crate::{
-    contracts::view::*,
-    contracts::{Action, WidgetView},
-};
 use chrono::{Datelike, NaiveDate};
+use peninsula_contracts::view::*;
+use peninsula_contracts::{Action, WidgetView};
 
 fn text(value: impl Into<String>, size: f32, color: ColorSpec, bold: bool) -> ViewNode {
     ViewNode::text(

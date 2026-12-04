@@ -1,5 +1,5 @@
-use crate::contracts::mascot::MascotPose;
 use egui::{vec2, Painter, Rect, Shape, Stroke};
+use peninsula_contracts::mascot::MascotPose;
 use std::f32::consts::TAU;
 
 pub fn paint(painter: &Painter, rect: Rect, pose: MascotPose) {

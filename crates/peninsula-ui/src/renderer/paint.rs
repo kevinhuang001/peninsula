@@ -20,11 +20,12 @@ use super::{
     assets::{self, image},
     layout, point, Renderer, MAX_DEPTH,
 };
-use crate::{contracts::view::*, ui::icons::Icon, ui::typography::Typography};
+use crate::{icons::Icon, typography::Typography};
 use egui::{
     self, pos2, vec2, Color32, FontFamily, FontId, Id, Rect, Sense, Stroke, StrokeKind, Ui,
     UiBuilder, Vec2,
 };
+use peninsula_contracts::view::*;
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
     sync::Arc,

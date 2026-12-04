@@ -1,7 +1,7 @@
 use super::{capsule, IslandApp};
-use crate::contracts::NOTIFICATION_CENTER_ID;
-use crate::contracts::{ExtensionId, WidgetView};
 use eframe::egui::{self, Vec2};
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::{ExtensionId, WidgetView};
 use std::{sync::Arc, time::Instant};
 
 /// Widths are based on logical monitor points, so HiDPI scaling is already
@@ -109,7 +109,7 @@ impl IslandApp {
                     key,
                     width: view.bounds.fit_width.then(|| {
                         let limit = capsule::body_size(widget_limit[0], 0.0).x;
-                        (crate::ui::renderer::natural_content_width(
+                        (peninsula_ui::renderer::natural_content_width(
                             context,
                             &view.root,
                             limit,
@@ -149,7 +149,7 @@ impl IslandApp {
                 let measured = match cache.height {
                     Some((width, height)) if width == body_width => height,
                     _ => {
-                        let height = crate::ui::renderer::content_height(
+                        let height = peninsula_ui::renderer::content_height(
                             context,
                             &view.root,
                             body_width,
@@ -196,7 +196,7 @@ impl IslandApp {
 }
 
 pub(super) fn empty_widget_view() -> WidgetView {
-    use crate::contracts::view::*;
+    use peninsula_contracts::view::*;
     let mut view = WidgetView::new(
         ViewNode::text("扩展当前没有内容", TextStyle::default()).color(ColorSpec::MutedText),
         [300.0, 76.0],

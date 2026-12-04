@@ -126,7 +126,7 @@ impl DataSourceView {
         }
         ui.add_space(12.0);
         ui.horizontal(|ui| {
-            let tokens = crate::ui::palette::accent_tokens(ui.ctx());
+            let tokens = peninsula_ui::palette::accent_tokens(ui.ctx());
             if ui
                 .add(
                     egui::Button::new(RichText::new("授权并导入").color(tokens.on_accent))

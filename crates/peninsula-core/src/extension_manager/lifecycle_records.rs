@@ -1,4 +1,4 @@
-use crate::contracts::ExtensionId;
+use peninsula_contracts::ExtensionId;
 use std::{collections::HashMap, fs, io, path::PathBuf};
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]

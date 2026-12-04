@@ -3,13 +3,11 @@ use super::{
     widget_layout::{empty_widget_view, minimum_widget_size},
     IslandApp,
 };
-use crate::{
-    contracts::view::{Overflow, ScrollAxes},
-    contracts::NOTIFICATION_CENTER_ID,
-    contracts::{ActionInvocation, ExtensionId, WidgetView},
-    ui::renderer,
-};
 use eframe::egui::{self, pos2, vec2, Align2, FontId, Rect, Sense, Stroke, Vec2};
+use peninsula_contracts::view::{Overflow, ScrollAxes};
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::{ActionInvocation, ExtensionId, WidgetView};
+use peninsula_ui::renderer;
 use std::{sync::Arc, time::Instant};
 
 const GAP: f32 = 12.0;

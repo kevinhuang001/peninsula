@@ -1,6 +1,7 @@
 use super::*;
-use crate::{ui::icons::Icons, ui::renderer};
 use egui::{self, pos2, vec2, RawInput, Rect};
+use peninsula_ui::icons::Icons;
+use peninsula_ui::renderer;
 
 #[test]
 fn expanded_long_lyric_paints_one_complete_unelided_line() {

@@ -1,4 +1,4 @@
-use crate::contracts::ExtensionId;
+use peninsula_contracts::ExtensionId;
 use std::{
     collections::HashMap,
     fmt, io,

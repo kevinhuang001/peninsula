@@ -14,10 +14,10 @@ impl ExtensionManager {
                 continue;
             }
             let due = match self.registry.extensions()[owner].execution_policy {
-                crate::contracts::ExecutionPolicy::Interval(interval) => {
+                peninsula_contracts::ExecutionPolicy::Interval(interval) => {
                     Some(self.instances[owner].last_update.unwrap_or(now) + interval)
                 }
-                crate::contracts::ExecutionPolicy::WhenVisible if self.visible => {
+                peninsula_contracts::ExecutionPolicy::WhenVisible if self.visible => {
                     Some(now + Duration::from_secs(1))
                 }
                 _ => None,
@@ -31,7 +31,7 @@ impl ExtensionManager {
             }
         }
         for (id, run) in &self.contributions.runs {
-            use crate::contracts::ExecutionPolicy::*;
+            use peninsula_contracts::ExecutionPolicy::*;
             let due = match self.registry.get(id).map(|entry| entry.execution_policy) {
                 Some(Interval(interval)) => Some(run.last_update.unwrap_or(now) + interval),
                 Some(WhenVisible) if self.visible => Some(now + Duration::from_secs(1)),
@@ -131,12 +131,12 @@ impl ExtensionManager {
                 continue;
             }
             let due = match self.registry.extensions()[owner].execution_policy {
-                crate::contracts::ExecutionPolicy::EventDriven => false,
-                crate::contracts::ExecutionPolicy::WhenVisible => self.visible,
-                crate::contracts::ExecutionPolicy::OnEnable => {
+                peninsula_contracts::ExecutionPolicy::EventDriven => false,
+                peninsula_contracts::ExecutionPolicy::WhenVisible => self.visible,
+                peninsula_contracts::ExecutionPolicy::OnEnable => {
                     self.instances[owner].last_update.is_none()
                 }
-                crate::contracts::ExecutionPolicy::Interval(d) => self.instances[owner]
+                peninsula_contracts::ExecutionPolicy::Interval(d) => self.instances[owner]
                     .last_update
                     .is_none_or(|last| now.saturating_duration_since(last) >= d),
             };
@@ -151,7 +151,7 @@ impl ExtensionManager {
             .runs
             .iter_mut()
             .filter_map(|(id, run)| {
-                use crate::contracts::ExecutionPolicy::*;
+                use peninsula_contracts::ExecutionPolicy::*;
                 let due = match self.registry.get(id)?.execution_policy {
                     EventDriven => false,
                     WhenVisible => self.visible,
@@ -185,10 +185,10 @@ impl ExtensionManager {
 
     pub fn on_event(
         &mut self,
-        event: &crate::contracts::Event,
+        event: &peninsula_contracts::Event,
         now: Instant,
     ) -> Vec<ExtensionOutput> {
-        use crate::contracts::Event;
+        use peninsula_contracts::Event;
         if let Event::Custom(task) = event {
             if let Some((id, generation, local)) = task_owner(task) {
                 let Some(&owner) = self.owners.get(&id) else {
@@ -248,7 +248,7 @@ impl ExtensionManager {
         &mut self,
         id: &ExtensionId,
         expected_generation: Option<u64>,
-        event: &crate::contracts::Event,
+        event: &peninsula_contracts::Event,
         now: Instant,
     ) -> Option<ExtensionOutput> {
         let &owner = self.owners.get(id)?;
@@ -314,7 +314,7 @@ impl ExtensionManager {
                 };
                 if self.instances[owner].state == LifecycleState::Running && active {
                     self.instances[owner].owned_tasks.insert(task_id.clone());
-                    Some(crate::contracts::ScheduledTask { task_id, deadline })
+                    Some(peninsula_contracts::ScheduledTask { task_id, deadline })
                 } else {
                     canceled.push(task_id);
                     None

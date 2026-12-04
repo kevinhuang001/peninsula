@@ -1,5 +1,5 @@
-use crate::contracts::NOTIFICATION_CENTER_ID;
-use crate::contracts::{
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::{
     ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
 };
 use std::{
@@ -63,7 +63,7 @@ impl ExtensionRegistry {
                 "unsupported schema version".into(),
             ));
         }
-        crate::contracts::validate_schema(&descriptor.settings)
+        peninsula_contracts::validate_schema(&descriptor.settings)
             .map_err(|e| RegistrationError::InvalidSchema(descriptor.id.clone(), e))?;
         for contribution in &descriptor.contributions {
             validate_contribution(contribution)?;
@@ -198,7 +198,7 @@ fn validate_contribution(entry: &ContributionDescriptor) -> Result<(), Registrat
     if entry.title.trim().is_empty() {
         return Err(invalid("contribution title is empty".into()));
     }
-    crate::contracts::validate_schema(&entry.settings).map_err(invalid)
+    peninsula_contracts::validate_schema(&entry.settings).map_err(invalid)
 }
 
 fn validate_dependencies(

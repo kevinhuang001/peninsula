@@ -16,7 +16,7 @@ fn with_empty_feed(directory: PathBuf) -> RssExtension {
         selected: Some(feed.url.clone()),
         feeds: vec![feed],
         storage: Some(StorageArea::from_root(
-            crate::sdk::storage::AreaKind::Data,
+            peninsula_sdk::storage::AreaKind::Data,
             directory,
         )),
         ..Default::default()
@@ -77,14 +77,14 @@ fn failed_cache_writes_keep_the_previous_baseline_so_the_update_can_retry() {
     extension.receive_feed(0, incoming(2)).unwrap();
     let invalid_directory = tempfile::NamedTempFile::new().unwrap();
     extension.storage = Some(StorageArea::from_root(
-        crate::sdk::storage::AreaKind::Data,
+        peninsula_sdk::storage::AreaKind::Data,
         invalid_directory.path(),
     ));
     assert!(extension.receive_feed(0, incoming(3)).is_err());
     assert_eq!(extension.feeds[0].articles.len(), 2);
     assert!(!extension.feeds[0].seen_ids.contains("2"));
     extension.storage = Some(StorageArea::from_root(
-        crate::sdk::storage::AreaKind::Data,
+        peninsula_sdk::storage::AreaKind::Data,
         directory.path(),
     ));
     assert!(extension.receive_feed(0, incoming(3)).unwrap().is_some());
@@ -115,7 +115,7 @@ fn adding_refreshing_restoring_and_unsubscribing_work_through_extension_actions(
         write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
     });
     let root = tempfile::tempdir().unwrap();
-    let ctx = crate::sdk::HostContext::new(root.path().join("data"), root.path().join("config"))
+    let ctx = peninsula_sdk::HostContext::new(root.path().join("data"), root.path().join("config"))
         .unscoped();
     let mut extension = RssExtension::default();
     extension.on_start(&ctx).unwrap();

@@ -3,13 +3,11 @@ use accounts::account_modal;
 use accounts::sidebar;
 
 use super::{Account, EmailMessage, MailExtension, NotificationTarget};
-use crate::{
-    contracts::view::{
-        Align, ColorSpec, ContextMenuAction, Flow, FontSize, FontWeight, Node, ScrollAxes, Size,
-        Style, TextStyle, ViewNode, WidgetBounds, WidgetView,
-    },
-    contracts::Action,
+use peninsula_contracts::view::{
+    Align, ColorSpec, ContextMenuAction, Flow, FontSize, FontWeight, Node, ScrollAxes, Size, Style,
+    TextStyle, ViewNode, WidgetBounds, WidgetView,
 };
+use peninsula_contracts::Action;
 
 fn text(value: impl Into<String>, size: f32, color: ColorSpec) -> ViewNode {
     ViewNode::text(

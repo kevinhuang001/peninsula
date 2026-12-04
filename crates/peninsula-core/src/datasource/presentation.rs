@@ -4,12 +4,10 @@ use super::{
     IconSpec, ManagedSource,
 };
 use super::{timestamp_ms, InputDefinition, DEFAULT_MIN_ALERT_INTERVAL_MS};
-use crate::{
-    contracts::view::{CapsuleLayout, ColorSpec, FontSize, FontWeight, TextStyle},
-    contracts::{CapsuleView, ExtensionId, ViewNode},
-};
 use base64::{engine::general_purpose::STANDARD, Engine};
 use image::GenericImageView;
+use peninsula_contracts::view::{CapsuleLayout, ColorSpec, FontSize, FontWeight, TextStyle};
+use peninsula_contracts::{CapsuleView, ExtensionId, ViewNode};
 use serde_json::Value;
 use std::{collections::BTreeMap, time::Instant};
 
@@ -211,7 +209,7 @@ fn capsule_view_for(
 ) -> CapsuleView {
     let leading = source.icon_asset().map_or_else(
         || ViewNode::icon("chart", 18.0),
-        |asset| ViewNode::new(crate::contracts::view::Node::Image { asset }),
+        |asset| ViewNode::new(peninsula_contracts::view::Node::Image { asset }),
     );
     let text = ViewNode::text(
         formatted.to_owned(),
@@ -238,7 +236,7 @@ fn capsule_view_for(
                 .color(ColorSpec::SecondaryText),
                 text,
             ],
-            crate::contracts::view::Flow {
+            peninsula_contracts::view::Flow {
                 gap: Some(0.0),
                 ..Default::default()
             },
@@ -252,8 +250,8 @@ fn capsule_view_for(
         CapsuleLayout {
             leading_size: [18.0, 18.0],
             gap: 5.0,
-            content_size: crate::contracts::view::SizeSpec {
-                width: crate::contracts::view::Size::Auto,
+            content_size: peninsula_contracts::view::SizeSpec {
+                width: peninsula_contracts::view::Size::Auto,
                 ..Default::default()
             },
             ..Default::default()

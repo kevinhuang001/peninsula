@@ -23,6 +23,3 @@ pub mod worker;
 
 pub use context::SdkContext;
 pub use lifecycle::{ExtensionContext, HostContext};
-
-use peninsula_contracts as contracts;
-use peninsula_platform as platform;

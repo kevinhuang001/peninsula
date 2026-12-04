@@ -1,8 +1,8 @@
 use super::*;
 
 impl RuntimeExtension for PomodoroExtension {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        let mut d = crate::contracts::ExtensionDescriptor::builtin(
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        let mut d = peninsula_contracts::ExtensionDescriptor::builtin(
             "builtin.pomodoro",
             "番茄钟",
             "专注与休息计时",
@@ -22,10 +22,10 @@ impl RuntimeExtension for PomodoroExtension {
             SettingValue::Boolean(true),
             "自动开始下一轮",
         ));
-        d.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
+        d.execution_policy = peninsula_contracts::ExecutionPolicy::EventDriven;
         d
     }
-    fn on_start(&mut self, context: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_start(&mut self, context: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         if !self.restored {
             let path = context
                 .extension_data_dir(&ExtensionId::builtin("builtin.pomodoro"))
@@ -39,7 +39,7 @@ impl RuntimeExtension for PomodoroExtension {
         }
         Ok(())
     }
-    fn on_stop(&mut self, context: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_stop(&mut self, context: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         if self.timer.running {
             self.timer.toggle_at(Instant::now());
         }
@@ -53,7 +53,7 @@ impl RuntimeExtension for PomodoroExtension {
     }
     fn on_contribution_start(
         &mut self,
-        context: &crate::sdk::ExtensionContext,
+        context: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -67,7 +67,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_contribution_stop(
         &mut self,
-        context: &crate::sdk::ExtensionContext,
+        context: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -79,7 +79,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_contribution_state(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         active: &std::collections::BTreeMap<ExtensionId, Settings>,
     ) {
         self.alerts_enabled = active.contains_key(&ExtensionId::builtin(NOTIFICATION_ID));
@@ -87,7 +87,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_contribution_event(
         &mut self,
-        _: &crate::sdk::ExtensionContext,
+        _: &peninsula_sdk::ExtensionContext,
         id: &ExtensionId,
         event: &Event,
         now: Instant,
@@ -115,25 +115,25 @@ impl RuntimeExtension for PomodoroExtension {
         )]
         .into()
     }
-    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
-        use crate::contracts::mascot::MascotExpression as E;
+    fn mascot_expressions(&self) -> Vec<peninsula_contracts::mascot::MascotExpression> {
+        use peninsula_contracts::mascot::MascotExpression as E;
         vec![
             E::state(
                 "focusing",
                 "phase",
                 "focus",
-                crate::contracts::mascot::MascotMotion::Focused,
+                peninsula_contracts::mascot::MascotMotion::Focused,
             ),
             E::state(
                 "resting",
                 "phase",
                 "break",
-                crate::contracts::mascot::MascotMotion::Sleepy,
+                peninsula_contracts::mascot::MascotMotion::Sleepy,
             ),
             E::event(
                 "celebrating",
                 "timer.completed",
-                crate::contracts::mascot::MascotMotion::Celebrate,
+                peninsula_contracts::mascot::MascotMotion::Celebrate,
             ),
         ]
     }
@@ -305,7 +305,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_settings_changed(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
         settings: &Settings,
         _policy: ReloadPolicy,

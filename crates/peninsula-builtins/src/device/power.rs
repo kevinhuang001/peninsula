@@ -1,5 +1,5 @@
 //! Power sampling stays independent of GPU/driver queries and process scans.
-use crate::sdk::worker::Worker;
+use peninsula_sdk::worker::Worker;
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -10,7 +10,7 @@ pub(crate) struct PowerSnapshot {
 }
 
 pub(super) fn start(
-    tasks: &crate::sdk::tasks::TaskScope,
+    tasks: &peninsula_sdk::tasks::TaskScope,
 ) -> std::io::Result<Worker<PowerSnapshot>> {
     Worker::spawn_scoped_latest(tasks, "battery", Duration::from_millis(250), |_| sample())
 }
@@ -105,7 +105,7 @@ fn linux_external_power(root: &std::path::Path) -> Option<bool> {
 
 #[cfg(target_os = "macos")]
 fn mac_external_power() -> Option<bool> {
-    let output = crate::platform::process::command("pmset")
+    let output = peninsula_platform::process::command("pmset")
         .args(["-g", "batt"])
         .output()
         .ok()?;

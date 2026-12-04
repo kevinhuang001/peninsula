@@ -1,8 +1,8 @@
-use crate::ui::{
+use eframe::egui::{self, Color32};
+use peninsula_ui::{
     palette::{self, TextPalette},
     typography::{TextScale, Typography},
 };
-use eframe::egui::{self, Color32};
 
 pub(super) const TEXT: Color32 = TextPalette::DEFAULT.primary;
 pub(super) const SECONDARY_TEXT: Color32 = TextPalette::DEFAULT.secondary;

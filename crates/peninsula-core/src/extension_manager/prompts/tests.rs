@@ -1,5 +1,5 @@
 use super::*;
-use crate::contracts::ViewNode;
+use peninsula_contracts::ViewNode;
 
 fn prompt(owner: &'static str) -> Prompt {
     Prompt::new(

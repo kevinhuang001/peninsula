@@ -2,12 +2,10 @@ use super::{
     components::{form_surface, form_width, runtime_row, section_title},
     DataSourceView,
 };
-use crate::{
-    app::settings::{core_toggle, AppPreferences},
-    contracts::{ExtensionId, SettingValue, Settings},
-    core::datasource::{self, SourceSnapshot},
-};
+use crate::app::settings::{core_toggle, AppPreferences};
 use eframe::egui;
+use peninsula_contracts::{ExtensionId, SettingValue, Settings};
+use peninsula_core::datasource::{self, SourceSnapshot};
 
 impl DataSourceView {
     /// These are the same contribution preferences shown in Settings.

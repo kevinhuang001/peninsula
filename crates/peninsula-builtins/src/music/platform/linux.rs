@@ -22,7 +22,7 @@ impl Backend {
     pub fn observe(
         &mut self,
         previous: Option<&str>,
-        artwork_scope: Option<&crate::sdk::tasks::TaskScope>,
+        artwork_scope: Option<&peninsula_sdk::tasks::TaskScope>,
     ) -> Result<Option<Playback>, String> {
         if artwork_scope.is_none() {
             self.artwork = artwork::Cache::default();
@@ -187,7 +187,7 @@ fn snapshot(
 fn apply_artwork(
     cache: &mut artwork::Cache,
     (mut playback, url): (Playback, Option<String>),
-    tasks: Option<&crate::sdk::tasks::TaskScope>,
+    tasks: Option<&peninsula_sdk::tasks::TaskScope>,
 ) -> Playback {
     playback.artwork = url.as_deref().and_then(|url| {
         let source = url.to_owned();

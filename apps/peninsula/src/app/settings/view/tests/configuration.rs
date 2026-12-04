@@ -94,7 +94,7 @@ fn stopped_extension_forms_are_editable_and_switching_plugins_keeps_values() {
 
 #[test]
 fn market_notification_settings_show_one_shared_interval_and_asset_rules() {
-    use crate::contracts::{ContributionDescriptor, SettingSchema};
+    use peninsula_contracts::{ContributionDescriptor, SettingSchema};
     let ctx = egui::Context::default();
     let mut prefs = AppPreferences::default();
     let id = ExtensionId::builtin("builtin.market/assets/stock/AAPL/price-alert");
@@ -223,7 +223,7 @@ fn market_notification_settings_show_one_shared_interval_and_asset_rules() {
 
 #[test]
 fn generic_number_text_accepts_decimals_and_rejects_invalid_values() {
-    use crate::contracts::SettingSchema;
+    use peninsula_contracts::SettingSchema;
     let schema = SettingSchema::new("value", SettingValue::Float(0.0), "数值")
         .range(0.0, 1_000_000.0)
         .number_text("例如 150.50");
@@ -269,7 +269,7 @@ fn notification_price_edit_is_reported_as_dirty_to_the_app_save_pipeline() {
     };
     // AppPreferences::default() has only the static registry; at runtime the
     // Market owner registers AAPL through its dynamic contribution snapshot.
-    let (_, dynamic) = crate::builtins::runtimes()
+    let (_, dynamic) = peninsula_builtins::runtimes()
         .into_iter()
         .find(|runtime| runtime.descriptor().id.as_str() == "builtin.market")
         .expect("market runtime")
@@ -312,7 +312,7 @@ fn number_text_drafts_keep_stored_values_in_sync_with_visible_valid_prices() {
     let ctx = egui::Context::default();
     let owner = ExtensionId::builtin("builtin.market/assets/stock/AAPL/price-alert");
     let field =
-        crate::contracts::SettingSchema::new("threshold", SettingValue::Float(0.0), "目标价格")
+        peninsula_contracts::SettingSchema::new("threshold", SettingValue::Float(0.0), "目标价格")
             .range(0.0, 1_000_000.0)
             .number_text("例如 150.50")
             .activation_positive();

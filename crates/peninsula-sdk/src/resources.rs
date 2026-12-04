@@ -1,4 +1,4 @@
-use crate::contracts::ExtensionId;
+use peninsula_contracts::ExtensionId;
 
 /// A package-local asset identifier. It is deliberately not an arbitrary path.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]

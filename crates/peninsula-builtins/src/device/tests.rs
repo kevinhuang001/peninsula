@@ -1,5 +1,5 @@
 use super::*;
-use crate::contracts::{ContributionKind, ExtensionId};
+use peninsula_contracts::{ContributionKind, ExtensionId};
 
 #[test]
 fn device_is_one_extension_with_independent_capsule_and_two_prompts() {
@@ -40,7 +40,7 @@ fn device_is_one_extension_with_independent_capsule_and_two_prompts() {
 
 #[test]
 fn changing_device_prompt_settings_keeps_battery_capsule_independent() {
-    let ctx = crate::sdk::HostContext::new(std::path::PathBuf::new(), std::path::PathBuf::new())
+    let ctx = peninsula_sdk::HostContext::new(std::path::PathBuf::new(), std::path::PathBuf::new())
         .unscoped();
     let mut device = DeviceExtension::default();
     let settings = [

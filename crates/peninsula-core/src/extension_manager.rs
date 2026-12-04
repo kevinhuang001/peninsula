@@ -18,15 +18,15 @@ pub use search::SettingSearchResult;
 use search::SettingSearches;
 
 use crate::{
-    contracts::{
-        Action, ContributionKind, ExtensionId, ExtensionOutput, Notification, NotificationAction,
-        NotificationPresentation, Prompt, ReloadPolicy, Settings, WidgetView,
-    },
-    core::registry::ExtensionRegistry,
-    core::{contribution_catalog::ContributionCatalog, settings::SettingsStore, views::ViewCache},
-    extension::RuntimeExtension,
-    sdk::{ExtensionContext, HostContext},
+    contribution_catalog::ContributionCatalog, registry::ExtensionRegistry,
+    settings::SettingsStore, views::ViewCache,
 };
+use peninsula_contracts::{
+    Action, ContributionKind, ExtensionId, ExtensionOutput, Notification, NotificationAction,
+    NotificationPresentation, Prompt, ReloadPolicy, Settings, WidgetView,
+};
+use peninsula_extension::RuntimeExtension;
+use peninsula_sdk::{ExtensionContext, HostContext};
 use std::{
     collections::{BTreeMap, HashMap},
     path::PathBuf,
@@ -42,7 +42,7 @@ pub struct ExtensionManager {
     registry_revision: u64,
     contribution_revision: u64,
     visible: bool,
-    motion_policy: crate::contracts::mascot::MotionPolicy,
+    motion_policy: peninsula_contracts::mascot::MotionPolicy,
     instances: Vec<ExtensionInstance>,
     lifecycle: LifecycleManager,
     context: HostContext,
@@ -258,16 +258,16 @@ impl Drop for ExtensionManager {
             let context = self.context.scoped_at(id, instance.generation);
             context.sdk().tasks().cancel();
             if let Err(error) = instance.runtime.on_stop(&context) {
-                crate::sdk::diagnostics::emit(
+                peninsula_sdk::diagnostics::emit(
                     Some(id),
-                    crate::sdk::diagnostics::Level::Error,
+                    peninsula_sdk::diagnostics::Level::Error,
                     &format!("Extension on_stop failed: {error}"),
                 );
             }
             if !self.context.shutdown_tasks(&context) {
-                crate::sdk::diagnostics::emit(
+                peninsula_sdk::diagnostics::emit(
                     Some(id),
-                    crate::sdk::diagnostics::Level::Error,
+                    peninsula_sdk::diagnostics::Level::Error,
                     "Extension tasks exceeded the shutdown deadline",
                 );
             }

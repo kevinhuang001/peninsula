@@ -1,6 +1,7 @@
 use super::*;
-use crate::{ui::icons::Icons, ui::renderer};
 use egui::{self, pos2, vec2, Rect};
+use peninsula_ui::icons::Icons;
+use peninsula_ui::renderer;
 
 #[test]
 fn continuous_fill_matches_charge_at_capsule_and_prompt_sizes() {

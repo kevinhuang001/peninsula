@@ -1,4 +1,4 @@
-use crate::contracts::view::RasterImage;
+use peninsula_contracts::view::RasterImage;
 use std::{
     io::Cursor,
     sync::Arc,
@@ -20,9 +20,9 @@ pub(super) struct Cache {
 impl Cache {
     pub fn get(
         &mut self,
-        tasks: &crate::sdk::tasks::TaskScope,
+        tasks: &peninsula_sdk::tasks::TaskScope,
         key: &str,
-        load: impl FnOnce(&crate::sdk::tasks::CancellationToken) -> Option<Vec<u8>> + Send + 'static,
+        load: impl FnOnce(&peninsula_sdk::tasks::CancellationToken) -> Option<Vec<u8>> + Send + 'static,
     ) -> Artwork {
         if self.key != key {
             *self = Self {
@@ -92,7 +92,7 @@ fn decode(data: &[u8]) -> Option<RasterImage> {
 #[cfg(target_os = "linux")]
 pub(super) fn read_url(
     raw: &str,
-    cancellation: &crate::sdk::tasks::CancellationToken,
+    cancellation: &peninsula_sdk::tasks::CancellationToken,
 ) -> Option<Vec<u8>> {
     use std::{fs::File, io::Read};
     let url = url::Url::parse(raw).ok()?;
@@ -111,7 +111,7 @@ pub(super) fn read_url(
                 .ok()?;
             (bytes.len() as u64 <= MAX_BYTES).then_some(bytes)
         }
-        "http" | "https" => crate::sdk::http::run_cancellable(cancellation, async {
+        "http" | "https" => peninsula_sdk::http::run_cancellable(cancellation, async {
             let timeout = Duration::from_secs(2);
             let client = reqwest::Client::builder()
                 .connect_timeout(timeout)

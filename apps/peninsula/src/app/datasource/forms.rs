@@ -4,8 +4,8 @@ use super::{
     },
     DataSourceView,
 };
-use crate::core::datasource::{self, DataSourceManager, InputType, SourceSnapshot};
 use eframe::egui::{self, Align, Layout, Vec2};
+use peninsula_core::datasource::{self, DataSourceManager, InputType, SourceSnapshot};
 use serde_json::Value;
 use std::time::Duration;
 

@@ -3,16 +3,16 @@ mod runtime;
 mod feed;
 mod view;
 
-use crate::contracts::{
+use feed::{article_html, Article, Feed};
+use peninsula_contracts::{
     Action, ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
     ExtensionOutput, Notification, NotificationAction, NotificationKey, NotificationPriority,
     ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
 };
-use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
-use crate::platform::webview as reader;
-use crate::sdk::ExtensionContext;
-use crate::sdk::{storage::StorageArea, tasks::TaskScope};
-use feed::{article_html, Article, Feed};
+use peninsula_extension::{NotificationPresentationProvider, RuntimeExtension};
+use peninsula_platform::webview as reader;
+use peninsula_sdk::ExtensionContext;
+use peninsula_sdk::{storage::StorageArea, tasks::TaskScope};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
@@ -55,7 +55,7 @@ impl Fetcher {
                         break;
                     }
                     let result =
-                        match crate::sdk::http::run_cancellable(&cancelled, feed::fetch(&url)) {
+                        match peninsula_sdk::http::run_cancellable(&cancelled, feed::fetch(&url)) {
                             Ok(Some(result)) => result,
                             Ok(None) => break,
                             Err(error) => Err(error.to_string()),

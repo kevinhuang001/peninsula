@@ -1,21 +1,21 @@
-use crate::contracts::{
+use peninsula_contracts::{
     Action, CapsuleView, DiagnosticCheck, Event, ExtensionId, ExtensionOutput, Notification,
     NotificationAction, NotificationAlertView, NotificationCenterItemView, ReloadPolicy,
     SearchOption, Settings, WidgetView, WidgetVisibility,
 };
 
 pub type SettingSearchTask = Box<
-    dyn FnOnce(crate::sdk::tasks::CancellationToken) -> Result<Vec<SearchOption>, String> + Send,
+    dyn FnOnce(peninsula_sdk::tasks::CancellationToken) -> Result<Vec<SearchOption>, String> + Send,
 >;
 
 /// Notification extensions supply data for both surfaces. The App owns the
 /// egui layout and never invokes extension business code while painting.
 pub trait NotificationPresentationProvider {
     fn alert_view(&self, notification: &Notification) -> NotificationAlertView {
-        crate::contracts::NotificationPresentation::from_notification(notification).alert
+        peninsula_contracts::NotificationPresentation::from_notification(notification).alert
     }
     fn center_item_view(&self, notification: &Notification) -> NotificationCenterItemView {
-        crate::contracts::NotificationPresentation::from_notification(notification).center_item
+        peninsula_contracts::NotificationPresentation::from_notification(notification).center_item
     }
     fn on_notification_action(
         &mut self,
@@ -32,48 +32,48 @@ pub trait NotificationPresentationProvider {
 /// In-process extension runtime used by the built-in extensions. Its surface
 /// is data-only so the App can render views without knowing feature IDs.
 pub trait RuntimeExtension: NotificationPresentationProvider {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor;
-    fn registration_descriptor(&self) -> crate::contracts::ExtensionDescriptor {
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor;
+    fn registration_descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
         let d = self.descriptor();
         let service = !matches!(
             d.execution_policy,
-            crate::contracts::ExecutionPolicy::EventDriven
-                | crate::contracts::ExecutionPolicy::WhenVisible
+            peninsula_contracts::ExecutionPolicy::EventDriven
+                | peninsula_contracts::ExecutionPolicy::WhenVisible
         ) || d.contributions.iter().any(|c| {
             c.capabilities
-                .contains(&crate::contracts::Capability::Schedule)
+                .contains(&peninsula_contracts::Capability::Schedule)
         });
         let events = d.contributions.iter().any(|c| {
             c.capabilities
-                .contains(&crate::contracts::Capability::Event)
+                .contains(&peninsula_contracts::Capability::Event)
                 || c.capabilities
-                    .contains(&crate::contracts::Capability::Schedule)
+                    .contains(&peninsula_contracts::Capability::Schedule)
         });
         d.with_runtime_contributions(service, events, &self.mascot_expressions())
     }
-    fn set_motion_policy(&mut self, _policy: crate::contracts::mascot::MotionPolicy) {}
+    fn set_motion_policy(&mut self, _policy: peninsula_contracts::mascot::MotionPolicy) {}
     fn mascot_state(&self) -> std::collections::BTreeMap<String, String> {
         Default::default()
     }
-    fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
+    fn mascot_expressions(&self) -> Vec<peninsula_contracts::mascot::MascotExpression> {
         Vec::new()
     }
-    fn on_install(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_install(&mut self, _ctx: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_enable(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_enable(&mut self, _ctx: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_start(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_start(&mut self, _ctx: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_stop(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_stop(&mut self, _ctx: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_disable(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_disable(&mut self, _ctx: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_uninstall(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
+    fn on_uninstall(&mut self, _ctx: &peninsula_sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
     fn update(&mut self, _now: std::time::Instant) -> ExtensionOutput {
@@ -100,7 +100,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     fn dynamic_contributions(
         &self,
         _accepted_revision: Option<u64>,
-    ) -> Option<(u64, Vec<crate::contracts::ContributionDescriptor>)> {
+    ) -> Option<(u64, Vec<peninsula_contracts::ContributionDescriptor>)> {
         None
     }
     fn on_action(&mut self, _action: Action, _now: std::time::Instant) -> ExtensionOutput {
@@ -110,7 +110,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     /// next launch; Reload lets the extension reload any owned resources.
     fn on_settings_changed(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
         _settings: &Settings,
         _policy: ReloadPolicy,
@@ -123,21 +123,21 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
 
     fn on_contribution_start(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
     ) -> Result<(), String> {
         Ok(())
     }
     fn on_contribution_stop(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
     ) -> Result<(), String> {
         Ok(())
     }
     fn on_contribution_update(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
         _now: std::time::Instant,
     ) -> ExtensionOutput {
@@ -146,7 +146,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
 
     fn on_contribution_event(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
         _event: &Event,
         _now: std::time::Instant,
@@ -155,7 +155,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     }
     fn on_contribution_action(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _id: &ExtensionId,
         action: Action,
         now: std::time::Instant,
@@ -167,7 +167,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     /// Inactive or unconfigured contributions are absent from the snapshot.
     fn on_contribution_state(
         &mut self,
-        _ctx: &crate::sdk::ExtensionContext,
+        _ctx: &peninsula_sdk::ExtensionContext,
         _active: &std::collections::BTreeMap<ExtensionId, Settings>,
     ) {
     }
@@ -188,5 +188,6 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     fn setting_search(&self, _provider: &str, _query: &str) -> Option<SettingSearchTask> {
         None
     }
-    fn on_notifications_committed(&mut self, _notifications: &[crate::contracts::Notification]) {}
+    fn on_notifications_committed(&mut self, _notifications: &[peninsula_contracts::Notification]) {
+    }
 }

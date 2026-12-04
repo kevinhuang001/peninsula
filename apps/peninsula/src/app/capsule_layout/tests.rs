@@ -2,10 +2,8 @@ use super::{
     fitted_widths, item_widths, width, CapsuleItem, CAPSULE_HEIGHT, CHIP_HEIGHT,
     HORIZONTAL_PADDING, ITEM_GAP, MAX_WIDTH,
 };
-use crate::{
-    app::settings::AppPreferences,
-    contracts::{CapsuleView, ContributionKind, ExtensionId, ViewNode},
-};
+use crate::app::settings::AppPreferences;
+use peninsula_contracts::{CapsuleView, ContributionKind, ExtensionId, ViewNode};
 
 fn available_views() -> Vec<CapsuleView> {
     crate::app::runtime::registry()
@@ -61,7 +59,7 @@ fn prompt_owns_the_whole_capsule_width_without_capsule_chip_padding() {
     let mut item = CapsuleItem::from(&view);
     item.exclusive = true;
     item.prompt = Some(
-        crate::contracts::Prompt::new(
+        peninsula_contracts::Prompt::new(
             view.source_extension_id.clone(),
             view.id.clone(),
             view.content.clone(),

@@ -1,5 +1,5 @@
 use super::SyncState;
-use crate::sdk::storage::{AreaKind, StorageArea};
+use peninsula_sdk::storage::{AreaKind, StorageArea};
 use std::collections::BTreeMap;
 
 fn counts(values: &[(&str, u64)]) -> BTreeMap<String, u64> {

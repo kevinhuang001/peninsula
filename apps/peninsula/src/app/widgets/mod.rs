@@ -1,4 +1,4 @@
-use crate::contracts::ExtensionId;
+use peninsula_contracts::ExtensionId;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Direction {
@@ -37,7 +37,7 @@ pub(super) fn key_direction(input: &eframe::egui::InputState) -> Option<Directio
 }
 
 pub fn default_widget_id() -> ExtensionId {
-    ExtensionId::builtin(crate::contracts::NOTIFICATION_CENTER_ID)
+    ExtensionId::builtin(peninsula_contracts::NOTIFICATION_CENTER_ID)
 }
 
 pub(super) fn next_widget(

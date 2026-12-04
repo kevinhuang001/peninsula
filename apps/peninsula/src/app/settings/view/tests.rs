@@ -3,8 +3,8 @@ mod geometry;
 mod navigation;
 
 use super::*;
-use crate::contracts::SettingValue;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput};
+use peninsula_contracts::SettingValue;
 
 fn frame(
     ctx: &egui::Context,

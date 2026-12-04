@@ -1,6 +1,7 @@
 use super::{layout, Renderer};
-use crate::{contracts::ViewNode, ui::icons::Icons};
+use crate::icons::Icons;
 use egui::{Rect, Ui, Vec2};
+use peninsula_contracts::ViewNode;
 
 pub use super::mascot::paint as paint_mascot;
 

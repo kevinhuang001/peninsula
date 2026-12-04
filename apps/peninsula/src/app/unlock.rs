@@ -1,10 +1,8 @@
 use super::{capsule, capsule_layout, IslandApp, WINDOW_TOP_PADDING};
-use crate::{
-    contracts::mascot::{MascotMotion, MotionPolicy},
-    core::mascot::UnlockMascotState,
-    sdk::secrets::{SecretStore, SecretsError},
-};
 use eframe::egui;
+use peninsula_contracts::mascot::{MascotMotion, MotionPolicy};
+use peninsula_core::mascot::UnlockMascotState;
+use peninsula_sdk::secrets::{SecretStore, SecretsError};
 use std::{
     sync::mpsc::{self, Receiver, TryRecvError},
     time::{Duration, Instant},
@@ -101,7 +99,7 @@ pub(super) fn mascot_rect(rect: egui::Rect) -> egui::Rect {
     egui::Rect::from_center_size(
         rect.left_center() + egui::vec2(27.0, 0.0),
         egui::vec2(
-            crate::core::mascot::SLOT_WIDTH - 6.0,
+            peninsula_core::mascot::SLOT_WIDTH - 6.0,
             capsule_layout::CHIP_HEIGHT,
         ),
     )
@@ -220,7 +218,7 @@ impl IslandApp {
                     if !editable {
                         controls.disable();
                     }
-                    let accent = crate::ui::palette::accent_tokens(context);
+                    let accent = peninsula_ui::palette::accent_tokens(context);
                     let button = controls.put(
                         confirm,
                         egui::Button::new(
@@ -260,11 +258,11 @@ impl IslandApp {
                                 (edit + TYPING_TIMEOUT).saturating_duration_since(now),
                             );
                         }
-                        let _ = crate::ui::renderer::show_capsule(
+                        let _ = peninsula_ui::renderer::show_capsule(
                             ui,
                             mascot_rect(rect),
-                            &crate::contracts::ExtensionId::builtin(
-                                crate::core::mascot::MASCOT_SLOT_ID,
+                            &peninsula_contracts::ExtensionId::builtin(
+                                peninsula_core::mascot::MASCOT_SLOT_ID,
                             ),
                             &self.runtime.mascot.node(),
                             &self.icons,

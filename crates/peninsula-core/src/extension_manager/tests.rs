@@ -1,6 +1,6 @@
 use super::*;
-use crate::contracts::NOTIFICATION_CENTER_ID;
-use crate::contracts::{
+use peninsula_contracts::NOTIFICATION_CENTER_ID;
+use peninsula_contracts::{
     Capability, ContributionDescriptor as C, ExecutionPolicy, ExtensionDescriptor as D,
     ScheduledTask, SettingSchema, SettingValue,
 };
@@ -17,7 +17,7 @@ struct Probe {
     observations: Arc<Mutex<Observations>>,
     fail: bool,
 }
-impl crate::extension::NotificationPresentationProvider for Probe {}
+impl peninsula_extension::NotificationPresentationProvider for Probe {}
 impl RuntimeExtension for Probe {
     fn descriptor(&self) -> D {
         let mut d = D::builtin(
@@ -75,16 +75,16 @@ impl RuntimeExtension for Probe {
         self.observations.lock().unwrap().updates += 1;
         Default::default()
     }
-    fn on_event(&mut self, _: &crate::contracts::Event, _: Instant) -> ExtensionOutput {
+    fn on_event(&mut self, _: &peninsula_contracts::Event, _: Instant) -> ExtensionOutput {
         self.observations.lock().unwrap().events += 1;
         Default::default()
     }
-    fn capsule_views(&self) -> Vec<crate::contracts::CapsuleView> {
+    fn capsule_views(&self) -> Vec<peninsula_contracts::CapsuleView> {
         ["test.module/capsule.a", "test.module/capsule.b"]
-            .map(|id| crate::contracts::CapsuleView {
+            .map(|id| peninsula_contracts::CapsuleView {
                 id: ExtensionId::builtin(id),
                 source_extension_id: ExtensionId::builtin("test.module"),
-                content: crate::contracts::ViewNode::text("", Default::default()),
+                content: peninsula_contracts::ViewNode::text("", Default::default()),
                 visibility: Default::default(),
                 min_width: 10.0,
                 preferred_width: 10.0,
@@ -122,10 +122,10 @@ fn host(root: &std::path::Path, probe: Probe) -> ExtensionManager {
     )
 }
 struct DynamicProbe;
-impl crate::extension::NotificationPresentationProvider for DynamicProbe {}
+impl peninsula_extension::NotificationPresentationProvider for DynamicProbe {}
 impl RuntimeExtension for DynamicProbe {
-    fn descriptor(&self) -> crate::contracts::ExtensionDescriptor {
-        use crate::contracts::{ContributionDescriptor, ExecutionPolicy, ExtensionDescriptor};
+    fn descriptor(&self) -> peninsula_contracts::ExtensionDescriptor {
+        use peninsula_contracts::{ContributionDescriptor, ExecutionPolicy, ExtensionDescriptor};
         let service = ContributionDescriptor::builtin(
             "test.dynamic/service",
             ContributionKind::BackgroundService,
@@ -145,11 +145,11 @@ impl RuntimeExtension for DynamicProbe {
     fn dynamic_contributions(
         &self,
         accepted: Option<u64>,
-    ) -> Option<(u64, Vec<crate::contracts::ContributionDescriptor>)> {
+    ) -> Option<(u64, Vec<peninsula_contracts::ContributionDescriptor>)> {
         if accepted == Some(0) {
             return None;
         }
-        use crate::contracts::{ContributionDescriptor, SettingSchema, SettingValue};
+        use peninsula_contracts::{ContributionDescriptor, SettingSchema, SettingValue};
         let service = ExtensionId::builtin("test.dynamic/service");
         Some((
             0,
@@ -199,7 +199,7 @@ impl RuntimeExtension for DynamicProbe {
         &mut self,
         _: &ExtensionContext,
         id: &ExtensionId,
-        _: &crate::contracts::Event,
+        _: &peninsula_contracts::Event,
         _: Instant,
     ) -> ExtensionOutput {
         ExtensionOutput {
@@ -234,9 +234,12 @@ fn shared_service_survives_one_consumer_and_old_timers_cannot_cross_generations(
     let fresh = host.drain_context_tasks().schedule[0].task_id.clone();
     assert_ne!(previous, fresh);
     assert!(host
-        .on_event(&crate::contracts::Event::Custom(previous), Instant::now())
+        .on_event(
+            &peninsula_contracts::Event::Custom(previous),
+            Instant::now()
+        )
         .is_empty());
-    let outputs = host.on_event(&crate::contracts::Event::Custom(fresh), Instant::now());
+    let outputs = host.on_event(&peninsula_contracts::Event::Custom(fresh), Instant::now());
     assert_eq!(outputs[0].invalidated, vec![service]);
 }
 
@@ -329,7 +332,7 @@ fn stop_is_idempotent_and_removes_all_contributions_subscriptions_and_tasks() {
     assert!(h.capsule_views(now).is_empty());
     assert!(h
         .on_event(
-            &crate::contracts::Event::Custom("test.module::1::deadline".into()),
+            &peninsula_contracts::Event::Custom("test.module::1::deadline".into()),
             now
         )
         .is_empty());
@@ -354,11 +357,11 @@ fn stop_is_idempotent_and_removes_all_contributions_subscriptions_and_tasks() {
         .task_id;
     assert!(h
         .on_event(
-            &crate::contracts::Event::Custom("test.module::1::deadline".into()),
+            &peninsula_contracts::Event::Custom("test.module::1::deadline".into()),
             now
         )
         .is_empty());
-    h.on_event(&crate::contracts::Event::Custom(fresh), now);
+    h.on_event(&peninsula_contracts::Event::Custom(fresh), now);
     assert_eq!(log.lock().unwrap().events, 1);
 }
 #[test]

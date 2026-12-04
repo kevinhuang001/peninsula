@@ -1,9 +1,7 @@
 use super::{ExtensionManager, LifecycleState};
-use crate::{
-    contracts::{ExtensionId, SearchOption},
-    extension::SettingSearchTask,
-    sdk::tasks::{CancellationToken, TaskScope},
-};
+use peninsula_contracts::{ExtensionId, SearchOption};
+use peninsula_extension::SettingSearchTask;
+use peninsula_sdk::tasks::{CancellationToken, TaskScope};
 use std::{
     collections::HashMap,
     panic::{catch_unwind, AssertUnwindSafe},

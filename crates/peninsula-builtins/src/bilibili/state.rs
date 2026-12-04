@@ -1,4 +1,4 @@
-use crate::sdk::storage::StorageArea;
+use peninsula_sdk::storage::StorageArea;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -15,14 +15,16 @@ pub struct SyncState {
 }
 
 impl SyncState {
-    pub fn load_storage(storage: &StorageArea) -> Result<Self, crate::sdk::storage::StorageError> {
+    pub fn load_storage(
+        storage: &StorageArea,
+    ) -> Result<Self, peninsula_sdk::storage::StorageError> {
         Ok(storage.read_json("unread-counts.json")?.unwrap_or_default())
     }
 
     pub fn save_storage(
         &self,
         storage: &StorageArea,
-    ) -> Result<(), crate::sdk::storage::StorageError> {
+    ) -> Result<(), peninsula_sdk::storage::StorageError> {
         storage.write_json("unread-counts.json", self)
     }
 

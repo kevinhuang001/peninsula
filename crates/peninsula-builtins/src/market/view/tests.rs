@@ -1,6 +1,8 @@
 use super::*;
-use crate::{contracts::ExtensionId, ui::icons::Icons, ui::renderer};
 use egui::{self, pos2, vec2, Rect};
+use peninsula_contracts::ExtensionId;
+use peninsula_ui::icons::Icons;
+use peninsula_ui::renderer;
 
 #[test]
 fn market_header_is_capsule_and_prices_are_centered_under_their_headers() {

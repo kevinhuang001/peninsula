@@ -1,7 +1,7 @@
 use super::*;
 
-fn context(root: &std::path::Path) -> crate::sdk::HostContext {
-    crate::sdk::HostContext::new(root.join("data"), root.join("config"))
+fn context(root: &std::path::Path) -> peninsula_sdk::HostContext {
+    peninsula_sdk::HostContext::new(root.join("data"), root.join("config"))
 }
 
 #[test]

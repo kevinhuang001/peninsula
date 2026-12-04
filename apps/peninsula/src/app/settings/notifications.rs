@@ -5,10 +5,10 @@ use super::{
     theme::{BORDER, SECONDARY_TEXT},
     AppPreferences,
 };
-use crate::contracts::{
+use eframe::egui::{self, Stroke};
+use peninsula_contracts::{
     ActivationRule, ContributionDescriptor, ContributionKind, ExtensionId, SettingSchema,
 };
-use eframe::egui::{self, Stroke};
 use std::collections::HashMap;
 
 /// Derive the second-level menu from declared notification contributions.
@@ -116,7 +116,7 @@ pub(super) fn options(
                     let values = prefs
                         .contribution_values
                         .entry(entry.id.clone())
-                        .or_insert_with(|| crate::contracts::settings_defaults(&entry.settings));
+                        .or_insert_with(|| peninsula_contracts::settings_defaults(&entry.settings));
                     for field in &entry.settings {
                         if let Some(default) = &field.default {
                             values
