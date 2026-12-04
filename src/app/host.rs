@@ -9,27 +9,36 @@ use std::time::{Duration, Instant};
 
 impl IslandApp {
     pub(super) fn update_datasources(&mut self, context: &egui::Context, now: Instant) {
-        self.datasource_icons.sync(context, &mut self.datasources);
+        self.datasource_icons
+            .sync(context, &mut self.runtime.datasources);
         let source_owner = ExtensionId::builtin(CATALOG_OWNER);
-        self.extensions
-            .sync_external_contributions(&source_owner, self.datasources.contributions());
-        self.datasources.apply_contributions(&self.extensions);
-        let repaint = context.clone();
-        for pending_alert in self
+        self.runtime
+            .extensions
+            .sync_external_contributions(&source_owner, self.runtime.datasources.contributions());
+        self.runtime
             .datasources
-            .poll(now, &self.secret_store, move || repaint.request_repaint())
+            .apply_contributions(&self.runtime.extensions);
+        let repaint = context.clone();
+        for pending_alert in
+            self.runtime
+                .datasources
+                .poll(now, &self.runtime.secret_store, move || {
+                    repaint.request_repaint()
+                })
         {
             if !self
+                .runtime
                 .extensions
                 .accepts_notification(&pending_alert.notification.source_id)
                 || !self
+                    .runtime
                     .datasources
                     .accepts_notification(&pending_alert.notification.source_id)
             {
                 continue;
             }
             let notification_id = pending_alert.notification.id.clone();
-            if let Err(error) = self.datasources.prepare_alert(
+            if let Err(error) = self.runtime.datasources.prepare_alert(
                 &pending_alert.source_id,
                 &notification_id,
                 pending_alert.alerted_at_ms,
@@ -37,9 +46,13 @@ impl IslandApp {
                 eprintln!("Unable to prepare data-source alert persistence: {error}");
                 continue;
             }
-            match self.notifications.try_publish(pending_alert.notification) {
+            match self
+                .runtime
+                .notifications
+                .try_publish(pending_alert.notification)
+            {
                 Ok(accepted) => {
-                    if let Err(error) = self.datasources.alert_accepted(
+                    if let Err(error) = self.runtime.datasources.alert_accepted(
                         &pending_alert.source_id,
                         &notification_id,
                         pending_alert.alerted_at_ms,
@@ -47,12 +60,15 @@ impl IslandApp {
                         eprintln!("Unable to persist data-source alert time: {error}");
                     }
                     if accepted {
-                        self.scheduler.on_event(Event::NotificationPublished);
+                        self.runtime
+                            .scheduler
+                            .on_event(Event::NotificationPublished);
                         context.request_repaint();
                     }
                 }
                 Err(error) => {
-                    self.datasources
+                    self.runtime
+                        .datasources
                         .cancel_pending_alert(&pending_alert.source_id, &notification_id);
                     eprintln!("Unable to accept data-source notification: {error}");
                 }
@@ -61,13 +77,14 @@ impl IslandApp {
     }
 
     pub(super) fn update_extensions(&mut self, context: &egui::Context, now: Instant) {
-        self.extensions
-            .set_visible(self.state.expanded && !self.settings_open);
-        for output in self.extensions.update(now) {
+        self.runtime
+            .extensions
+            .set_visible(self.capsule_state.state.expanded && !self.surfaces.settings_open);
+        for output in self.runtime.extensions.update(now) {
             self.apply_extension_output(output, context);
         }
-        for result in self.extensions.take_setting_search_results() {
-            self.settings_view.apply_search_result(
+        for result in self.runtime.extensions.take_setting_search_results() {
+            self.surfaces.settings_view.apply_search_result(
                 &result.extension_id,
                 &result.setting_key,
                 &result.query,
@@ -75,19 +92,19 @@ impl IslandApp {
             );
             context.request_repaint();
         }
-        let context_tasks = self.extensions.drain_context_tasks();
+        let context_tasks = self.runtime.extensions.drain_context_tasks();
         self.apply_extension_output(context_tasks, context);
-        self.scheduler.due_tasks(now);
-        let events: Vec<_> = self.scheduler.drain_events().collect();
+        self.runtime.scheduler.due_tasks(now);
+        let events: Vec<_> = self.runtime.scheduler.drain_events().collect();
         for event in events {
-            for output in self.extensions.on_event(&event, now) {
+            for output in self.runtime.extensions.on_event(&event, now) {
                 self.apply_extension_output(output, context);
             }
         }
 
         if self
             .preferences
-            .sync_contributions(self.extensions.registry())
+            .sync_contributions(self.runtime.extensions.registry())
         {
             if let Err(error) = self.preferences.save() {
                 eprintln!("Unable to save contribution preferences: {error}");
@@ -96,7 +113,7 @@ impl IslandApp {
         }
 
         self.preferences
-            .read_contribution_settings(&self.extensions);
+            .read_contribution_settings(&self.runtime.extensions);
     }
 
     pub(super) fn apply_extension_output(
@@ -115,39 +132,49 @@ impl IslandApp {
             || !output.events.is_empty()
             || !output.mascot_events.is_empty();
         for extension_id in output.invalidated {
-            self.scheduler.invalidate(&extension_id);
+            self.runtime.scheduler.invalidate(&extension_id);
         }
         for task_id in output.cancel_tasks {
-            self.scheduler.cancel(&task_id);
+            self.runtime.scheduler.cancel(&task_id);
         }
         for task in output.schedule {
-            self.scheduler.schedule_at(&task.task_id, task.deadline);
+            self.runtime
+                .scheduler
+                .schedule_at(&task.task_id, task.deadline);
         }
         for event in output.events {
-            self.scheduler.on_event(event);
+            self.runtime.scheduler.on_event(event);
         }
         for event in &output.mascot_events {
             if self.preferences.mascot_enabled {
-                self.mascot
-                    .event(event, &self.extensions.mascot_sources(), Instant::now());
+                self.runtime.mascot.event(
+                    event,
+                    &self.runtime.extensions.mascot_sources(),
+                    Instant::now(),
+                );
             }
         }
         for key in &output.resolved_notifications {
-            self.notifications.acknowledge(key);
+            self.runtime.notifications.acknowledge(key);
         }
         let accepted: Vec<_> = output
             .notifications
             .into_iter()
             .filter(|notification| {
-                self.notifications
+                self.runtime
+                    .notifications
                     .publish_if_enabled(notification.clone(), |id| {
-                        self.extensions.accepts_notification(id)
+                        self.runtime.extensions.accepts_notification(id)
                     })
             })
             .collect();
         if !accepted.is_empty() {
-            self.extensions.on_notifications_committed(&accepted);
-            self.scheduler.on_event(Event::NotificationPublished);
+            self.runtime
+                .extensions
+                .on_notifications_committed(&accepted);
+            self.runtime
+                .scheduler
+                .on_event(Event::NotificationPublished);
         }
         if repaint {
             context.request_repaint();
@@ -165,7 +192,10 @@ impl IslandApp {
             return;
         }
 
-        let (dispatcher, extensions) = (&mut self.action_dispatcher, &mut self.extensions);
+        let (dispatcher, extensions) = (
+            &mut self.runtime.action_dispatcher,
+            &mut self.runtime.extensions,
+        );
         let mut output = None;
         let result = dispatcher.dispatch(invocation, |action| {
             match extensions.on_action(&action.source_extension_id, action.action.clone(), now) {
@@ -196,28 +226,31 @@ impl IslandApp {
         // Active services, visible views and Core deadlines determine the next wake.
         // With no running source or pending transition, egui can sleep until input.
         let animated = handoff_active
-            || self.state.animating()
-            || self.state.hover_pending()
-            || !self.widget_height.settled()
+            || self.capsule_state.state.animating()
+            || self.capsule_state.state.hover_pending()
+            || !self.capsule_state.widget_height.settled()
             || dragging;
-        let extension_wake = self.extensions.next_wake(
+        let extension_wake = self.runtime.extensions.next_wake(
             now,
-            !self.state.expanded,
-            (self.state.expanded && !self.settings_open).then_some(&self.active_widget),
+            !self.capsule_state.state.expanded,
+            (self.capsule_state.state.expanded && !self.surfaces.settings_open)
+                .then_some(&self.capsule_state.active_widget),
         );
         let quiet_wake = (!self.preferences.quiet_hours.periods().is_empty())
             .then_some(now + Duration::from_secs(30));
         let wake = self
+            .runtime
             .scheduler
             .next_deadline()
             .into_iter()
-            .chain(self.datasources.next_wake())
+            .chain(self.runtime.datasources.next_wake())
             .chain(extension_wake)
             .chain(quiet_wake)
-            .chain(self.notifications.next_deadline())
+            .chain(self.runtime.notifications.next_deadline())
             .chain(
-                self.settings_open
-                    .then(|| self.settings_view.next_search_wake())
+                self.surfaces
+                    .settings_open
+                    .then(|| self.surfaces.settings_view.next_search_wake())
                     .flatten(),
             )
             .chain(animated.then_some(now + Duration::from_millis(16)))

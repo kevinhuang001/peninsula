@@ -22,6 +22,8 @@ mod mascot_rendering_tests;
 mod notification;
 mod platform;
 mod preference_sync;
+mod runtime;
+use runtime::ApplicationRuntime;
 mod settings;
 mod state;
 mod trackpad;
@@ -38,42 +40,48 @@ use window::widget_limit;
 
 const INITIAL_WINDOW_SIZE: [f32; 2] = [720.0, 372.0];
 const WINDOW_TOP_PADDING: f32 = 4.0;
-struct IslandApp {
-    notifications: NotificationManager,
-    datasources: DataSourceManager,
-    datasource_icons: datasource::icons::DataSourceIcons,
+struct CapsuleState {
+    state: IslandState,
+    fitted_measure: Option<FittedMeasure>,
+    last_expanded_width: Option<f32>,
+    page_switch_from: Option<egui::Rect>,
+    active_widget: ExtensionId,
+    widget_height: animation::Spring,
+    page_edge_grace: Option<(egui::Rect, Instant)>,
+}
+
+struct WindowState {
+    window_drag: platform::WindowDrag,
+    hover_focus: platform::HoverFocus,
+    trackpad_swipe: trackpad::TrackpadSwipe,
+    #[cfg(target_os = "macos")]
+    scroll_monitor: Option<platform::ScrollMonitor>,
+    last_platform_check: Option<Instant>,
+    window_size: Vec2,
+    monitor_size: Option<Vec2>,
+}
+
+struct Surfaces {
     datasource_view: datasource::DataSourceView,
     datasource_open: bool,
-    secret_store: crate::sdk::secrets::SecretStore,
-    unlock: unlock::UnlockView,
-    scheduler: Scheduler,
-    action_dispatcher: ActionDispatcher,
-    extensions: ExtensionManager,
-    mascot: crate::core::mascot::MascotHost,
-    state: IslandState,
-    icons: Icons,
-    preferences: AppPreferences,
     settings_view: SettingsView,
     settings_open: bool,
     dashboard_open: bool,
     notification_center_page: usize,
     center_view: Option<((u64, usize), Arc<WidgetView>)>,
-    fitted_measure: Option<FittedMeasure>,
     alert_surface: Option<(NotificationKey, notification::AlertSurface)>,
-    last_expanded_width: Option<f32>,
-    page_switch_from: Option<egui::Rect>,
-    window_drag: platform::WindowDrag,
-    hover_focus: platform::HoverFocus,
-    active_widget: ExtensionId,
-    widget_height: animation::Spring,
-    trackpad_swipe: trackpad::TrackpadSwipe,
-    #[cfg(target_os = "macos")]
-    scroll_monitor: Option<platform::ScrollMonitor>,
-    page_edge_grace: Option<(egui::Rect, Instant)>,
     quiet_bypassed: bool,
-    last_platform_check: Option<Instant>,
-    window_size: Vec2,
-    monitor_size: Option<Vec2>,
+}
+
+struct IslandApp {
+    datasource_icons: datasource::icons::DataSourceIcons,
+    unlock: unlock::UnlockView,
+    icons: Icons,
+    preferences: AppPreferences,
+    runtime: ApplicationRuntime,
+    capsule_state: CapsuleState,
+    window_state: WindowState,
+    surfaces: Surfaces,
 }
 
 impl IslandApp {
@@ -119,41 +127,49 @@ impl IslandApp {
             &secret_keys,
         );
         Self {
-            notifications,
-            datasources,
             datasource_icons: Default::default(),
-            datasource_view: datasource::DataSourceView::default(),
-            datasource_open: false,
-            secret_store,
             unlock: Default::default(),
-            scheduler: Scheduler::default(),
-            action_dispatcher: ActionDispatcher::default(),
-            extensions,
-            mascot: Default::default(),
-            state: IslandState::default(),
             icons: Icons::load(context),
             preferences,
-            settings_view,
-            settings_open: false,
-            dashboard_open: false,
-            notification_center_page: 0,
-            center_view: None,
-            fitted_measure: None,
-            alert_surface: None,
-            last_expanded_width: None,
-            page_switch_from: None,
-            window_drag: platform::WindowDrag::default(),
-            hover_focus: platform::HoverFocus::default(),
-            active_widget: active_widget.clone(),
-            widget_height: animation::Spring::new(initial_widget_height),
-            trackpad_swipe: trackpad::TrackpadSwipe::default(),
-            #[cfg(target_os = "macos")]
-            scroll_monitor: None,
-            page_edge_grace: None,
-            quiet_bypassed: false,
-            last_platform_check: None,
-            window_size,
-            monitor_size: None,
+            runtime: ApplicationRuntime {
+                notifications,
+                datasources,
+                secret_store,
+                scheduler: Scheduler::default(),
+                action_dispatcher: ActionDispatcher::default(),
+                extensions,
+                mascot: Default::default(),
+            },
+            capsule_state: CapsuleState {
+                state: IslandState::default(),
+                fitted_measure: None,
+                last_expanded_width: None,
+                page_switch_from: None,
+                active_widget: active_widget.clone(),
+                widget_height: animation::Spring::new(initial_widget_height),
+                page_edge_grace: None,
+            },
+            window_state: WindowState {
+                window_drag: platform::WindowDrag::default(),
+                hover_focus: platform::HoverFocus::default(),
+                trackpad_swipe: trackpad::TrackpadSwipe::default(),
+                #[cfg(target_os = "macos")]
+                scroll_monitor: None,
+                last_platform_check: None,
+                window_size,
+                monitor_size: None,
+            },
+            surfaces: Surfaces {
+                datasource_view: datasource::DataSourceView::default(),
+                datasource_open: false,
+                settings_view,
+                settings_open: false,
+                dashboard_open: false,
+                notification_center_page: 0,
+                center_view: None,
+                alert_surface: None,
+                quiet_bypassed: false,
+            },
         }
     }
 }

@@ -30,7 +30,7 @@ impl IslandApp {
         else {
             return;
         };
-        self.monitor_size = Some(monitor);
+        self.window_state.monitor_size = Some(monitor);
         let mut size = (monitor * SCREEN_FRACTION).floor().max(Vec2::splat(1.0));
         // A lyric may exceed the normal widget canvas. Keep room for the
         // spring overshoot as well, so the native window cannot crop it.
@@ -40,7 +40,7 @@ impl IslandApp {
             .x
             .max((capsule_width * 1.08).ceil())
             .min((monitor.x - 8.0).max(1.0));
-        if self.window_size == size {
+        if self.window_state.window_size == size {
             return;
         }
         context.send_viewport_cmd(egui::ViewportCommand::InnerSize(size));
@@ -49,12 +49,13 @@ impl IslandApp {
             let position = egui::pos2(rect.center().x - size.x * 0.5, rect.top());
             context.send_viewport_cmd(egui::ViewportCommand::OuterPosition(position));
         }
-        self.window_size = size;
+        self.window_state.window_size = size;
     }
 
     pub(super) fn screen_size(&self) -> Vec2 {
-        self.monitor_size
-            .unwrap_or(self.window_size / SCREEN_FRACTION)
+        self.window_state
+            .monitor_size
+            .unwrap_or(self.window_state.window_size / SCREEN_FRACTION)
     }
 
     pub(super) fn surface_limit(&self) -> [f32; 2] {
@@ -63,11 +64,12 @@ impl IslandApp {
 
     pub(super) fn configure_window(&mut self, frame: &eframe::Frame, now: Instant) {
         if self
+            .window_state
             .last_platform_check
             .is_none_or(|last| now.duration_since(last) >= Duration::from_secs(1))
         {
             platform::configure_floating_window(frame);
-            self.last_platform_check = Some(now);
+            self.window_state.last_platform_check = Some(now);
         }
     }
 
@@ -80,10 +82,10 @@ impl IslandApp {
         alert_visible: bool,
         now: Instant,
     ) {
-        if let Some(previous) = self.page_switch_from.take() {
+        if let Some(previous) = self.capsule_state.page_switch_from.take() {
             let next = capsule::resized_bounds(previous, widget.width, widget.height);
-            if self.state.expanded
-                && !self.settings_open
+            if self.capsule_state.state.expanded
+                && !self.surfaces.settings_open
                 && !alert_visible
                 && (next.height() + 1.0 < previous.height()
                     || next.width() + 1.0 < previous.width())
@@ -95,8 +97,9 @@ impl IslandApp {
                 )
                 && !platform::pointer_inside(frame, Some(next), pointer, context.pixels_per_point())
             {
-                self.state.defer_collapse_after_shrink();
-                self.page_edge_grace = Some((previous, now + Duration::from_millis(1000)));
+                self.capsule_state.state.defer_collapse_after_shrink();
+                self.capsule_state.page_edge_grace =
+                    Some((previous, now + Duration::from_millis(1000)));
             }
         }
     }
@@ -119,14 +122,24 @@ impl IslandApp {
             widget_ids,
             widget_view,
         } = input;
-        let dragging = self.window_drag.update(frame);
-        let can_turn_page = self.state.expanded && !alert_visible && !self.settings_open;
-        let grace_rect = self.page_edge_grace.take().filter(|(rect, deadline)| {
-            can_turn_page
-                && now < *deadline
-                && platform::pointer_inside(frame, Some(*rect), pointer, context.pixels_per_point())
-        });
-        self.page_edge_grace = grace_rect;
+        let dragging = self.window_state.window_drag.update(frame);
+        let can_turn_page =
+            self.capsule_state.state.expanded && !alert_visible && !self.surfaces.settings_open;
+        let grace_rect = self
+            .capsule_state
+            .page_edge_grace
+            .take()
+            .filter(|(rect, deadline)| {
+                can_turn_page
+                    && now < *deadline
+                    && platform::pointer_inside(
+                        frame,
+                        Some(*rect),
+                        pointer,
+                        context.pixels_per_point(),
+                    )
+            });
+        self.capsule_state.page_edge_grace = grace_rect;
         let swipe_region = match grace_rect {
             Some((previous, _)) => {
                 Some(interactive_rect.map_or(previous, |rect| rect.union(previous)))
@@ -142,11 +155,11 @@ impl IslandApp {
 
         let hovering =
             platform::pointer_inside(frame, interactive_rect, pointer, context.pixels_per_point());
-        if self.hover_focus.entered(hovering) {
+        if self.window_state.hover_focus.entered(hovering) {
             context.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
         if hovering && alert_visible {
-            self.notifications.keep_alert_visible(now);
+            self.runtime.notifications.keep_alert_visible(now);
         }
         let (scroll, time, modifiers) =
             context.input(|input| (input.raw_scroll_delta, input.time, input.modifiers));
@@ -161,26 +174,35 @@ impl IslandApp {
             && modifiers == egui::Modifiers::NONE;
         #[cfg(target_os = "macos")]
         let native_samples = {
-            if self.scroll_monitor.is_none() {
-                self.scroll_monitor = platform::ScrollMonitor::new(frame);
+            if self.window_state.scroll_monitor.is_none() {
+                self.window_state.scroll_monitor = platform::ScrollMonitor::new(frame);
             }
-            self.scroll_monitor
+            self.window_state
+                .scroll_monitor
                 .as_ref()
                 .map_or_else(Vec::new, platform::ScrollMonitor::drain)
         };
         let mut directions = Vec::new();
         #[cfg(target_os = "macos")]
         for &(phase, delta) in &native_samples {
-            directions.extend(self.trackpad_swipe.phased(phase, delta, eligible));
+            directions.extend(
+                self.window_state
+                    .trackpad_swipe
+                    .phased(phase, delta, eligible),
+            );
         }
         #[cfg(target_os = "macos")]
         let use_raw_scroll = native_samples.is_empty();
         #[cfg(not(target_os = "macos"))]
         let use_raw_scroll = true;
         if use_raw_scroll {
-            directions.extend(self.trackpad_swipe.update(scroll, time, eligible));
+            directions.extend(
+                self.window_state
+                    .trackpad_swipe
+                    .update(scroll, time, eligible),
+            );
         }
-        if can_turn_page && &self.active_widget == page_before_input {
+        if can_turn_page && &self.capsule_state.active_widget == page_before_input {
             if let Some(direction) = context
                 .input(widgets::key_direction)
                 .filter(|_| !context.wants_keyboard_input())
@@ -189,21 +211,21 @@ impl IslandApp {
                 directions.push(direction);
             }
             for direction in directions {
-                self.active_widget =
-                    widgets::next_widget(&self.active_widget, widget_ids, direction);
+                self.capsule_state.active_widget =
+                    widgets::next_widget(&self.capsule_state.active_widget, widget_ids, direction);
                 context.request_repaint();
             }
         }
-        if &self.active_widget != page_before_input && swipe_hovering {
-            self.page_switch_from = swipe_region;
+        if &self.capsule_state.active_widget != page_before_input && swipe_hovering {
+            self.capsule_state.page_switch_from = swipe_region;
         }
         if drag_started {
-            self.window_drag.begin(frame, context);
+            self.window_state.window_drag.begin(frame, context);
         }
         if !handoff_active
-            && self.state.observe_interaction(
+            && self.capsule_state.state.observe_interaction(
                 hovering || dragging || alert_visible || menu_rect.is_some(),
-                self.settings_open,
+                self.surfaces.settings_open,
                 dt,
             )
         {
