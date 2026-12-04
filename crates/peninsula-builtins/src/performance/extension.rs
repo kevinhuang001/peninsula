@@ -345,7 +345,7 @@ impl RuntimeExtension for PerformanceExtension {
             for (visible, arrow, speed) in rates {
                 if visible {
                     transmitting = transmitting.max(speed);
-                    lines.push(super::super::capsule_detail(format!(
+                    lines.push(crate::shared::capsule_detail(format!(
                         "{arrow} {}",
                         format_speed(speed)
                     )));
@@ -425,7 +425,7 @@ fn processor_capsule(icon: &str, percent: Option<f32>, color: ColorSpec) -> View
     });
     ViewNode::capsule(
         leading,
-        super::super::capsule_value(
+        crate::shared::capsule_value(
             percent.map_or_else(|| "—".into(), |value| format!("{value:.0}%")),
             true,
         ),

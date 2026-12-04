@@ -239,7 +239,7 @@ impl RuntimeExtension for WeatherExtension {
             source_extension_id: ExtensionId::builtin(WIDGET_ID),
             content: ViewNode::capsule(
                 weather_icon(icon, 25.0),
-                crate::capsule_value(label, false),
+                crate::shared::capsule_value(label, false),
                 CapsuleLayout {
                     leading_size: [25.0, 26.0],
                     gap: 5.0,

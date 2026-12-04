@@ -250,8 +250,11 @@ impl RuntimeExtension for PomodoroExtension {
                 .sized(Size::Fixed(26.0), Size::Fixed(26.0)),
                 ViewNode::column(
                     vec![
-                        crate::capsule_value(format_time(self.timer.remaining_at(now)), true),
-                        crate::capsule_detail(if self.timer.running {
+                        crate::shared::capsule_value(
+                            format_time(self.timer.remaining_at(now)),
+                            true,
+                        ),
+                        crate::shared::capsule_detail(if self.timer.running {
                             "剩余时间"
                         } else {
                             "已暂停"

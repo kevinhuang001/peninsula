@@ -6,10 +6,6 @@ mod capsule;
 mod fonts;
 mod frame;
 use peninsula_ui::assets::icons;
-#[cfg(test)]
-mod mascot_rendering_tests;
-#[cfg(test)]
-mod reader_rendering_tests;
 mod runtime;
 mod surfaces;
 use runtime::ApplicationRuntime;

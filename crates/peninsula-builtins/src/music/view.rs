@@ -19,7 +19,7 @@ pub(super) fn capsule(
     let indicator = equalizer(playing);
     ViewNode::capsule(
         indicator,
-        super::super::capsule_value(text, false),
+        crate::shared::capsule_value(text, false),
         CapsuleLayout {
             leading_size: [32.0, 24.0],
             width: Size::Fill(1.0),

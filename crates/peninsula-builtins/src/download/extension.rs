@@ -221,7 +221,7 @@ impl RuntimeExtension for DownloadExtension {
             ("下载完成".into(), download.filename())
         } else {
             (
-                crate::format::format_speed(download.bytes_per_second),
+                crate::shared::format::format_speed(download.bytes_per_second),
                 format!("下载中 · {size}"),
             )
         };
@@ -229,8 +229,8 @@ impl RuntimeExtension for DownloadExtension {
             leading,
             ViewNode::column(
                 vec![
-                    super::super::capsule_value(title, false).color(ColorSpec::PrimaryText),
-                    super::super::capsule_detail(detail),
+                    crate::shared::capsule_value(title, false).color(ColorSpec::PrimaryText),
+                    crate::shared::capsule_detail(detail),
                 ],
                 Flow {
                     gap: Some(0.0),

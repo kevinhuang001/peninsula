@@ -1,4 +1,4 @@
-use crate::format::format_speed;
+use crate::shared::format::format_speed;
 
 #[test]
 fn speed_uses_readable_si_units() {

@@ -73,7 +73,7 @@ pub(super) fn build(sources: &[Source; 2], refreshing: bool) -> WidgetView {
         content.push(ViewNode::new(Node::Table(table)));
     }
     let refresh = ViewNode::row(
-        vec![super::super::refresh_button(refreshing)],
+        vec![crate::shared::refresh_button(refreshing)],
         Flow {
             justify: Justify::End,
             ..Default::default()

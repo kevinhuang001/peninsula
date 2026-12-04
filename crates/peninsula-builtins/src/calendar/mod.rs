@@ -275,7 +275,7 @@ impl RuntimeExtension for CalendarExtension {
             source_extension_id: ExtensionId::builtin(CAPSULE_ID),
             content: ViewNode::capsule(
                 ViewNode::icon("calendar", 17.0).color(ColorSpec::Accent),
-                super::capsule_value(text, false),
+                crate::shared::capsule_value(text, false),
                 CapsuleLayout {
                     leading_size: [18.0, 20.0],
                     gap: 5.0,

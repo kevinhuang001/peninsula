@@ -23,7 +23,7 @@ pub(super) fn capsule_view(twelve_hour: bool, show_date: bool) -> CapsuleView {
         source_extension_id: ExtensionId::builtin(CLOCK_ID),
         content: ViewNode::capsule(
             ViewNode::svg(clock_svg(time.hour(), time.minute()), 18.0).color(ColorSpec::Warning),
-            super::super::capsule_value(
+            crate::shared::capsule_value(
                 format!(
                     "{:02}:{:02}{}{}",
                     if twelve_hour {

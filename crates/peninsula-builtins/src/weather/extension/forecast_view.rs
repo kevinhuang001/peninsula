@@ -48,7 +48,7 @@ pub(super) fn weather_root(
                 9.5,
                 ColorSpec::SecondaryText,
             ),
-            crate::refresh_button(refreshing),
+            crate::shared::refresh_button(refreshing),
         ],
         Flow {
             justify: Justify::SpaceBetween,
@@ -331,7 +331,7 @@ pub(super) fn loading_root(auto_locate: bool, refreshing: bool) -> ViewNode {
                 11.0,
                 ColorSpec::SecondaryText,
             ),
-            crate::refresh_button(refreshing),
+            crate::shared::refresh_button(refreshing),
         ],
         6.0,
     )
@@ -351,7 +351,7 @@ pub(super) fn error_root(error: &str, refreshing: bool) -> ViewNode {
             )
             .color(ColorSpec::SecondaryText)
             .sized(Size::Fill(1.0), Size::Auto),
-            crate::refresh_button(refreshing),
+            crate::shared::refresh_button(refreshing),
         ],
         7.0,
     )
