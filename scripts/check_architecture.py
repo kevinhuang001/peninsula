@@ -89,10 +89,10 @@ def check_crates(metadata):
 
 def check_builtin_imports(root):
     """Catch named sibling-module paths inside the built-ins package."""
-    base = root / "crates" / "peninsula-builtins" / "src" / "builtins"
+    base = root / "crates" / "peninsula-builtins" / "src"
     extensions = {path.name for path in base.iterdir() if (path / "mod.rs").is_file()}
     errors = []
-    path_pattern = re.compile(r"\b(?:crate::)?builtins::([a-z_]+)\s*::")
+    path_pattern = re.compile(r"\bcrate::([a-z_]+)\s*::")
     for path in sorted(base.rglob("*.rs")):
         owner = path.relative_to(base).parts[0]
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
