@@ -7,7 +7,8 @@ use crate::contracts::{
     NotificationKey, NotificationPriority, ReloadPolicy, ScheduledTask, SettingSchema,
     SettingValue, Settings, WidgetView,
 };
-use crate::extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension};
+use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
+use crate::sdk::ExtensionContext;
 use reminder::{local_time, next_midnight, Reminder};
 use serde::{Deserialize, Serialize};
 use std::{

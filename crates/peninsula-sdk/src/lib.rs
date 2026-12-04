@@ -6,12 +6,12 @@
 
 pub mod auth;
 pub mod cache;
-pub mod context;
+mod context;
 pub mod diagnostics;
-pub mod events;
 pub mod http;
 pub mod i18n;
-pub mod notifications;
+mod latest;
+mod lifecycle;
 pub mod process;
 pub mod resources;
 pub mod secrets;
@@ -19,5 +19,10 @@ pub mod settings;
 pub mod storage;
 pub mod system;
 pub mod tasks;
+pub mod worker;
 
 pub use context::SdkContext;
+pub use lifecycle::{ExtensionContext, HostContext};
+
+use peninsula_contracts as contracts;
+use peninsula_platform as platform;

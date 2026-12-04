@@ -8,8 +8,9 @@ use crate::{
         NotificationAction, NotificationAlertView, NotificationCenterItemView,
         NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
     sdk::process::{ProcessExecutor, ProcessSpec},
+    sdk::ExtensionContext,
 };
 use std::{
     fs,
@@ -277,7 +278,7 @@ impl RuntimeExtension for BilibiliExtension {
             let configured = (!self.opencli_path.trim().is_empty())
                 .then(|| PathBuf::from(self.opencli_path.trim()));
             let program = configured.unwrap_or_else(|| PathBuf::from("opencli"));
-            if poller::is_installed(&program, &ctx.tasks().token())? {
+            if poller::is_installed(&program, &ctx.sdk().tasks().token())? {
                 let output = ProcessExecutor
                     .run(
                         ProcessSpec::new(&program)

@@ -10,7 +10,8 @@ use crate::{
         ExecutionPolicy, ExtensionDescriptor, ExtensionId, ExtensionOutput, Notification,
         NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::ExtensionContext,
 };
 use chrono::{Datelike, NaiveDate, Timelike, Utc};
 use model::CalendarSettings;

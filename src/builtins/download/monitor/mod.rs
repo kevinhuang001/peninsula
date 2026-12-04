@@ -21,7 +21,7 @@ use tracker::Tracker;
 
 pub fn start(
     tasks: &crate::sdk::tasks::TaskScope,
-) -> std::io::Result<crate::core::worker::Worker<Snapshot>> {
+) -> std::io::Result<crate::sdk::worker::Worker<Snapshot>> {
     let mut tracker = Tracker::default();
     let mut partial_tracker = partial::CompletionTracker::default();
     let mut rates = rate::RateTracker::default();
@@ -35,7 +35,7 @@ pub fn start(
     if let Some(path) = partial::default_directory() {
         directories.insert(path);
     }
-    crate::core::worker::Worker::spawn_scoped(
+    crate::sdk::worker::Worker::spawn_scoped(
         tasks,
         "downloads",
         Duration::from_secs(1),

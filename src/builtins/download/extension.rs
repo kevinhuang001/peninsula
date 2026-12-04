@@ -57,7 +57,7 @@ pub fn descriptors() -> Vec<ContributionDescriptor> {
 }
 
 pub struct DownloadExtension {
-    updates: Option<crate::core::worker::Worker<Snapshot>>,
+    updates: Option<crate::sdk::worker::Worker<Snapshot>>,
     snapshot: Snapshot,
     notification_sequence: u64,
     notification_enabled: bool,
@@ -105,17 +105,18 @@ impl RuntimeExtension for DownloadExtension {
     }
     fn on_contribution_start(
         &mut self,
-        ctx: &crate::extension::ExtensionContext,
+        ctx: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
-            self.updates = Some(monitor::start(&ctx.tasks()).map_err(|error| error.to_string())?);
+            self.updates =
+                Some(monitor::start(&ctx.sdk().tasks()).map_err(|error| error.to_string())?);
         }
         Ok(())
     }
     fn on_contribution_stop(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -129,7 +130,7 @@ impl RuntimeExtension for DownloadExtension {
     }
     fn on_contribution_state(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         active: &std::collections::BTreeMap<ExtensionId, crate::contracts::Settings>,
     ) {
         self.notification_enabled = active.contains_key(&ExtensionId::builtin(NOTIFICATION_ID));
@@ -137,7 +138,7 @@ impl RuntimeExtension for DownloadExtension {
     }
     fn on_contribution_update(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
         now: Instant,
     ) -> ExtensionOutput {

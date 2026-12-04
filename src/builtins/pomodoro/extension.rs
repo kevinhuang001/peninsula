@@ -75,7 +75,7 @@ pub struct PomodoroExtension {
     restored: bool,
     auto_start: bool,
     alerts_enabled: bool,
-    timer_context: Option<crate::extension::ExtensionContext>,
+    timer_context: Option<crate::sdk::ExtensionContext>,
 }
 
 impl Default for PomodoroExtension {

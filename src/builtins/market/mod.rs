@@ -15,7 +15,8 @@ use crate::{
         NotificationCenterItemView, NotificationPriority, ReloadPolicy, SettingSchema,
         SettingValue, Settings,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::ExtensionContext,
 };
 use model::{Asset, MarketKind, MarketQuote};
 use serde::{Deserialize, Serialize};
@@ -146,7 +147,7 @@ impl MarketExtension {
             .filter_map(|(key, quote)| quote.logo.clone().map(|logo| (key.clone(), logo)))
             .collect();
         let (sender, receiver) = mpsc::channel();
-        match context.tasks().spawn("market-quotes", move |cancel| {
+        match context.sdk().tasks().spawn("market-quotes", move |cancel| {
             if let Ok(Some(quotes)) = crate::sdk::http::run_cancellable(
                 &cancel,
                 client::fetch_quotes(&assets, &cached_logos),

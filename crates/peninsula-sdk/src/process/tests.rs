@@ -44,7 +44,7 @@ fn output_is_capped_without_blocking_pipe_drain() {
 fn timeout_and_cancellation_terminate_the_child() {
     let timed = ProcessExecutor.run(shell("sleep 2").timeout(Duration::from_millis(20)));
     assert!(matches!(timed, Err(ProcessError::TimedOut(_))));
-    let token = crate::sdk::tasks::CancellationToken::default();
+    let token = crate::tasks::CancellationToken::default();
     token.cancel();
     let cancelled = ProcessExecutor.run_with(shell("sleep 2"), &token, |_, _| {});
     assert!(matches!(cancelled, Err(ProcessError::Cancelled)));

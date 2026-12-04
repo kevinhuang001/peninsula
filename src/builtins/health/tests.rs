@@ -1,7 +1,7 @@
 use super::*;
 
-fn context(root: &std::path::Path) -> ExtensionContext {
-    ExtensionContext::new(root.join("data"), root.join("config"))
+fn context(root: &std::path::Path) -> crate::sdk::HostContext {
+    crate::sdk::HostContext::new(root.join("data"), root.join("config"))
 }
 
 #[test]
@@ -59,7 +59,8 @@ fn goal_suppresses_water_notifications_and_midnight_restores_them() {
 #[test]
 fn state_survives_restart_and_settings_change_relative_to_the_last_action() {
     let root = tempfile::tempdir().unwrap();
-    let ctx = context(root.path());
+    let host = context(root.path());
+    let ctx = host.unscoped();
     let mut health = HealthExtension::default();
     health.on_start(&ctx).unwrap();
     health.record(WATER, SystemTime::now());
@@ -95,18 +96,19 @@ fn state_survives_restart_and_settings_change_relative_to_the_last_action() {
 #[test]
 fn notification_buttons_record_actions_and_replace_the_scheduled_deadlines() {
     let root = tempfile::tempdir().unwrap();
-    let ctx = context(root.path());
+    let host = context(root.path());
+    let ctx = host.unscoped();
     let mut health = HealthExtension::default();
     health.on_start(&ctx).unwrap();
     let id = ExtensionId::builtin(NOTIFICATION_ID);
     health.on_contribution_start(&ctx, &id).unwrap();
-    ctx.drain_tasks();
+    host.drain_tasks();
     let notification = health.notification(WATER, SystemTime::now());
     health
         .on_notification_action(&notification, &notification.actions[0])
         .unwrap();
     assert_eq!(health.state.water_ml, health.sip_ml);
-    let (scheduled, canceled) = ctx.drain_tasks();
+    let (scheduled, canceled) = host.drain_tasks();
     assert!(scheduled.iter().any(|(id, _)| id == SYNC_TASK));
     assert!(!canceled.contains(&TASKS[WATER].into()));
     let output =

@@ -4,14 +4,14 @@ use super::*;
 fn completion_switches_the_descriptor_then_expires() {
     let (sender, updates) = std::sync::mpsc::channel();
     let mut extension = DownloadExtension {
-        updates: Some(crate::core::worker::Worker::from_receiver(updates)),
+        updates: Some(crate::sdk::worker::Worker::from_receiver(updates)),
         snapshot: Snapshot::default(),
         notification_sequence: 0,
         notification_enabled: true,
         capsule_enabled: true,
         recent_completion: None,
     };
-    let context = crate::extension::ExtensionContext::new(Default::default(), Default::default());
+    let context = crate::sdk::HostContext::new(Default::default(), Default::default()).unscoped();
     let service = ExtensionId::builtin(SERVICE_ID);
     let now = Instant::now();
     let download = Download {

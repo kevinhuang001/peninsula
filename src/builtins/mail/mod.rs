@@ -13,8 +13,9 @@ use crate::{
         ExtensionOutput, Notification, NotificationAction, NotificationPriority, ReloadPolicy,
         SettingSchema, SettingValue, Settings, WidgetView,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
     platform::webview as reader,
+    sdk::ExtensionContext,
     sdk::{
         secrets::{SecretBackend, SecretStore},
         storage::ExtensionStorage,

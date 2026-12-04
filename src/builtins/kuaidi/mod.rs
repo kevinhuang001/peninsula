@@ -16,7 +16,8 @@ use crate::{
         Notification, NotificationPriority, ReloadPolicy, SettingSchema, SettingValue, Settings,
         WidgetView,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::ExtensionContext,
     sdk::{storage::StorageArea, tasks::TaskScope},
 };
 use std::{
@@ -265,7 +266,7 @@ impl RuntimeExtension for KuaidiExtension {
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
-            self.tasks = Some(ctx.tasks());
+            self.tasks = Some(ctx.sdk().tasks());
             self.last_poll = None;
         }
         Ok(())

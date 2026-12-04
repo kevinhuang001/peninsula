@@ -8,8 +8,9 @@ use crate::{
         ContributionDescriptor, ContributionKind, ExtensionDescriptor, ExtensionId,
         ExtensionOutput, Prompt, PromptLayer,
     },
-    core::worker::Worker,
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::worker::Worker,
+    sdk::ExtensionContext,
 };
 #[cfg(any(target_os = "linux", test))]
 use std::path::Path;
@@ -47,8 +48,13 @@ impl RuntimeExtension for UsbExtension {
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
         self.previous = None;
         self.updates = Some(
-            Worker::spawn_scoped_latest(&ctx.tasks(), "usb", sample_interval(), sample_devices)
-                .map_err(|error| error.to_string())?,
+            Worker::spawn_scoped_latest(
+                &ctx.sdk().tasks(),
+                "usb",
+                sample_interval(),
+                sample_devices,
+            )
+            .map_err(|error| error.to_string())?,
         );
         Ok(())
     }

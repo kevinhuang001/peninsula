@@ -79,11 +79,12 @@ impl RuntimeExtension for MailExtension {
     ) -> Result<(), String> {
         match id.as_str() {
             SERVICE_ID => {
-                self.worker = Some(Worker::start(ctx.tasks(), self.notify_new.clone())?);
+                self.worker = Some(Worker::start(ctx.sdk().tasks(), self.notify_new.clone())?);
                 self.next_refresh = Instant::now();
             }
             WIDGET_ID => {
-                self.widget_worker = Some(Worker::start(ctx.tasks(), self.notify_new.clone())?)
+                self.widget_worker =
+                    Some(Worker::start(ctx.sdk().tasks(), self.notify_new.clone())?)
             }
             _ => {}
         }

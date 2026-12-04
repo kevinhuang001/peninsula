@@ -8,8 +8,9 @@ use crate::contracts::{
     ExtensionOutput, Notification, NotificationAction, NotificationKey, NotificationPriority,
     ReloadPolicy, SettingSchema, SettingValue, Settings, WidgetView,
 };
-use crate::extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension};
+use crate::extension::{NotificationPresentationProvider, RuntimeExtension};
 use crate::platform::webview as reader;
+use crate::sdk::ExtensionContext;
 use crate::sdk::{storage::StorageArea, tasks::TaskScope};
 use feed::{article_html, Article, Feed};
 use serde::{Deserialize, Serialize};

@@ -3,7 +3,7 @@ use super::*;
 fn stopped_timer_is_restored_paused_and_auto_start_uses_a_new_deadline() {
     let root = tempfile::tempdir().unwrap();
     let ctx =
-        crate::extension::ExtensionContext::new(root.path().into(), root.path().join("config"));
+        crate::sdk::HostContext::new(root.path().into(), root.path().join("config")).unscoped();
     let mut extension = PomodoroExtension::default();
     extension.on_start(&ctx).unwrap();
     extension.on_action(Action::Toggle, Instant::now());

@@ -5,8 +5,8 @@ mod builtins;
 pub use peninsula_contracts as contracts;
 mod core;
 pub mod extension;
-pub mod sdk;
 use peninsula_platform as platform;
+pub use peninsula_sdk as sdk;
 pub mod ui;
 
 fn main() -> eframe::Result<()> {

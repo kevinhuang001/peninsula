@@ -40,8 +40,9 @@ impl ExtensionManager {
             .and_then(|_| self.catalog.save(&next).map_err(|error| error.to_string()));
         if let Err(error) = result {
             if self.registration_errors.get(&owner) != Some(&error) {
-                self.context.log(
-                    &owner,
+                crate::sdk::diagnostics::emit(
+                    Some(&owner),
+                    crate::sdk::diagnostics::Level::Error,
                     &format!("Unable to synchronize contributions: {error}"),
                 );
                 self.registration_errors.insert(owner, error);
@@ -76,8 +77,9 @@ impl ExtensionManager {
         self.settings_errors
             .retain(|id, _| self.registry.owner(id).is_some());
         if let Err(error) = self.contribution_settings.remove(&removed) {
-            self.context.log(
-                &owner,
+            crate::sdk::diagnostics::emit(
+                Some(&owner),
+                crate::sdk::diagnostics::Level::Error,
                 &format!("Unable to remove orphaned contribution settings: {error}"),
             );
         }
@@ -270,11 +272,11 @@ impl ExtensionManager {
                 true
             }
             Err(error) => {
-                context.tasks().cancel();
+                context.sdk().tasks().cancel();
                 let _ = self.instances[owner]
                     .runtime
                     .on_contribution_stop(&context, id);
-                context.shutdown_tasks();
+                self.context.shutdown_tasks(&context);
                 self.contribution_failures.insert(id.clone(), error);
                 false
             }
@@ -301,11 +303,11 @@ impl ExtensionManager {
                 ..Default::default()
             });
         }
-        run.context.tasks().cancel();
+        run.context.sdk().tasks().cancel();
         let stopped = self.instances[owner]
             .runtime
             .on_contribution_stop(&run.context, id);
-        if !run.context.shutdown_tasks() {
+        if !self.context.shutdown_tasks(&run.context) {
             self.contribution_failures
                 .insert(id.clone(), "后台任务未在停止时限内退出".into());
         } else if let Err(error) = stopped {

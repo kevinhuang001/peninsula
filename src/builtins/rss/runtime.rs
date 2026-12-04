@@ -78,7 +78,7 @@ impl RuntimeExtension for RssExtension {
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
-            self.fetcher = Some(Fetcher::start(ctx.tasks())?);
+            self.fetcher = Some(Fetcher::start(ctx.sdk().tasks())?);
             self.next_refresh = Instant::now();
         }
         Ok(())

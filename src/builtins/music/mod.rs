@@ -12,7 +12,8 @@ use crate::{
         Action, Capability, CapsuleView, CapsuleVisibility, ContributionDescriptor,
         ContributionKind, ExtensionId, ExtensionOutput, WidgetVisibility,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::ExtensionContext,
 };
 use lyrics::Lyrics;
 use platform::{Backend, Command, Playback, Track};
@@ -146,7 +147,7 @@ impl RuntimeExtension for MusicExtension {
             *self
                 .artwork_scope
                 .lock()
-                .map_err(|error| error.to_string())? = Some(context.tasks());
+                .map_err(|error| error.to_string())? = Some(context.sdk().tasks());
             return Ok(());
         }
         if id.as_str() != SERVICE_ID {
@@ -157,7 +158,7 @@ impl RuntimeExtension for MusicExtension {
         let (media_output, media_updates) = mpsc::channel();
         let (lyric_requests, requests) = mpsc::channel();
         let (lyric_output, lyric_updates) = mpsc::channel();
-        let tasks = context.tasks();
+        let tasks = context.sdk().tasks();
         let artwork = self.artwork_scope.clone();
         tasks
             .spawn("music-session", move |cancel| {

@@ -2108,6 +2108,7 @@ dependencies = [
  "objc2-web-kit",
  "peninsula-contracts",
  "peninsula-platform",
+ "peninsula-sdk",
  "plist",
  "rand 0.9.5",
  "raw-window-handle",
@@ -3146,6 +3147,27 @@ dependencies = [
  "url",
  "webbrowser",
  "windows 0.58.0",
+]
+
+[[package]]
+name = "peninsula-sdk"
+version = "0.1.4"
+dependencies = [
+ "argon2",
+ "base64 0.22.1",
+ "chacha20poly1305",
+ "futures-util",
+ "libc",
+ "peninsula-contracts",
+ "peninsula-platform",
+ "rand 0.9.5",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "url",
 ]
 
 [[package]]

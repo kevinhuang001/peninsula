@@ -1,4 +1,3 @@
-use crate::extension::ExtensionContext;
 use argon2::Argon2;
 use chacha20poly1305::{
     aead::{Aead, KeyInit, Payload},
@@ -59,14 +58,6 @@ struct CipherFile {
 static VAULTS: OnceLock<Mutex<HashMap<PathBuf, Arc<Mutex<VaultState>>>>> = OnceLock::new();
 
 impl SecretStore {
-    pub fn for_context(context: &ExtensionContext) -> Self {
-        let path = context.extension_id().map_or_else(
-            || context.data_dir().join("secrets.json"),
-            |id| context.extension_data_dir(id).join("secrets.json"),
-        );
-        Self::new(path, context.data_dir().to_owned())
-    }
-
     pub fn new(path: PathBuf, root: PathBuf) -> Self {
         let vaults = VAULTS.get_or_init(|| Mutex::new(HashMap::new()));
         let vault = vaults

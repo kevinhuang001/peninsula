@@ -1,5 +1,5 @@
 //! Power sampling stays independent of GPU/driver queries and process scans.
-use crate::core::worker::Worker;
+use crate::sdk::worker::Worker;
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

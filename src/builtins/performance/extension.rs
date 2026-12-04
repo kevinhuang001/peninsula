@@ -4,8 +4,8 @@ use crate::contracts::{
     Action, CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId, ExtensionOutput,
     ReloadPolicy, SettingSchema, SettingValue, Settings, ViewNode, WidgetView,
 };
-use crate::core::worker::Worker;
 use crate::extension::RuntimeExtension;
+use crate::sdk::worker::Worker;
 
 pub const ID: &str = "builtin.system-monitor/overview";
 const METRICS_SERVICE: &str = "builtin.system-monitor/service.metrics";
@@ -169,14 +169,14 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_start(
         &mut self,
-        ctx: &crate::extension::ExtensionContext,
+        ctx: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         match id.as_str() {
             METRICS_SERVICE => {
                 self.snapshots = Some(
                     MetricsSampler::start(
-                        &ctx.tasks(),
+                        &ctx.sdk().tasks(),
                         self.sample_interval,
                         self.process_details.clone(),
                     )
@@ -185,7 +185,7 @@ impl RuntimeExtension for PerformanceExtension {
             }
             GPU_SERVICE => {
                 self.gpu_updates = Some(
-                    super::sampler::start_gpu(&ctx.tasks(), self.sample_interval)
+                    super::sampler::start_gpu(&ctx.sdk().tasks(), self.sample_interval)
                         .map_err(|error| error.to_string())?,
                 )
             }
@@ -199,7 +199,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_stop(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         match id.as_str() {
@@ -223,7 +223,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_state(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         active: &std::collections::BTreeMap<ExtensionId, Settings>,
     ) {
         self.widget_enabled = active.contains_key(&ExtensionId::builtin(ID));
@@ -231,7 +231,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_contribution_update(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
         _: std::time::Instant,
     ) -> ExtensionOutput {
@@ -394,7 +394,7 @@ impl RuntimeExtension for PerformanceExtension {
 
     fn on_settings_changed(
         &mut self,
-        _ctx: &crate::extension::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
         settings: &Settings,
         _policy: ReloadPolicy,

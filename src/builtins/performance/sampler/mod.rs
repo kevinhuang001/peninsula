@@ -11,8 +11,8 @@ pub use metrics::{MetricsSampler, Snapshot};
 pub(super) fn start_gpu(
     tasks: &crate::sdk::tasks::TaskScope,
     interval: std::time::Duration,
-) -> std::io::Result<crate::core::worker::Worker<Option<f32>>> {
-    crate::core::worker::Worker::spawn_scoped_latest(
+) -> std::io::Result<crate::sdk::worker::Worker<Option<f32>>> {
+    crate::sdk::worker::Worker::spawn_scoped_latest(
         tasks,
         "gpu",
         interval,

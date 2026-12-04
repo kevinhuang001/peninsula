@@ -39,7 +39,7 @@ pub fn client(
 /// Run an asynchronous HTTP transaction on an SDK worker. Cancellation drops
 /// the transaction future, including any requests still reading headers or bodies.
 pub fn run_cancellable<T>(
-    cancellation: &crate::sdk::tasks::CancellationToken,
+    cancellation: &crate::tasks::CancellationToken,
     transaction: impl std::future::Future<Output = T>,
 ) -> std::io::Result<Option<T>> {
     use futures_util::future::{select, Either};

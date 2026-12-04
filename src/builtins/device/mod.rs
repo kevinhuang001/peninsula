@@ -10,7 +10,8 @@ use crate::{
         CapsuleView, ExtensionDescriptor, ExtensionId, ExtensionOutput, ReloadPolicy,
         SettingSchema, SettingValue, Settings,
     },
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::ExtensionContext,
 };
 use std::time::Instant;
 
@@ -128,8 +129,8 @@ impl RuntimeExtension for DeviceExtension {
             if self.usb_prompt_enabled {
                 match self.usb.on_start(ctx) {
                     Ok(()) => self.usb_started = true,
-                    Err(error) => ctx.log(
-                        &ExtensionId::builtin("builtin.device"),
+                    Err(error) => ctx.sdk().log(
+                        crate::sdk::diagnostics::Level::Error,
                         &format!("USB 监测启动失败: {error}"),
                     ),
                 }

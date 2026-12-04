@@ -58,22 +58,22 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     fn mascot_expressions(&self) -> Vec<crate::contracts::mascot::MascotExpression> {
         Vec::new()
     }
-    fn on_install(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
+    fn on_install(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_enable(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
+    fn on_enable(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_start(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
+    fn on_start(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_stop(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
+    fn on_stop(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_disable(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
+    fn on_disable(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
-    fn on_uninstall(&mut self, _ctx: &super::ExtensionContext) -> Result<(), String> {
+    fn on_uninstall(&mut self, _ctx: &crate::sdk::ExtensionContext) -> Result<(), String> {
         Ok(())
     }
     fn update(&mut self, _now: std::time::Instant) -> ExtensionOutput {
@@ -107,7 +107,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     /// next launch; Reload lets the extension reload any owned resources.
     fn on_settings_changed(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
         _settings: &Settings,
         _policy: ReloadPolicy,
@@ -120,21 +120,21 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
 
     fn on_contribution_start(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
     ) -> Result<(), String> {
         Ok(())
     }
     fn on_contribution_stop(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
     ) -> Result<(), String> {
         Ok(())
     }
     fn on_contribution_update(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
         _now: std::time::Instant,
     ) -> ExtensionOutput {
@@ -143,7 +143,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
 
     fn on_contribution_event(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
         _event: &Event,
         _now: std::time::Instant,
@@ -152,7 +152,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     }
     fn on_contribution_action(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
         action: Action,
         now: std::time::Instant,
@@ -164,7 +164,7 @@ pub trait RuntimeExtension: NotificationPresentationProvider {
     /// Inactive or unconfigured contributions are absent from the snapshot.
     fn on_contribution_state(
         &mut self,
-        _ctx: &super::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _active: &std::collections::BTreeMap<ExtensionId, Settings>,
     ) {
     }

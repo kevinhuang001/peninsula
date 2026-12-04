@@ -75,9 +75,9 @@ impl MetricsSampler {
         tasks: &crate::sdk::tasks::TaskScope,
         interval: std::time::Duration,
         details: std::sync::Arc<std::sync::atomic::AtomicBool>,
-    ) -> std::io::Result<crate::core::worker::Worker<Snapshot>> {
+    ) -> std::io::Result<crate::sdk::worker::Worker<Snapshot>> {
         let mut sampler = None;
-        crate::core::worker::Worker::spawn_scoped_latest(
+        crate::sdk::worker::Worker::spawn_scoped_latest(
             tasks,
             "system-monitor",
             interval,

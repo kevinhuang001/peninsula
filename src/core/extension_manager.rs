@@ -4,7 +4,9 @@ mod configuration;
 mod contributions;
 mod instance;
 mod lifecycle;
+mod lifecycle_records;
 use instance::{ExtensionInstance, LifecycleState};
+use lifecycle_records::LifecycleManager;
 mod presentation;
 mod prompts;
 use prompts::PromptQueue;
@@ -15,7 +17,8 @@ use crate::{
         NotificationPresentation, Prompt, ReloadPolicy, SearchOption, Settings, WidgetView,
     },
     core::{contribution_catalog::ContributionCatalog, settings::SettingsStore, views::ViewCache},
-    extension::{ExtensionContext, ExtensionRegistry, LifecycleManager, RuntimeExtension},
+    extension::{ExtensionRegistry, RuntimeExtension},
+    sdk::{ExtensionContext, HostContext},
 };
 use std::{
     collections::{BTreeMap, HashMap},
@@ -61,7 +64,7 @@ pub struct ExtensionManager {
     motion_policy: crate::contracts::mascot::MotionPolicy,
     instances: Vec<ExtensionInstance>,
     lifecycle: LifecycleManager,
-    context: ExtensionContext,
+    context: HostContext,
     owners: HashMap<ExtensionId, usize>,
     settings: SettingsStore,
     effective_settings: HashMap<ExtensionId, Settings>,
@@ -77,13 +80,13 @@ impl ExtensionManager {
         extensions: Vec<Box<dyn RuntimeExtension>>,
         preferences: BTreeMap<ExtensionId, bool>,
     ) -> Self {
-        let context = ExtensionContext::new(user_data_dir(), user_config_dir());
+        let context = HostContext::new(user_data_dir(), user_config_dir());
         Self::initialize(extensions, context, Some(lifecycle_path()), preferences)
     }
     #[cfg(test)]
     fn with_context(
         extensions: Vec<Box<dyn RuntimeExtension>>,
-        context: ExtensionContext,
+        context: HostContext,
         lifecycle_path: Option<PathBuf>,
     ) -> Self {
         Self::initialize(extensions, context, lifecycle_path, BTreeMap::new())
@@ -91,7 +94,7 @@ impl ExtensionManager {
 
     fn initialize(
         extensions: Vec<Box<dyn RuntimeExtension>>,
-        context: ExtensionContext,
+        context: HostContext,
         lifecycle_path: Option<PathBuf>,
         contribution_preferences: BTreeMap<ExtensionId, bool>,
     ) -> Self {
@@ -281,12 +284,20 @@ impl Drop for ExtensionManager {
             let instance = &mut self.instances[owner];
             let id = &instance.id;
             let context = self.context.scoped_at(id, instance.generation);
-            context.tasks().cancel();
+            context.sdk().tasks().cancel();
             if let Err(error) = instance.runtime.on_stop(&context) {
-                context.log(id, &format!("Extension on_stop failed: {error}"));
+                crate::sdk::diagnostics::emit(
+                    Some(id),
+                    crate::sdk::diagnostics::Level::Error,
+                    &format!("Extension on_stop failed: {error}"),
+                );
             }
-            if !context.shutdown_tasks() {
-                context.log(id, "Extension tasks exceeded the shutdown deadline");
+            if !self.context.shutdown_tasks(&context) {
+                crate::sdk::diagnostics::emit(
+                    Some(id),
+                    crate::sdk::diagnostics::Level::Error,
+                    "Extension tasks exceeded the shutdown deadline",
+                );
             }
         }
     }

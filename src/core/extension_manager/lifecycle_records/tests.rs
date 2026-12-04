@@ -1,4 +1,5 @@
-use super::{ExtensionContext, ExtensionId, ExtensionLifecycleRecord, LifecycleManager};
+use super::{ExtensionId, ExtensionLifecycleRecord, LifecycleManager};
+use crate::sdk::HostContext;
 use std::time::Instant;
 
 #[test]
@@ -22,10 +23,11 @@ fn lifecycle_records_and_extension_configuration_persist() {
     assert_eq!(loaded.record(&id).unwrap().version, "1.2.3");
     assert!(loaded.record(&id).unwrap().initialized);
 
-    let context = ExtensionContext::new(root.clone(), root.join("config"));
+    let host = HostContext::new(root.clone(), root.join("config"));
+    let context = host.unscoped();
     context.schedule_at("test", Instant::now());
     context.cancel_task("old");
-    let (scheduled, canceled) = context.drain_tasks();
+    let (scheduled, canceled) = host.drain_tasks();
     assert_eq!(scheduled[0].0, "test");
     assert_eq!(canceled, vec!["old".to_owned()]);
     let _ = std::fs::remove_dir_all(root);

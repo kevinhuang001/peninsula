@@ -21,7 +21,8 @@ use crate::{
         ExtensionOutput, Notification, NotificationAlertView, NotificationCenterItemView,
         NotificationPriority,
     },
-    extension::{ExtensionContext, RuntimeExtension},
+    extension::RuntimeExtension,
+    sdk::ExtensionContext,
 };
 use std::{
     collections::HashMap,
@@ -175,18 +176,21 @@ impl WeatherExtension {
         let cached_auto_location = self.auto_location.clone();
         let token = crate::sdk::tasks::CancellationToken::default();
         let cancellation = token.clone();
-        let spawn = context.tasks().spawn("weather-forecast", move |scope| {
-            if scope.is_cancelled() {
-                return;
-            }
-            let result = crate::sdk::http::run_cancellable(
-                &cancellation,
-                client::fetch(&preferences, cached_auto_location.as_ref()),
-            );
-            if let Ok(Some(snapshot)) = result {
-                let _ = sender.send(snapshot);
-            }
-        });
+        let spawn = context
+            .sdk()
+            .tasks()
+            .spawn("weather-forecast", move |scope| {
+                if scope.is_cancelled() {
+                    return;
+                }
+                let result = crate::sdk::http::run_cancellable(
+                    &cancellation,
+                    client::fetch(&preferences, cached_auto_location.as_ref()),
+                );
+                if let Ok(Some(snapshot)) = result {
+                    let _ = sender.send(snapshot);
+                }
+            });
         match spawn {
             Ok(()) => {
                 self.pending = Some(receiver);

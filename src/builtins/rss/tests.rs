@@ -115,7 +115,8 @@ fn adding_refreshing_restoring_and_unsubscribing_work_through_extension_actions(
         write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/rss+xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
     });
     let root = tempfile::tempdir().unwrap();
-    let ctx = ExtensionContext::new(root.path().join("data"), root.path().join("config"));
+    let ctx = crate::sdk::HostContext::new(root.path().join("data"), root.path().join("config"))
+        .unscoped();
     let mut extension = RssExtension::default();
     extension.on_start(&ctx).unwrap();
     extension

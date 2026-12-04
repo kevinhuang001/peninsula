@@ -115,6 +115,7 @@ impl ExtensionManager {
         let (sender, receiver) = mpsc::channel();
         self.context
             .scoped_at(id, self.instances[owner].generation)
+            .sdk()
             .tasks()
             .spawn(format!("settings-search-{id}"), move |scope| {
                 if !scope.is_cancelled() {

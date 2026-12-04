@@ -38,7 +38,8 @@ fn device_is_one_extension_with_independent_capsule_and_two_prompts() {
 
 #[test]
 fn changing_device_prompt_settings_keeps_battery_capsule_independent() {
-    let ctx = ExtensionContext::new(std::path::PathBuf::new(), std::path::PathBuf::new());
+    let ctx = crate::sdk::HostContext::new(std::path::PathBuf::new(), std::path::PathBuf::new())
+        .unscoped();
     let mut device = DeviceExtension::default();
     let settings = [
         ("power_prompt_enabled".into(), SettingValue::Boolean(false)),

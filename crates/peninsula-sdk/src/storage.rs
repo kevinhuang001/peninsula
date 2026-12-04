@@ -1,5 +1,4 @@
 use crate::contracts::ExtensionId;
-use crate::extension::ExtensionContext;
 use rusqlite::Connection;
 use serde::{de::DeserializeOwned, Serialize};
 use std::{
@@ -26,20 +25,9 @@ pub struct ExtensionStorage {
 }
 
 impl ExtensionStorage {
-    pub fn for_context(context: &ExtensionContext) -> Self {
-        let id = context
-            .extension_id()
-            .cloned()
-            .unwrap_or_else(|| ExtensionId::builtin("core.host"));
-        Self::new(context, &id)
-    }
-
-    pub fn new(context: &ExtensionContext, id: &ExtensionId) -> Self {
-        let data = context.extension_data_dir(id);
-        let config = context
-            .config_dir()
-            .join("extensions")
-            .join(storage_component(id));
+    pub(crate) fn new(config_root: &Path, data_root: &Path, id: &ExtensionId) -> Self {
+        let data = extension_directory(data_root, id);
+        let config = extension_directory(config_root, id);
         Self {
             config: StorageArea::new(AreaKind::Config, config),
             data: StorageArea::new(AreaKind::Data, data.clone()),
@@ -196,9 +184,10 @@ impl StorageArea {
     }
 }
 
-fn storage_component(id: &ExtensionId) -> String {
+pub(crate) fn extension_directory(root: &Path, id: &ExtensionId) -> PathBuf {
     // '%' cannot occur in an ExtensionId, so this remains collision-free.
-    id.as_str().replace('/', "%2F")
+    root.join("extensions")
+        .join(id.as_str().replace('/', "%2F"))
 }
 
 #[derive(Debug)]

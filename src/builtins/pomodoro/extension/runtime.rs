@@ -25,7 +25,7 @@ impl RuntimeExtension for PomodoroExtension {
         d.execution_policy = crate::contracts::ExecutionPolicy::EventDriven;
         d
     }
-    fn on_start(&mut self, context: &crate::extension::ExtensionContext) -> Result<(), String> {
+    fn on_start(&mut self, context: &crate::sdk::ExtensionContext) -> Result<(), String> {
         if !self.restored {
             let path = context
                 .extension_data_dir(&ExtensionId::builtin("builtin.pomodoro"))
@@ -39,7 +39,7 @@ impl RuntimeExtension for PomodoroExtension {
         }
         Ok(())
     }
-    fn on_stop(&mut self, context: &crate::extension::ExtensionContext) -> Result<(), String> {
+    fn on_stop(&mut self, context: &crate::sdk::ExtensionContext) -> Result<(), String> {
         if self.timer.running {
             self.timer.toggle_at(Instant::now());
         }
@@ -53,7 +53,7 @@ impl RuntimeExtension for PomodoroExtension {
     }
     fn on_contribution_start(
         &mut self,
-        context: &crate::extension::ExtensionContext,
+        context: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -67,7 +67,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_contribution_stop(
         &mut self,
-        context: &crate::extension::ExtensionContext,
+        context: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
     ) -> Result<(), String> {
         if id.as_str() == SERVICE_ID {
@@ -79,7 +79,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_contribution_state(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         active: &std::collections::BTreeMap<ExtensionId, Settings>,
     ) {
         self.alerts_enabled = active.contains_key(&ExtensionId::builtin(NOTIFICATION_ID));
@@ -87,7 +87,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_contribution_event(
         &mut self,
-        _: &crate::extension::ExtensionContext,
+        _: &crate::sdk::ExtensionContext,
         id: &ExtensionId,
         event: &Event,
         now: Instant,
@@ -308,7 +308,7 @@ impl RuntimeExtension for PomodoroExtension {
 
     fn on_settings_changed(
         &mut self,
-        _ctx: &crate::extension::ExtensionContext,
+        _ctx: &crate::sdk::ExtensionContext,
         _id: &ExtensionId,
         settings: &Settings,
         _policy: ReloadPolicy,

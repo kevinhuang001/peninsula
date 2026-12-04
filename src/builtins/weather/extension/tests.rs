@@ -66,7 +66,7 @@ fn refresh_button_tracks_pending_weather_requests() {
     sender.send(Ok(snapshot())).unwrap();
     assert!(extension
         .on_contribution_update(
-            &ExtensionContext::new(Default::default(), Default::default()),
+            &crate::sdk::HostContext::new(Default::default(), Default::default()).unscoped(),
             &ExtensionId::builtin(SERVICE_ID),
             now
         )

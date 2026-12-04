@@ -4,8 +4,9 @@ use crate::{
         mascot::MascotExpression, view::*, CapsuleView, ContributionDescriptor, ContributionKind,
         ExtensionDescriptor, ExtensionId, ExtensionOutput, PromptLayer,
     },
-    core::worker::Worker,
-    extension::{ExtensionContext, NotificationPresentationProvider, RuntimeExtension},
+    extension::{NotificationPresentationProvider, RuntimeExtension},
+    sdk::worker::Worker,
+    sdk::ExtensionContext,
 };
 const ID: &str = "builtin.device/battery";
 const PROMPT_ID: &str = "builtin.device/power-prompt";
@@ -44,7 +45,7 @@ impl RuntimeExtension for BatteryExtension {
         )
     }
     fn on_start(&mut self, ctx: &ExtensionContext) -> Result<(), String> {
-        self.updates = Some(power::start(&ctx.tasks()).map_err(|error| error.to_string())?);
+        self.updates = Some(power::start(&ctx.sdk().tasks()).map_err(|error| error.to_string())?);
         Ok(())
     }
     fn on_stop(&mut self, _: &ExtensionContext) -> Result<(), String> {

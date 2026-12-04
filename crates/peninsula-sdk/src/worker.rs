@@ -7,12 +7,12 @@ use std::{
 
 pub struct Worker<T> {
     pub updates: Receiver<T>,
-    latest: Option<crate::core::latest::LatestReceiver<T>>,
+    latest: Option<crate::latest::LatestReceiver<T>>,
     stop: Sender<()>,
     thread: Option<JoinHandle<()>>,
 }
 impl<T: Send + 'static> Worker<T> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub fn from_receiver(updates: Receiver<T>) -> Self {
         let (stop, _) = mpsc::channel();
         Self {
@@ -32,7 +32,7 @@ impl<T: Send + 'static> Worker<T> {
         self.updates.try_recv()
     }
     pub fn spawn_scoped(
-        tasks: &crate::sdk::tasks::TaskScope,
+        tasks: &crate::tasks::TaskScope,
         name: &str,
         interval: Duration,
         mut sample: impl FnMut() -> T + Send + 'static,
@@ -55,12 +55,12 @@ impl<T: Send + 'static> Worker<T> {
     }
 
     pub fn spawn_scoped_latest(
-        tasks: &crate::sdk::tasks::TaskScope,
+        tasks: &crate::tasks::TaskScope,
         name: &str,
         interval: Duration,
-        mut sample: impl FnMut(&crate::sdk::tasks::CancellationToken) -> T + Send + 'static,
+        mut sample: impl FnMut(&crate::tasks::CancellationToken) -> T + Send + 'static,
     ) -> std::io::Result<Self> {
-        let (sender, latest) = crate::core::latest::channel();
+        let (sender, latest) = crate::latest::channel();
         let (_, updates) = mpsc::channel();
         let (stop, stopped) = mpsc::channel();
         tasks.spawn(name, move |cancel| {

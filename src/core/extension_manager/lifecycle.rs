@@ -1,5 +1,5 @@
+use super::lifecycle_records::ExtensionLifecycleRecord;
 use super::*;
-use crate::extension::ExtensionLifecycleRecord;
 
 impl ExtensionManager {
     pub fn state(&self, id: &ExtensionId) -> Option<LifecycleState> {
@@ -72,7 +72,11 @@ impl ExtensionManager {
                 .map_or(descriptor.default_enabled, |r| r.enabled);
             if enabled {
                 if let Err(error) = self.set_enabled(&descriptor.id, true) {
-                    self.context.log(&descriptor.id, &error);
+                    crate::sdk::diagnostics::emit(
+                        Some(&descriptor.id),
+                        crate::sdk::diagnostics::Level::Error,
+                        &error,
+                    );
                 }
             }
         }
@@ -132,7 +136,7 @@ impl ExtensionManager {
             let _ = extension.on_stop(&context);
             let _ = extension.on_disable(&context);
         }
-        if (!enabled || result.is_err()) && !context.shutdown_tasks() {
+        if (!enabled || result.is_err()) && !self.context.shutdown_tasks(&context) {
             result = Err("扩展后台任务未在停止时限内退出".into());
         }
         self.instances[owner].state = if result.is_err() {

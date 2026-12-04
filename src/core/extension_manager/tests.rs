@@ -117,7 +117,7 @@ impl RuntimeExtension for Probe {
 fn host(root: &std::path::Path, probe: Probe) -> ExtensionManager {
     ExtensionManager::with_context(
         vec![Box::new(probe)],
-        ExtensionContext::new(root.into(), root.join("config")),
+        HostContext::new(root.into(), root.join("config")),
         Some(root.join("lifecycle.tsv")),
     )
 }
@@ -203,7 +203,7 @@ impl RuntimeExtension for DynamicProbe {
 #[test]
 fn shared_service_survives_one_consumer_and_old_timers_cannot_cross_generations() {
     let dir = tempfile::tempdir().unwrap();
-    let context = ExtensionContext::new(dir.path().into(), dir.path().into());
+    let context = HostContext::new(dir.path().into(), dir.path().into());
     let mut host = ExtensionManager::with_context(vec![Box::new(DynamicProbe)], context, None);
     let service = ExtensionId::builtin("test.dynamic/service");
     let widget = ExtensionId::builtin("test.dynamic/widget");
@@ -236,7 +236,7 @@ fn market_price_alert_persists_when_dynamic_defaults_remain_zero() {
     // Real Market contributions are dynamic; the catalog snapshot is restored
     // before MarketExtension loads its watchlist on the next launch.
     let dir = tempfile::tempdir().unwrap();
-    let context = || ExtensionContext::new(dir.path().join("data"), dir.path().join("config"));
+    let context = || HostContext::new(dir.path().join("data"), dir.path().join("config"));
     let lifecycle = || Some(dir.path().join("lifecycle.tsv"));
     let market = || {
         crate::builtins::runtimes()
@@ -278,7 +278,7 @@ fn market_price_alert_persists_when_dynamic_defaults_remain_zero() {
 #[test]
 fn stopped_catalog_survives_restart_and_unregistering_drops_configuration() {
     let dir = tempfile::tempdir().unwrap();
-    let context = || ExtensionContext::new(dir.path().into(), dir.path().into());
+    let context = || HostContext::new(dir.path().into(), dir.path().into());
     let lifecycle = || Some(dir.path().join("lifecycle.tsv"));
     let owner = ExtensionId::builtin("test.dynamic");
     let alert = ExtensionId::builtin("test.dynamic/alerts");
@@ -313,7 +313,7 @@ fn unreadable_catalog_is_preserved_without_blocking_live_discovery() {
     std::fs::write(&catalog, data).unwrap();
     let host = ExtensionManager::with_context(
         vec![Box::new(DynamicProbe)],
-        ExtensionContext::new(dir.path().into(), dir.path().into()),
+        HostContext::new(dir.path().into(), dir.path().into()),
         Some(dir.path().join("lifecycle.tsv")),
     );
 
