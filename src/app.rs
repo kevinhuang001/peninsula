@@ -1,10 +1,7 @@
 use crate::{
     core::{
-        actions::ActionDispatcher,
-        datasource::DataSourceManager,
-        extension_manager::ExtensionManager,
-        notifications::NotificationManager,
-        Scheduler,
+        actions::ActionDispatcher, datasource::DataSourceManager,
+        extension_manager::ExtensionManager, notifications::NotificationManager, Scheduler,
     },
     extension::{ExtensionId, NotificationKey, WidgetView},
 };

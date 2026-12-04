@@ -27,6 +27,6 @@ pub use crate::ui::declarative::{ViewNode, WidgetView};
 
 pub use schema::{
     validate_schema, ActivationRule, Constraints, DurationDisplay, EditorHint, ReloadPolicy,
-    SearchOption, SearchSchema, SearchSelection, SettingPresentation,
-    SettingSchema, SettingValue, Settings, ValueType,
+    SearchOption, SearchSchema, SearchSelection, SettingPresentation, SettingSchema, SettingValue,
+    Settings, ValueType,
 };

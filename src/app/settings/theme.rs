@@ -1,4 +1,7 @@
-use crate::ui::{palette::{self, TextPalette}, typography::{TextScale, Typography}};
+use crate::ui::{
+    palette::{self, TextPalette},
+    typography::{TextScale, Typography},
+};
 use eframe::egui::{self, Color32};
 
 pub(super) const TEXT: Color32 = TextPalette::DEFAULT.primary;

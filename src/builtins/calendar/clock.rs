@@ -1,7 +1,5 @@
-use crate::extension::{
-    CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId,
-};
-use crate::ui::declarative::{ColorSpec, CapsuleLayout, ViewNode};
+use crate::extension::{CapsuleView, ContributionDescriptor, ContributionKind, ExtensionId};
+use crate::ui::declarative::{CapsuleLayout, ColorSpec, ViewNode};
 
 pub(super) const CLOCK_ID: &str = "builtin.calendar/time";
 
@@ -17,56 +15,54 @@ pub(super) fn clock_descriptor() -> ContributionDescriptor {
     .with_size_hint(64.0, 28.0)
 }
 
-
 pub(super) fn capsule_view(twelve_hour: bool, show_date: bool) -> CapsuleView {
-        let time =
-            time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
-        CapsuleView {
-            id: ExtensionId::builtin(CLOCK_ID),
-            source_extension_id: ExtensionId::builtin(CLOCK_ID),
-            content: ViewNode::capsule(
-                ViewNode::svg(clock_svg(time.hour(), time.minute()), 18.0)
-                    .color(ColorSpec::Warning),
-                super::super::capsule_value(
-                    format!(
-                        "{:02}:{:02}{}{}",
-                        if twelve_hour {
-                            (time.hour() + 11) % 12 + 1
+    let time =
+        time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
+    CapsuleView {
+        id: ExtensionId::builtin(CLOCK_ID),
+        source_extension_id: ExtensionId::builtin(CLOCK_ID),
+        content: ViewNode::capsule(
+            ViewNode::svg(clock_svg(time.hour(), time.minute()), 18.0).color(ColorSpec::Warning),
+            super::super::capsule_value(
+                format!(
+                    "{:02}:{:02}{}{}",
+                    if twelve_hour {
+                        (time.hour() + 11) % 12 + 1
+                    } else {
+                        time.hour()
+                    },
+                    time.minute(),
+                    if twelve_hour {
+                        if time.hour() >= 12 {
+                            " PM"
                         } else {
-                            time.hour()
-                        },
-                        time.minute(),
-                        if twelve_hour {
-                            if time.hour() >= 12 {
-                                " PM"
-                            } else {
-                                " AM"
-                            }
-                        } else {
-                            ""
-                        },
-                        if show_date {
-                            format!("  {:02}-{:02}", u8::from(time.month()), time.day())
-                        } else {
-                            String::new()
+                            " AM"
                         }
-                    ),
-                    true,
+                    } else {
+                        ""
+                    },
+                    if show_date {
+                        format!("  {:02}-{:02}", u8::from(time.month()), time.day())
+                    } else {
+                        String::new()
+                    }
                 ),
-                CapsuleLayout {
-                    leading_size: [18.0, 20.0],
-                    gap: 4.0,
-                    ..Default::default()
-                },
+                true,
             ),
-            visibility: Default::default(),
-            min_width: 64.0,
-            preferred_width: 64.0,
-            fit_width: true,
-            priority: 0,
-            tooltip: None,
-        }
+            CapsuleLayout {
+                leading_size: [18.0, 20.0],
+                gap: 4.0,
+                ..Default::default()
+            },
+        ),
+        visibility: Default::default(),
+        min_width: 64.0,
+        preferred_width: 64.0,
+        fit_width: true,
+        priority: 0,
+        tooltip: None,
     }
+}
 fn clock_angles(hour: u8, minute: u8) -> [f32; 2] {
     let turn = std::f32::consts::TAU;
     let noon = -std::f32::consts::FRAC_PI_2;
@@ -91,13 +87,4 @@ fn clock_svg(hour: u8, minute: u8) -> String {
     svg
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn analog_hands_follow_extension_time() {
-        assert!(clock_angles(3, 0)[0].abs() < 0.00001);
-        let svg = clock_svg(12, 30);
-        assert!(svg.starts_with("inline:<svg"));
-        assert_eq!(svg.matches("<path ").count(), 2);
-    }
-}
+mod tests;

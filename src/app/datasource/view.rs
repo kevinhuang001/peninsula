@@ -1,7 +1,12 @@
 use super::*;
 
 impl DataSourceView {
-    pub(in crate::app) fn show(&mut self, ui: &mut egui::Ui, manager: &mut DataSourceManager, preferences: &mut super::super::settings::AppPreferences) -> bool {
+    pub(in crate::app) fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        manager: &mut DataSourceManager,
+        preferences: &mut super::super::settings::AppPreferences,
+    ) -> bool {
         self.poll_definition(ui.ctx(), manager);
         ui.spacing_mut().item_spacing.y = 8.0;
         self.content(ui, manager, preferences);
@@ -86,9 +91,13 @@ impl DataSourceView {
                         if ui
                             .add_enabled(
                                 !choosing,
-                                egui::Button::new(if choosing { "选择文件中…" } else { "＋  导入数据源" })
-                                    .fill(accent(ui))
-                                    .min_size(Vec2::new(button_width, import_height)),
+                                egui::Button::new(if choosing {
+                                    "选择文件中…"
+                                } else {
+                                    "＋  导入数据源"
+                                })
+                                .fill(accent(ui))
+                                .min_size(Vec2::new(button_width, import_height)),
                             )
                             .on_hover_text("选择 .pds.json 文件")
                             .clicked()
@@ -109,7 +118,10 @@ impl DataSourceView {
         height: f32,
     ) {
         ui.allocate_ui_with_layout(
-            Vec2::new(ui.available_width().max(1.0).min(DETAIL_WIDTH), height.max(1.0)),
+            Vec2::new(
+                ui.available_width().max(1.0).min(DETAIL_WIDTH),
+                height.max(1.0),
+            ),
             Layout::top_down(Align::Min),
             |ui| {
                 egui::ScrollArea::vertical()
@@ -121,8 +133,11 @@ impl DataSourceView {
                             self.import_review(ui, manager);
                         } else if self.delete_candidate.is_some() {
                             self.delete_review(ui, manager);
-                        } else if let Some(selected) = self.selected.as_ref()
-                            .and_then(|id| sources.iter().find(|source| &source.id == id)).cloned()
+                        } else if let Some(selected) = self
+                            .selected
+                            .as_ref()
+                            .and_then(|id| sources.iter().find(|source| &source.id == id))
+                            .cloned()
                         {
                             self.source_detail(ui, &selected, manager, preferences);
                         } else {
@@ -171,7 +186,16 @@ impl DataSourceView {
                         Color32::TRANSPARENT
                     };
                     ui.painter().rect_filled(rect, 8.0, fill);
-                    if selected { ui.painter().rect_filled(egui::Rect::from_min_max(rect.min, egui::pos2(rect.left() + 3.0, rect.bottom())), 2.0, accent(ui)); }
+                    if selected {
+                        ui.painter().rect_filled(
+                            egui::Rect::from_min_max(
+                                rect.min,
+                                egui::pos2(rect.left() + 3.0, rect.bottom()),
+                            ),
+                            2.0,
+                            accent(ui),
+                        );
+                    }
                     if let Some(icon) = manager.icon_texture(&source.id) {
                         ui.painter().image(
                             icon.id(),
@@ -199,13 +223,24 @@ impl DataSourceView {
                         egui::Align2::LEFT_CENTER,
                         if source.metrics.is_empty() {
                             source.formatted.clone().unwrap_or_else(|| {
-                                if source.enabled { "等待数据".into() } else { "已停用".into() }
+                                if source.enabled {
+                                    "等待数据".into()
+                                } else {
+                                    "已停用".into()
+                                }
                             })
                         } else if source.in_flight {
                             "正在刷新".to_owned()
                         } else {
-                            format!("{} 个指标 · {}", source.metrics.len(),
-                                if source.enabled { "监控中" } else { "仅手动" })
+                            format!(
+                                "{} 个指标 · {}",
+                                source.metrics.len(),
+                                if source.enabled {
+                                    "监控中"
+                                } else {
+                                    "仅手动"
+                                }
+                            )
                         },
                         Typography::font_id(ui.ctx(), Typography::SMALL),
                         ui.visuals().weak_text_color(),
@@ -244,8 +279,10 @@ impl DataSourceView {
                     RichText::new(&source.name)
                         .text_style(egui::TextStyle::Heading)
                         .strong(),
-                ).truncate(),
-            ).on_hover_text(&source.name);
+                )
+                .truncate(),
+            )
+            .on_hover_text(&source.name);
         };
         ui.horizontal(|ui| {
             if compact_title {
@@ -258,12 +295,19 @@ impl DataSourceView {
                     |ui| render_title(ui),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add_enabled(
-                        !source.in_flight,
-                        egui::Button::new(
-                            if source.in_flight { "刷新中…" } else { "↻  刷新" },
-                        ).min_size(Vec2::new(96.0, 32.0)),
-                    ).on_hover_text("手动刷新全部指标，不会启用后台监控").clicked() {
+                    if ui
+                        .add_enabled(
+                            !source.in_flight,
+                            egui::Button::new(if source.in_flight {
+                                "刷新中…"
+                            } else {
+                                "↻  刷新"
+                            })
+                            .min_size(Vec2::new(96.0, 32.0)),
+                        )
+                        .on_hover_text("手动刷新全部指标，不会启用后台监控")
+                        .clicked()
+                    {
                         self.set_source_status(&source.id, manager.refresh_now(&source.id));
                         ui.ctx().request_repaint();
                     }
@@ -271,19 +315,29 @@ impl DataSourceView {
             }
         });
         if compact_title
-            && ui.add_enabled(
-                !source.in_flight,
-                egui::Button::new(
-                    if source.in_flight { "刷新中…" } else { "↻  刷新" },
-                ).min_size(Vec2::new(96.0, 32.0)),
-            ).on_hover_text("手动刷新全部指标，不会启用后台监控").clicked()
+            && ui
+                .add_enabled(
+                    !source.in_flight,
+                    egui::Button::new(if source.in_flight {
+                        "刷新中…"
+                    } else {
+                        "↻  刷新"
+                    })
+                    .min_size(Vec2::new(96.0, 32.0)),
+                )
+                .on_hover_text("手动刷新全部指标，不会启用后台监控")
+                .clicked()
         {
             self.set_source_status(&source.id, manager.refresh_now(&source.id));
             ui.ctx().request_repaint();
         }
         if !source.description.is_empty() {
             ui.add_space(4.0);
-            ui.label(RichText::new(&source.description).text_style(egui::TextStyle::Small).weak());
+            ui.label(
+                RichText::new(&source.description)
+                    .text_style(egui::TextStyle::Small)
+                    .weak(),
+            );
         }
         ui.add_space(10.0);
         // A single card contains every value and its last update. Individual
@@ -295,13 +349,23 @@ impl DataSourceView {
         form_surface(ui).show(ui, |ui| {
             ui.set_width(ui.available_width().max(1.0));
             if source.metrics.is_empty() {
-                info_row(ui, "当前值", source.formatted.as_deref().unwrap_or("—"), 13.0);
+                info_row(
+                    ui,
+                    "当前值",
+                    source.formatted.as_deref().unwrap_or("—"),
+                    13.0,
+                );
             } else {
                 for (index, metric) in source.metrics.iter().enumerate() {
                     if index > 0 {
                         ui.separator();
                     }
-                    info_row(ui, &metric.name, metric.formatted.as_deref().unwrap_or("—"), 13.0);
+                    info_row(
+                        ui,
+                        &metric.name,
+                        metric.formatted.as_deref().unwrap_or("—"),
+                        13.0,
+                    );
                 }
             }
             ui.separator();
@@ -327,6 +391,4 @@ impl DataSourceView {
                 self.status_panel(ui, source);
             });
     }
-
-
 }

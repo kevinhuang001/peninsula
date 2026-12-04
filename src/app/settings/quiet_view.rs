@@ -2,8 +2,8 @@ mod dialog;
 
 use super::quiet_hours::{QuietHours, QuietPeriod, MAX_QUIET_PERIODS};
 use super::theme::{accent_color, ROW, ROW_DISABLED, SECONDARY_TEXT, TEXT};
-pub(super) use dialog::QuietDialog;
 use crate::ui::typography::Typography;
+pub(super) use dialog::QuietDialog;
 use eframe::egui::{self, Align2, Color32, Pos2, Rect, Sense, Vec2};
 const DAYS: [&str; 7] = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -233,19 +233,4 @@ fn period_label(period: QuietPeriod) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::period_label;
-    use crate::app::settings::quiet_hours::QuietPeriod;
-
-    #[test]
-    fn period_summary_uses_capsule_weekday_and_time_labels() {
-        assert_eq!(period_label(QuietPeriod::default()), "工作日  22:00–07:00");
-        assert_eq!(
-            period_label(QuietPeriod {
-                days: 0b0110_0000,
-                ..QuietPeriod::default()
-            }),
-            "周末  22:00–07:00"
-        );
-    }
-}
+mod tests;

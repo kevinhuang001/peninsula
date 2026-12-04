@@ -119,7 +119,13 @@ impl NotificationStore {
     pub fn datasource_alert_history(&self) -> std::collections::BTreeSet<NotificationKey> {
         self.records
             .iter()
-            .filter(|record| record.notification.source_id.as_str().starts_with("datasource/"))
+            .filter(|record| {
+                record
+                    .notification
+                    .source_id
+                    .as_str()
+                    .starts_with("datasource/")
+            })
             .map(|record| record.notification.key())
             .collect()
     }

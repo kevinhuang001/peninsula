@@ -41,19 +41,30 @@ fn only_enabled_widgets_appear_in_order_and_switches_survive_serialization() {
 #[test]
 fn capsule_sorting_skips_disabled_items() {
     let mut prefs = AppPreferences::default();
-    let ids: Vec<_> = prefs.ordered_capsule_items().into_iter().take(3)
-        .map(|item| item.id.clone()).collect();
+    let ids: Vec<_> = prefs
+        .ordered_capsule_items()
+        .into_iter()
+        .take(3)
+        .map(|item| item.id.clone())
+        .collect();
     assert_eq!(ids.len(), 3);
-    for id in &ids { prefs.set_capsule_item_enabled(id, true); }
+    for id in &ids {
+        prefs.set_capsule_item_enabled(id, true);
+    }
     prefs.set_capsule_item_enabled(&ids[1], false);
     assert!(prefs.move_capsule_item(&ids[2], -1));
     assert!(!prefs.is_enabled(&ids[1]));
-    let active: Vec<_> = prefs.ordered_capsule_items().into_iter()
-        .filter(|item| item.enabled).map(|item| item.id.clone()).collect();
-    assert!(active.iter().position(|id| id == &ids[2]).unwrap()
-        < active.iter().position(|id| id == &ids[0]).unwrap());
+    let active: Vec<_> = prefs
+        .ordered_capsule_items()
+        .into_iter()
+        .filter(|item| item.enabled)
+        .map(|item| item.id.clone())
+        .collect();
+    assert!(
+        active.iter().position(|id| id == &ids[2]).unwrap()
+            < active.iter().position(|id| id == &ids[0]).unwrap()
+    );
 }
-
 
 #[test]
 fn dark_only_preferences_round_trip_without_theme_field() {
@@ -85,9 +96,8 @@ fn capsule_text_color_presets_round_trip_through_preferences() {
 
 #[test]
 fn global_motion_preferences_are_no_longer_persisted_or_user_configurable() {
-    let prefs = AppPreferences::parse(
-        "reduced_motion=true\nmotion_off=true\nmascot_motion=Reduced",
-    );
+    let prefs =
+        AppPreferences::parse("reduced_motion=true\nmotion_off=true\nmascot_motion=Reduced");
     assert_eq!(prefs.mascot_motion, "Reduced");
     assert!(!prefs.encode().contains("reduced_motion="));
     assert!(!prefs.encode().contains("motion_off="));
@@ -96,6 +106,12 @@ fn global_motion_preferences_are_no_longer_persisted_or_user_configurable() {
 #[test]
 fn unknown_text_scale_falls_back_to_standard() {
     use crate::ui::typography::TextScale;
-    assert_eq!(AppPreferences::parse("text_scale=unknown").text_scale, TextScale::Standard);
-    assert_eq!(AppPreferences::parse("text_scale=large").text_scale, TextScale::Large);
+    assert_eq!(
+        AppPreferences::parse("text_scale=unknown").text_scale,
+        TextScale::Standard
+    );
+    assert_eq!(
+        AppPreferences::parse("text_scale=large").text_scale,
+        TextScale::Large
+    );
 }

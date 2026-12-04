@@ -8,6 +8,6 @@ mod startup;
 pub(super) mod theme;
 mod view;
 
+pub(in crate::app) use forms::toggle as core_toggle;
 pub use preferences::AppPreferences;
 pub use view::SettingsView;
-pub(in crate::app) use forms::toggle as core_toggle;

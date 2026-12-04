@@ -176,7 +176,11 @@ fn dashboard_button_to_the_left_of_pin_acts_independently() {
                             },
                         );
                         capsule = result.rect;
-                        actions = (result.pin_toggled, result.dashboard_requested, result.drag_started);
+                        actions = (
+                            result.pin_toggled,
+                            result.dashboard_requested,
+                            result.drag_started,
+                        );
                     });
                 });
         });

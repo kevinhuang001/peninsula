@@ -7,9 +7,9 @@ mod usb;
 use crate::{
     core::mascot::MascotExpression,
     extension::{
-        CapsuleView, ExtensionContext, ExtensionDescriptor, ExtensionOutput, ExtensionId,
-        NotificationPresentationProvider, ReloadPolicy, RuntimeExtension,
-        SettingSchema, SettingValue, Settings,
+        CapsuleView, ExtensionContext, ExtensionDescriptor, ExtensionId, ExtensionOutput,
+        NotificationPresentationProvider, ReloadPolicy, RuntimeExtension, SettingSchema,
+        SettingValue, Settings,
     },
 };
 use std::time::Instant;
@@ -104,7 +104,9 @@ impl RuntimeExtension for DeviceExtension {
         power.prompts.extend(usb.prompts);
         power.events.extend(usb.events);
         power.notifications.extend(usb.notifications);
-        power.resolved_notifications.extend(usb.resolved_notifications);
+        power
+            .resolved_notifications
+            .extend(usb.resolved_notifications);
         power.schedule.extend(usb.schedule);
         power.cancel_tasks.extend(usb.cancel_tasks);
         power.mascot_events.extend(usb.mascot_events);
@@ -118,16 +120,18 @@ impl RuntimeExtension for DeviceExtension {
         settings: &Settings,
         _: ReloadPolicy,
     ) -> ExtensionOutput {
-        self.power_prompt_enabled = settings.get("power_prompt_enabled")
-            != Some(&SettingValue::Boolean(false));
-        self.usb_prompt_enabled = settings.get("usb_prompt_enabled")
-            != Some(&SettingValue::Boolean(false));
+        self.power_prompt_enabled =
+            settings.get("power_prompt_enabled") != Some(&SettingValue::Boolean(false));
+        self.usb_prompt_enabled =
+            settings.get("usb_prompt_enabled") != Some(&SettingValue::Boolean(false));
         if self.running && self.usb_prompt_enabled != self.usb_started {
             if self.usb_prompt_enabled {
                 match self.usb.on_start(ctx) {
                     Ok(()) => self.usb_started = true,
-                    Err(error) => ctx.log(&ExtensionId::builtin("builtin.device"),
-                        &format!("USB 监测启动失败: {error}")),
+                    Err(error) => ctx.log(
+                        &ExtensionId::builtin("builtin.device"),
+                        &format!("USB 监测启动失败: {error}"),
+                    ),
                 }
             } else {
                 let _ = self.usb.on_stop(ctx);
@@ -151,59 +155,4 @@ impl RuntimeExtension for DeviceExtension {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::extension::{ContributionKind, ExtensionId};
-
-    #[test]
-    fn device_is_one_extension_with_independent_capsule_and_two_prompts() {
-        let descriptor = DeviceExtension::default().descriptor();
-        assert_eq!(descriptor.id, ExtensionId::builtin("builtin.device"));
-        assert_eq!(descriptor.name, "设备");
-        let capsule: Vec<_> = descriptor.contributions.iter()
-            .filter(|c| c.kind == ContributionKind::Capsule).collect();
-        let prompts: Vec<_> = descriptor.contributions.iter()
-            .filter(|c| c.kind == ContributionKind::Prompt).collect();
-        assert_eq!(capsule.len(), 1);
-        assert_eq!(prompts.len(), 2);
-        assert!(capsule.iter().any(|c| c.id.as_str() == "builtin.device/battery"));
-        assert!(prompts.iter().any(|c| c.id.as_str() == "builtin.device/power-prompt"));
-        assert!(prompts.iter().any(|c| c.id.as_str() == "builtin.device/usb-prompt"));
-        assert_eq!(descriptor.settings.len(), 2);
-        let registry = super::super::registry();
-        assert!(registry.extensions().iter().any(|d| d.id == descriptor.id));
-        assert!(!registry.extensions().iter().any(|d| {
-            d.id.as_str() == "builtin.battery" || d.id.as_str() == "builtin.usb"
-        }));
-    }
-
-    #[test]
-    fn changing_device_prompt_settings_keeps_battery_capsule_independent() {
-        let ctx = ExtensionContext::new(std::path::PathBuf::new(), std::path::PathBuf::new());
-        let mut device = DeviceExtension::default();
-        let settings = [
-            ("power_prompt_enabled".into(), SettingValue::Boolean(false)),
-            ("usb_prompt_enabled".into(), SettingValue::Boolean(false)),
-        ].into();
-        device.on_settings_changed(
-            &ctx,
-            &ExtensionId::builtin("builtin.device"),
-            &settings,
-            ReloadPolicy::Live,
-        );
-        assert!(!device.power_prompt_enabled);
-        assert!(!device.usb_prompt_enabled);
-        assert_eq!(device.capsule_views().len(), 1);
-    }
-
-    #[test]
-    fn usb_prompt_is_owned_by_the_new_device_extension() {
-        let old = std::collections::BTreeMap::new();
-        let current = [("usb1".into(), "测试 U 盘".into())].into();
-        let prompts = usb::changes(&old, &current);
-        assert_eq!(prompts.len(), 1);
-        assert_eq!(prompts[0].source_extension_id, ExtensionId::builtin("builtin.device"));
-        assert_eq!(prompts[0].contribution_id,
-            ExtensionId::builtin("builtin.device/usb-prompt"));
-    }
-}
+mod tests;
