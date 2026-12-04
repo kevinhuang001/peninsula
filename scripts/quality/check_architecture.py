@@ -3,9 +3,10 @@
 
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
+
+from builtin_imports import check_builtin_imports
 
 
 ALLOWED = {
@@ -70,7 +71,7 @@ def check_crates(metadata):
         for disallowed in sorted(actual - ALLOWED.get(name, set())):
             errors.append(f"{name} must not depend on {disallowed}")
 
-    for name in ("peninsula-contracts", "peninsula-core"):
+    for name in ("peninsula-contracts", "peninsula-core", "peninsula-builtins"):
         if name not in workspace_names:
             continue
         for dependency in sorted(
@@ -87,19 +88,18 @@ def check_crates(metadata):
     return errors
 
 
-def check_builtin_imports(root):
-    """Catch named sibling-module paths inside the built-ins package."""
-    base = root / "crates" / "peninsula-builtins" / "src"
-    extensions = {path.name for path in base.iterdir() if (path / "mod.rs").is_file()}
+def check_layout(root, metadata):
     errors = []
-    path_pattern = re.compile(r"\bcrate::([a-z_]+)\s*::")
-    for path in sorted(base.rglob("*.rs")):
-        owner = path.relative_to(base).parts[0]
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for match in path_pattern.finditer(line):
-                target = match.group(1)
-                if target in extensions and owner != target:
-                    errors.append(f"{path.relative_to(root)}:{number}: {owner} imports {target}")
+    packages = {package['id']: package for package in metadata['packages']}
+    wrappers = {'builtins', 'core', 'extension', 'ui'}
+    for member in metadata['workspace_members']:
+        package = packages[member]
+        name = package['name'].removeprefix('peninsula-')
+        path = Path(package['manifest_path']).parent
+        if name in wrappers and (path / 'src' / name).is_dir():
+            errors.append(f"Redundant crate directory: {(path / 'src' / name).relative_to(root)}")
+        if package['name'] == 'peninsula' and path != root / 'apps' / 'peninsula':
+            errors.append("The Peninsula application belongs in apps/peninsula")
     return errors
 
 
@@ -109,7 +109,7 @@ def main():
         ["cargo", "metadata", "--format-version", "1", "--all-features", "--locked"],
         cwd=root,
     ))
-    errors = check_crates(metadata) + check_builtin_imports(root)
+    errors = check_crates(metadata) + check_layout(root, metadata) + check_builtin_imports(root)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
