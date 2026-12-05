@@ -92,7 +92,7 @@ CI 会在 macOS、Windows 和 Linux 上运行工作区测试。
 
 ## 工作区
 
-根包 `island-lab` 组装应用。共享契约、Core、扩展 API、SDK、平台能力、UI 和内置扩展各自独立构建。模块职责、编译依赖和运行时设计见[架构概览](docs/architecture/overview.md)。
+`apps/peninsula` 下的 `peninsula` 包组装应用并生成 `island-lab` 二进制。共享契约、Core、扩展 API、SDK、平台能力、UI 和内置扩展各自独立构建。模块职责、编译依赖和运行时设计见[架构概览](docs/architecture/overview.md)。
 
 ## 扩展架构
 
@@ -100,7 +100,7 @@ CI 会在 macOS、Windows 和 Linux 上运行工作区测试。
 - `crates/peninsula-core/` 管理扩展调度、操作分发、通知待处理状态、提醒展示队列和 Prompt FIFO 队列。提醒关闭或超时不会清除通知；确认、扩展操作和逐条/全部清理会将其标记为已处理。
 - `crates/peninsula-builtins/` 注册 Download、Market、Performance、Pomodoro、Bilibili 通知及表情和时钟 Capsule。性能 Widget 与 Capsule 共用一个采样器快照；番茄钟使用 Core Deadline 调度，并保存专注/休息时长。
 - 扩展通过 `crates/peninsula-sdk/src/process.rs` 调用普通外部命令；OpenCLI 没有专门的 Core 封装。
-- `apps/peninsula/src/app/` 管理胶囊外壳、设置面板、页面切换和窗口行为。
+- `apps/peninsula/src/` 按胶囊、窗口、Widget、运行时和界面划分，`main.rs` 组装各模块，`frame/` 协调每帧更新。
 
 通知使用 `(source_extension_id, notification_id)` 作为稳定标识。通知扩展分别提供提醒和通知中心条目的视图数据；Core 将这些数据交给统一的渲染器并回传用户操作。Rust 扩展仍在应用进程内运行；OpenCLI 插件只是由系统 OpenCLI 执行的集成资源，不是 Peninsula 的动态插件加载器或公开 SDK。
 
