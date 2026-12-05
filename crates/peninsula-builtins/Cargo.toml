@@ -11,7 +11,6 @@ peninsula-contracts = { path = "../peninsula-contracts" }
 peninsula-extension = { path = "../peninsula-extension" }
 peninsula-sdk = { path = "../peninsula-sdk" }
 peninsula-platform = { path = "../peninsula-platform" }
-egui = "0.31"
 arboard = "3.7.0"
 battery = "0.7"
 chrono = "0.4"
@@ -20,25 +19,26 @@ feed-rs = { version = "3", features = ["sanitize"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 holidays-rs = "0.8"
 lunar-lite = "0.3"
-image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+image = { workspace = true, features = ["png", "webp"] }
 imap = "2.4.1"
 mailparse = "0.15"
 native-tls = "0.2"
 regex = "1"
 reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots", "socks", "system-proxy"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1.0.154"
+serde.workspace = true
+serde_json.workspace = true
 sysinfo = "0.33"
-tempfile = "3"
+tempfile.workspace = true
 time = { version = "0.3", features = ["local-offset"] }
-tokio = { version = "1", features = ["net", "rt", "time"] }
-url = "2"
+tokio = { workspace = true, features = ["net", "rt", "time"] }
+url.workspace = true
 webbrowser = "1"
 ammonia = "4.2.5"
-egui_extras = { version = "0.31", features = ["svg"] }
+resvg = { version = "0.37", default-features = false }
 
 [dev-dependencies]
+egui = "0.31"
 peninsula-core = { path = "../peninsula-core" }
 peninsula-ui = { path = "../peninsula-ui" }
 peninsula-sdk = { path = "../peninsula-sdk", features = ["test-support"] }
@@ -65,7 +65,7 @@ windows = { version = "0.58", features = [
 ] }
 
 [target.'cfg(any(target_os = "linux", target_os = "windows"))'.dependencies]
-image = { version = "0.25", default-features = false, features = ["jpeg"] }
+image = { workspace = true, features = ["jpeg"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"
@@ -74,4 +74,3 @@ block2 = "0.5"
 objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSView", "NSWindow", "NSWorkspace", "block2"] }
 objc2-foundation = { version = "0.2.2", default-features = false, features = ["NSBundle", "NSError", "NSGeometry", "NSString", "std"] }
 plist = "1"
-objc2-web-kit = { version = "0.2.2", default-features = false, features = ["objc2-app-kit", "WKWebView", "WKWebViewConfiguration", "WKNavigation", "WKPreferences", "WKWebpagePreferences"] }

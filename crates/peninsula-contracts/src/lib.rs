@@ -4,6 +4,7 @@ mod action;
 mod descriptor;
 mod diagnostics;
 mod event;
+mod identity;
 pub mod mascot;
 mod notification;
 mod scheduling;
@@ -14,10 +15,10 @@ pub mod view;
 pub use action::{Action, ActionInvocation, AlertInteraction};
 pub use descriptor::{
     Capability, ContributionDescriptor, ContributionKind, ExecutionPolicy, ExtensionDescriptor,
-    ExtensionId, IdError,
 };
 pub use diagnostics::{DiagnosticCheck, DiagnosticStatus};
 pub use event::{Event, ExtensionOutput};
+pub use identity::{ExtensionId, IdError};
 pub use notification::{
     Notification, NotificationAction, NotificationAlertView, NotificationCenterItemView,
     NotificationKey, NotificationPresentation, NotificationPriority, NotificationStatus,

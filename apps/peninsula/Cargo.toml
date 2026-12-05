@@ -1,0 +1,45 @@
+[package]
+name = "peninsula"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "island-lab"
+path = "src/main.rs"
+
+[features]
+# Explicit recording fixture; never enabled in normal builds.
+demo-power = ["peninsula-builtins/demo-power"]
+
+[build-dependencies]
+embed-resource = "3"
+
+[dependencies]
+peninsula-builtins = { path = "../../crates/peninsula-builtins" }
+peninsula-ui = { path = "../../crates/peninsula-ui" }
+peninsula-core = { path = "../../crates/peninsula-core" }
+peninsula-extension = { path = "../../crates/peninsula-extension" }
+peninsula-contracts = { path = "../../crates/peninsula-contracts" }
+peninsula-platform = { path = "../../crates/peninsula-platform" }
+peninsula-sdk = { path = "../../crates/peninsula-sdk" }
+raw-window-handle = "0.6"
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+egui_extras = { version = "0.31", features = ["svg"] }
+image = { workspace = true, features = ["png", "webp"] }
+base64 = "0.22"
+serde_json.workspace = true
+tempfile.workspace = true
+time = { version = "0.3", features = ["local-offset"] }
+tokio = { workspace = true, features = ["net", "rt", "time"] }
+rfd = { version = "0.15", default-features = false, features = ["async-std", "xdg-portal"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.5"
+block2 = "0.5"
+objc2-app-kit = { version = "0.2.2", default-features = false, features = ["NSBitmapImageRep", "NSEvent", "NSGraphics", "NSImage", "NSImageRep", "NSView", "NSWindow", "NSWorkspace", "block2"] }
+
+[dev-dependencies]
+peninsula-ui = { path = "../../crates/peninsula-ui", features = ["test-support"] }

@@ -1,4 +1,7 @@
-use peninsula_contracts as contracts;
-use peninsula_sdk as sdk;
-mod extension;
-pub use extension::*;
+//! In-process extension runtime and notification presentation contracts.
+
+mod presentation;
+mod runtime;
+
+pub use presentation::NotificationPresentationProvider;
+pub use runtime::{RuntimeExtension, SettingSearchTask};

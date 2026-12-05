@@ -1,6 +1,6 @@
 # Peninsula architecture
 
-The root `island-lab` package builds the desktop application. The application composes the extension host, notification manager, data sources and egui surfaces. The seven library crates each own a narrower part of the program.
+The `peninsula` package under `apps/peninsula` builds the `island-lab` desktop binary. The application composes the extension host, notification manager, data sources and egui surfaces. The seven library crates each own a narrower part of the program.
 
 | Package | Owns |
 | --- | --- |
@@ -16,6 +16,8 @@ The root `island-lab` package builds the desktop application. The application co
 - [Runtime ownership and wakeups](runtime.md)
 - [Settings and persistence](settings.md)
 - [Extension and native services](extension-platform.md)
-- [Phase II audit and verification](phase-2-refactoring.md)
+- [Data-source format](datasource.md)
+- [Phase III layout and cleanup audit](phase-3-refactoring.md)
+- [Historical Phase II audit](../adr/phase-2-refactoring.md)
 
-Run the application with `cargo run -p island-lab --locked` and test all packages with `cargo test --workspace --locked`.
+Run the application with `cargo run -p peninsula --locked` and test all packages with `cargo test --workspace --locked`.

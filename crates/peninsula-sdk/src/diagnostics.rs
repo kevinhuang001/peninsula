@@ -1,5 +1,5 @@
-use crate::contracts::ExtensionId;
-pub use crate::contracts::{DiagnosticCheck, DiagnosticStatus};
+use peninsula_contracts::ExtensionId;
+pub use peninsula_contracts::{DiagnosticCheck, DiagnosticStatus};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
