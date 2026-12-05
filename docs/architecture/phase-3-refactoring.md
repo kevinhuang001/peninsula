@@ -45,7 +45,7 @@ The audit found no active historical migration pipeline to delete. Schema-versio
 | --- | ---: | ---: |
 | Cargo packages | 8 | 8 |
 | Tracked Rust files | 380 | 385 |
-| Physical Rust lines | 56,496 | 56,514 |
+| Physical Rust lines | 56,496 | 56,525 |
 | Longest Rust file | 490 | 490 |
 | Tracked Rust files above 500 lines | 0 | 0 |
 | Redundant top-level crate wrapper directories | 4 | 0 |
@@ -58,6 +58,8 @@ The audit found no active historical migration pipeline to delete. Schema-versio
 Counts use Git-tracked `.rs` files and their physical lines. The public declaration count is lexical and includes declarations inside private modules. It does not count each symbol imported by a grouped `pub use` or imply external crate visibility. The new SVG test replaces the test for the unused action history in the Linux total. The source import checker covers explicit paths, imports, groups, aliases and re-exports. It does not resolve macro expansion, glob-imported bindings or conditional shadowing.
 
 ## Verification
+
+The single-instance guard explicitly releases the lock on normal teardown even if a forked child still has a descriptor copy. A separate-process test still verifies that the operating system releases the lock after a process exits without destructors.
 
 - `cargo fmt --all -- --check`
 - `cargo check --workspace --locked --all-targets`

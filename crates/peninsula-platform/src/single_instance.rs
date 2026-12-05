@@ -8,7 +8,7 @@ use std::{
 };
 
 pub struct InstanceGuard {
-    _file: File,
+    file: File,
 }
 
 impl InstanceGuard {
@@ -27,10 +27,18 @@ impl InstanceGuard {
             .write(true)
             .open(path)?;
         match file.try_lock() {
-            Ok(()) => Ok(Some(Self { _file: file })),
+            Ok(()) => Ok(Some(Self { file })),
             Err(TryLockError::WouldBlock) => Ok(None),
             Err(TryLockError::Error(error)) => Err(error),
         }
+    }
+}
+
+impl Drop for InstanceGuard {
+    fn drop(&mut self) {
+        // A child may briefly share this descriptor between fork and exec.
+        // Closing only our copy would leave the lock held until it closes its copy.
+        let _ = self.file.unlock();
     }
 }
 
@@ -65,6 +73,9 @@ mod tests {
         let path = root.path().join("app/instance.lock");
         let first = InstanceGuard::acquire_at(&path).unwrap().unwrap();
         assert!(InstanceGuard::acquire_at(&path).unwrap().is_none());
+        // A child between fork and exec can still have a copy of this descriptor.
+        #[cfg(unix)]
+        let _inherited_descriptor = first.file.try_clone().unwrap();
         drop(first);
         assert!(InstanceGuard::acquire_at(&path).unwrap().is_some());
     }
